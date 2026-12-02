@@ -195,6 +195,18 @@ test_that("a zero-variance unprotected slope sends the localised walk to the run
                                   plan$design$protected))
   expect_false(component_protected(list(factor = "item", variables = "x"),
                                    plan$design$protected))
+  # The localised walk follows an unprotected direction to that rung, and
+  # accepts the rung when the direction involves a protected component.
+  unprotected <- list(protected = FALSE,
+                      components = list(list(factor = "item", variables = "x")))
+  triage <- function(k) {
+    list(rung = k, converged = TRUE,
+         directions = if (k == 0L) list(unprotected) else list())
+  }
+  expect_identical(walk_localised(setting, triage)[c("visited", "selected")],
+                   list(visited = c(0L, target), selected = target))
+  unprotected$protected <- TRUE
+  expect_identical(walk_localised(setting, triage)$selected, 0L)
   expect_true(component_protected(list(factor = "subject:f", variables = character(0)),
                                   list(list(factor = "subject", variables = list("f")))))
 })
@@ -239,11 +251,16 @@ test_that("the objective of a rung is lme4's REML criterion of the same model", 
   setting <- walk_setting(plan, data, walk_declaration())
   fit <- triage_rung(setting, 0L, plan_lme4_binding(plan))
   expect_true(fit$converged)
-  # The ceiling with treatment coding, which lmer() also uses for cond.
-  direct <- suppressMessages(lme4::lmer(log(rt) ~ cond + x + offset(o) + (1 + cond + x | subject) +
-                         (1 + cond + x | item), data = data, weights = w, REML = TRUE,
-                       control = lme4::lmerControl(calc.derivs = FALSE)))
-  expect_equal(fit$objective$best, min(lme4::REMLcrit(direct), fit$objective$engine),
-               tolerance = 1e-6)
-  expect_lte(fit$objective$best, lme4::REMLcrit(direct) + 1e-4)
+  # The ceiling with treatment coding, which lmer() also uses for cond,
+  # fitted by three optimisers, whose lowest REML criterion the suite's
+  # best objective must equal: a frame that dropped the weights or the
+  # offset, or misread the response, gives another criterion.
+  direct <- vapply(c("nloptwrap", "bobyqa", "Nelder_Mead"), function(optimizer) {
+    fit <- suppressWarnings(suppressMessages(lme4::lmer(
+      log(rt) ~ cond + x + offset(o) + (1 + cond + x | subject) + (1 + cond + x | item),
+      data = data, weights = w, REML = TRUE,
+      control = lme4::lmerControl(optimizer = optimizer, calc.derivs = FALSE))))
+    lme4::REMLcrit(fit)
+  }, 0)
+  expect_lt(abs(fit$objective$best - min(direct)), 1e-4)
 })

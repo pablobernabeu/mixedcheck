@@ -4,7 +4,9 @@
 # (03-execution-plan.md, H0, The gate). Runs in the H0 image with the H0 library, on top of which
 # mixedcheck is installed at the commit given. Reads only simulated data.
 #
-# Three steps, chosen by STEP and run from ~/mixedcheck-h0 on ARC (logs/ must exist):
+# Three steps, chosen by STEP. Copy this file to ~/mixedcheck-h0 on ARC, where logs/ exists, and
+# submit from there; COMMIT must be pushed to GitHub. Task t always runs cells t, t + 32 and so on,
+# so a failed task can be resubmitted alone with --array=t.
 #   COMMIT=<full SHA of the commit to time>
 #   jid=$(sbatch --parsable --job-name=mixedcheck-h0-walk-install \
 #         --export=ALL,STEP=install,COMMIT=$COMMIT h0_walk.sbatch)
@@ -27,7 +29,7 @@
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=02:00:00
-#SBATCH --output=logs/%x-%A_%a.out
+#SBATCH --output=logs/%x-%j.out
 
 set -euo pipefail
 : "${STEP:?set STEP to install, walk or collect}"
@@ -77,7 +79,7 @@ case "$STEP" in
     : "${SLURM_ARRAY_TASK_ID:?submit the walk step as an array}"
     mkdir -p "$OUT"
     run Rscript --vanilla "$SRC/docs/design/evidence/H0/scripts/time_walk.R" \
-        "$OUT" "$SLURM_ARRAY_TASK_ID" "${SLURM_ARRAY_TASK_COUNT:-32}" 10
+        "$OUT" "$SLURM_ARRAY_TASK_ID" 32 10
     ;;
   collect)
     run Rscript --vanilla "$SRC/docs/design/evidence/H0/scripts/summarise_walk.R" "$OUT"

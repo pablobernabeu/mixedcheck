@@ -8,8 +8,10 @@
 # a Latin square so that each subject meets each item once. Every one of the
 # 16 combinations of subjects {12, 24, 48, 96} and items {8, 16, 32, 64} is
 # run for both designs, and the slope SD, the correlation of the random
-# effects, the MCAR missingness and the coding cycle over their H1 levels so
-# that each level appears equally often. The data are simulated with the
+# effects, the MCAR missingness and the coding cycle through their H1
+# levels, so that every level appears in 6 to 16 of the 32 cells. The levels
+# are not balanced within sizes, so a cell's time mixes its size with its
+# singularity, and the costs are means over all cells. The data are simulated with the
 # random-effects SDs and correlation of the cell, a residual SD of 1 and null
 # fixed effects.
 #

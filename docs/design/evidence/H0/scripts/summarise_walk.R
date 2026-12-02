@@ -8,9 +8,11 @@
 # - walk_seconds.csv: the mean seconds per replicate of each cell under each policy
 # - h1_cost.csv: the cost of H1 under each policy
 #
-# H1 is costed as in evidence/decisions/F (validation_protocol.csv, V5): 200 cells of a Latin
-# hypercube over subjects {12, ..., 96} and items {8, ..., 64}, 1,000 replicates per cell. Since
-# the timed cells cover every combination of those sizes once for each design, the mean over the
+# H1 is costed as in evidence/decisions/F/budget/budget.R (V5-H1): 200 cells of a Latin hypercube
+# over subjects {12, ..., 96} and items {8, ..., 64}, half of each design, and 1,500 replicates per
+# cell, between the 2,000 of null cells and the 1,000 of non-null cells of validation_protocol.csv
+# (V5), whose costs at 1,000 and 2,000 are given too. Since the timed cells cover every combination
+# of those sizes once for each design, the mean over the
 # timed cells estimates the mean over H1's cells, with the two designs in equal shares. Each
 # policy sums, for every replicate, the seconds of the parts of the rungs it runs:
 # - forced: every rung of the ladder fitted, probed and restarted, which is what comparing every
@@ -62,15 +64,15 @@ per_cell <- per_cell[order(per_cell$policy, per_cell$design, per_cell$rows), ]
 utils::write.csv(per_cell, file.path(out, "walk_seconds.csv"), row.names = FALSE)
 
 h1_cells <- 200
-h1_replicates <- 1000
 cost <- do.call(rbind, lapply(split(per_cell, per_cell$policy), function(p) {
   data.frame(
     policy = p$policy[1L],
     timed_cells = nrow(p),
     mean_seconds_per_replicate = mean(p$seconds),
     largest_cell_seconds_per_replicate = max(p$seconds),
-    h1_cpu_hours = (h1_cells * h1_replicates * mean(p$seconds) +
-                      h1_cells * mean(p$plan_seconds)) / 3600
+    h1_cpu_hours = (h1_cells * 1500 * mean(p$seconds) + h1_cells * mean(p$plan_seconds)) / 3600,
+    h1_cpu_hours_1000 = (h1_cells * 1000 * mean(p$seconds) + h1_cells * mean(p$plan_seconds)) / 3600,
+    h1_cpu_hours_2000 = (h1_cells * 2000 * mean(p$seconds) + h1_cells * mean(p$plan_seconds)) / 3600
   )
 }))
 utils::write.csv(cost, file.path(out, "h1_cost.csv"), row.names = FALSE)

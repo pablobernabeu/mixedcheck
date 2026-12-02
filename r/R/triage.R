@@ -62,7 +62,8 @@ lme4_optimisers <- list(
 
 # Applies the stopping rule of a protected plan to the data with lme4 and
 # returns the log of the walk: the rule, an entry for each rung fitted, in
-# the order of the walk, the index of the selected rung, counted from 0, or
+# the order of the walk, the versions of lme4 bound and run, the index of
+# the selected rung, counted from 0, or
 # NULL, and the terminal state when the protected rung fails. With
 # force = TRUE, every rung of the ladder is fitted in order, with the probe
 # and the restart whatever the status, and the decisions of the rule are
@@ -102,6 +103,10 @@ plan_walk <- function(plan, data, declaration = NULL, force = FALSE) {
   decision <- decide(rule)
   walk <- list(
     rule = rule$id,
+    # The version of lme4 that the plan was bound with and the one that ran
+    # the walk, which may differ.
+    engine = list(bound = binding$engine$version,
+                  ran = utils::packageDescription("lme4")[["Version"]]),
     rungs = unname(fits[if (force) names(fits) else as.character(decision$visited)]),
     visited = decision$visited,
     selected = decision$selected,
@@ -283,12 +288,17 @@ rung_frame <- function(ir, table) {
   if (!is.null(built$weights)) {
     frame$w <- built$weights[rows]
   }
-  rename <- c(stats::setNames(x_names, built$x_columns), stats::setNames(g_names, grouping),
-              stats::setNames(paste0("o", seq_along(ir$offsets)),
-                              vapply(ir$offsets, function(o) o$variable, "")),
-              stats::setNames("r", ir$response$variable %||% "r"))
-  name <- function(n) {
-    found <- rename[n]
+  # One map of names for each kind of column, so that a predictor whose name
+  # is also that of an offset or a grouping variable keeps both.
+  maps <- list(
+    column = stats::setNames(x_names, built$x_columns),
+    grouping = stats::setNames(g_names, grouping),
+    offset = stats::setNames(paste0("o", seq_along(ir$offsets)),
+                             vapply(ir$offsets, function(o) o$variable, "")),
+    response = stats::setNames("r", ir$response$variable %||% "r")
+  )
+  name <- function(n, kind = "column") {
+    found <- maps[[kind]][n]
     if (is.na(found)) internal_error(sprintf("the column '%s' has no name in the frame.", n))
     unname(found)
   }
@@ -311,7 +321,7 @@ rung_frame <- function(ir, table) {
   list(frame = frame, formula = lme4_encoding(ir, name, random_name),
        weights = !is.null(built$weights), column_names = random_names,
        factors = vapply(ir$random, function(term) {
-         paste(vapply(unlist(term$grouping), name, ""), collapse = ":")
+         paste(vapply(unlist(term$grouping), name, "", kind = "grouping"), collapse = ":")
        }, ""))
 }
 
@@ -325,6 +335,11 @@ triage_rung <- function(setting, k, binding, force = FALSE) {
   rung <- setting$rungs[[k + 1L]]
   started <- proc.time()[["elapsed"]]
   prepared <- rung_frame(rung$ir, setting$table)
+  if (!is.null(binding$rungs) &&
+      !identical(lme4_encoding(rung$ir), binding$rungs[[k + 1L]]$encoding)) {
+    stop(sprintf("Rung %d of the data is not the rung that the lme4 binding encodes.", k),
+         call. = FALSE)
+  }
   messages <- character(0)
   collect <- function(expr) {
     withCallingHandlers(expr,
@@ -387,7 +402,12 @@ triage_rung <- function(setting, k, binding, force = FALSE) {
     restart <- restarted$value
     if (!is.null(restart) && is.finite(restart$value)) {
       entry$objective$restart <- restart$value
-      points <- c(points, list(list(theta = restart$theta, value = restart$value)))
+      # A restart that force adds to a certified fit is timed and logged but
+      # does not enter the best point, so that a forced walk decides as the
+      # walk does.
+      if (!entry$certified) {
+        points <- c(points, list(list(theta = restart$theta, value = restart$value)))
+      }
     }
   }
   entry$messages <- messages

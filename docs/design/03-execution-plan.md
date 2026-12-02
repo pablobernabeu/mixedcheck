@@ -305,11 +305,11 @@ The pilot ran on ARC's htc cluster on 21 November 2026, and evidence/H0 holds it
 
 ### The gate
 
-Two of the gate's three conditions hold. The objective-match tolerances are fixed by the benchmark (evidence/H0/results/bench_engines_earlier_vs_h0.csv and bench_offsets_earlier_vs_h0.csv), and the memory classes by the V1 pilot and the benchmark (bench_engine_memory_by_engine.csv and the runs table of evidence/H0/README.md): one core and 2 GB per task suffice for Gaussian studies of V1's size. The cost of H1 has not been re-estimated with lme4 2.1-0, because no script times the stopping-rule walk with a second optimiser and the suite's derivatives, so the gate is not yet met. The multiplier of the V1 pilot and the re-time (v1_pilot_earlier_vs_h0.csv and timing_raw_earlier_vs_h0.csv) bounds the change to the central estimate at about 70%.
+Two of the gate's three conditions hold. The objective-match tolerances are fixed by the benchmark (evidence/H0/results/bench_engines_earlier_vs_h0.csv and bench_offsets_earlier_vs_h0.csv), and the memory classes by the V1 pilot and the benchmark (bench_engine_memory_by_engine.csv and the runs table of evidence/H0/README.md): one core and 2 GB per task suffice for Gaussian studies of V1's size. The cost of H1 has not been re-estimated with lme4 2.1-0, so the gate is not yet met. M3b wrote the script that times the stopping-rule walk with a second optimiser and the suite's derivatives (M3 and M3b), and its run on ARC completes the gate. The multiplier of the V1 pilot and the re-time (v1_pilot_earlier_vs_h0.csv and timing_raw_earlier_vs_h0.csv) bounds the change to the central estimate at about 70%.
 
 ### Open items
 
-- A script that times the stopping-rule walk on H1 cells, which needs the convergence-triage core of M3b, and a script that fits `cs()` terms.
+- The ARC run of the script that times the stopping-rule walk on H1 cells (slurm/h0_walk.sbatch of evidence/H0), and a script that fits `cs()` terms.
 - The suite's own overhead in V1, which needs the suite.
 - The memory class of the conformance study, which still rests on the earlier run of statsmodels on 40,000 rows (02-decisions.md, Q9).
 
@@ -336,7 +336,7 @@ The gate asks for identical design-plan hashes across the languages on the zoo a
 
 ### Open items
 
-- The optimisers of the bindings, nloptwrap and Nelder_Mead for lme4 and lbfgs and nm for statsmodels, are provisional until M3b settles the restarts, and the statsmodels encoding until the adapter of M5 reads it.
+- The optimisers of the statsmodels binding, lbfgs and nm, and its encoding are provisional until the adapter of M5 reads them. M3b settled those of the lme4 binding.
 - The design section does not record the family class, so a run of another family can be bound to a plan whose verdicts assumed the Gaussian test. Recording it would change the plan schema, which waits for the next MINOR version of the schema bundle.
 - An estimand listed in `/provenance/inferred` counts as absent, so a draft whose estimands are all inferred gives an exploratory plan without notice, and the Python package reports E7307 before the issues of the protected set, where the R package reports E7309 after them.
 - The validator does not check that the rungs are nested, that `/ceiling/ir`, which lies outside the design-plan hash, is the ceiling of the rungs, that a verdict suits the family, that each step matches the difference between its rungs or that every rung has the fixed part and response of the ceiling, since documents.md lists no such rule. A plan edited by hand and rehashed can pass with such faults, and the rules belong to the next version of the plan.
@@ -345,6 +345,25 @@ The gate asks for identical design-plan hashes across the languages on the zoo a
 M3b adds the convergence-triage core for lme4 fits in R: optimisation statuses from the gap to the best objective found, a scale-free rank criterion and second-optimiser restarts. Every step of the stopping rule then runs in R, which is enough to preregister V3 and V5 and submit the Stage 1 report while M4 and M5 continue.
 
 M3b also checks that rung 0 leaves out the slopes of within-unit factors that each unit observes only once per level, which the ceiling of M3 includes but Barr et al. (2013) and Barr (2013) leave out as unidentifiable (02-decisions.md, Q3), and it writes the timing of the stopping-rule walk that the H0 gate still needs (H0, The gate).
+
+#### What M3b built
+
+The internal function `plan_walk()` of the R package (r/R/triage.R) applies the stopping rule of a protected Gaussian plan to data with its lme4 binding, as docs/spec/documents.md (Executing a plan in R) specifies: it fits each rung it visits with the binding's first optimiser, probes the fit with forward differences and a Newton step, restarts it with the second optimiser when the probe cannot certify it, gives it an optimisation status from the gap to the best objective found, and names the boundary directions of its random-effects blocks by the scale-free rank criterion. With `force = TRUE`, it fits, probes and restarts every rung and reads the decisions of all three rules of the menu from those fits. It reuses the IR builder, the plan's coding and sample columns, E7310 and the lme4 encoding, writes no document and changes no schema, version or vocabulary. The lme4 binding now writes its optimisers' settings, lme4's defaults, by name, which changes the binding hashes of plans built with lme4 but not their design-plan hashes. The Python package is unchanged, since no shared specification changed apart from the text of documents.md.
+
+The check of rung 0 found that identifiability.gram_rank already leaves out such slopes, and the tests of the R package hold the cases (02-decisions.md, Q3).
+
+The timing script of the walk on H1 cells, docs/design/evidence/H0/scripts/time_walk.R, with its wrapper slurm/h0_walk.sbatch and the summary scripts/summarise_walk.R, times every rung of the walk with the probe and the restart on 32 cells, both designs of H1 at every combination of its numbers of subjects and items, with 10 replicates each, and costs H1 at 200 cells and 1,000 replicates under each policy for the restart.
+
+#### The gate
+
+Every step of the stopping rule runs in R, and the tests of the R package check the statuses, the restart, the scale invariance of the rank criterion, the objective against lme4's REML criterion with weights, offsets and a log response, and each rule's decisions on given triage results, with lme4 1.1-35.1 and 2.1-0. The statuses agree with the H0 benchmark: evidence/H0/scripts/triage_benchmark.R triaged the nine REML linear mixed models of the benchmark whose data the repository holds or lme4 ships, and on 2 December 2026, in the development container, each was at_optimum with lme4 1.1-35.1 and 2.1-0, as the benchmark classed lme4, with a best objective within 1e-6 of the best that the benchmark found over all engines (evidence/H0/results/triage_benchmark_m3b.csv). These models have at most six covariance parameters, so they test the probe and not the restart, which the tests and V3 cover. Both conditions of the gate are therefore met, and the H0 gate waits only for the ARC run of the timing.
+
+#### Open items
+
+- The ARC run of h0_walk.sbatch, which re-costs H1 and completes the H0 gate.
+- The settings of the triage stay in the code until V3 settles them and then move to the registry with its next MINOR version.
+- The null space of a correlated block often loads on its protected intercept, so the localised back-off rarely steps from a correlated rung for a boundary direction, and V3 and V5 should vary the loading tolerance (02-decisions.md, Q9).
+- M5 adds a public interface for plan execution, the results of the walk in the results document, the inference of the terminal states and the reference evaluator.
 
 ## R0 and P1
 

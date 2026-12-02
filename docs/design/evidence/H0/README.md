@@ -84,7 +84,7 @@ The ratio combines two changes that these runs cannot separate: ARC's Cascade La
 
 ### Cost of H1
 
-The H1 cost has not yet been re-estimated as the H0 gate requires (03-execution-plan.md, Milestones). That needs a timing of the stopping-rule walk on H1 cells, with a second optimiser and the suite's derivatives at every rung, and no script in the repository does it. Applying the multiplier above to the cost model would raise the central Phase 1 estimate of about 1,140 CPU-hours (02-decisions.md, Q9) by up to about 70%. The smaller ratios for large and harder designs suggest that the rise for H1's larger cells is smaller.
+The H1 cost has not yet been re-estimated as the H0 gate requires (03-execution-plan.md, Milestones). That needs a timing of the stopping-rule walk on H1 cells, with a second optimiser and the suite's derivatives at every rung. M3b wrote it: [`scripts/time_walk.R`](scripts/time_walk.R), run by [`slurm/h0_walk.sbatch`](slurm/h0_walk.sbatch) and summarised by [`scripts/summarise_walk.R`](scripts/summarise_walk.R), which costs H1 under each policy for the restart, awaits its run on ARC. Applying the multiplier above to the cost model would raise the central Phase 1 estimate of about 1,140 CPU-hours (02-decisions.md, Q9) by up to about 70%. The smaller ratios for large and harder designs suggest that the rise for H1's larger cells is smaller.
 
 ### Random-effects simulations
 
@@ -115,6 +115,6 @@ lme4 2.x therefore installs with the bundled Matrix from R 4.2.2 on, but not on 
 - `cs()` was not tested: no script in `../decisions/B/sim` fits a `cs()` term, so one remains to be written.
 - The optional tests of pymer4 through conda, MixedModels.jl through juliacall and fastglmm from R-universe were not run: no script in the repository runs them, and the open item asks for same-engine parity tests on the fixtures, which remain to be written.
 - The speed multiplier leaves out the suite's overhead, and it mixes hardware with the engine version.
-- The H1 stopping-rule walk with a second optimiser and suite derivatives was not timed, for want of a script.
+- The H1 stopping-rule walk with a second optimiser and suite derivatives was not timed in the pilot. Its script, written in M3b, awaits its run (Cost of H1).
 - The re-time used the existing timing scripts (`F/timing/time_grid.R`, `time_grid2.R` and `A-verify/scripts/lme4_timing.R`) with their own time budgets, in place of a 20-fit subset, for which no script exists.
 - The V1 pilot and the re-time ran on Cascade Lake nodes and the simulations on a Genoa node, since the wrappers set no CPU constraint (03-execution-plan.md, M6).

@@ -1,0 +1,249 @@
+# The convergence-triage core of M3b (docs/spec/documents.md, Executing a
+# plan in R): the probe, the optimisation statuses, the restart, the
+# boundary directions and the stopping rules of plan_walk().
+
+# Subjects crossed with items, a focal condition of two levels within both
+# by a Latin square, so that each subject meets each item once, and a
+# simulated outcome with random intercepts and condition slopes.
+walk_data <- function(seed = 1, slope_sd = 0.3, subjects = 12L, items = 8L, scale = 1) {
+  d <- expand.grid(item = sprintf("i%02d", seq_len(items)),
+                   subject = sprintf("s%02d", seq_len(subjects)), stringsAsFactors = FALSE)
+  s <- match(d$subject, unique(d$subject))
+  i <- match(d$item, unique(d$item))
+  d$cond <- c("a", "b")[(s + i) %% 2L + 1L]
+  # A numeric covariate within subjects and items, in units that the scale
+  # changes.
+  d$x <- ((s * 7L + i * 3L) %% 5L - 2) * scale
+  withr_seed(seed, {
+    x <- ifelse(d$cond == "b", 0.5, -0.5)
+    d$rt <- stats::rnorm(subjects, sd = 0.6)[s] + stats::rnorm(items, sd = 0.4)[i] +
+      x * (stats::rnorm(subjects, sd = slope_sd)[s] + stats::rnorm(items, sd = slope_sd)[i]) +
+      0.2 * d$x / scale + stats::rnorm(nrow(d))
+  })
+  d
+}
+
+# Evaluates an expression with the random-number generator seeded and then
+# restored to its state before.
+withr_seed <- function(seed, expr) {
+  old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
+  on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else
+    assign(".Random.seed", old, globalenv()))
+  set.seed(seed)
+  expr
+}
+
+walk_declaration <- function(term = "cond") {
+  declaration(
+    units = list(declare_unit("subject", "subject", role = "participant"),
+                 declare_unit("item", "item", role = "item")),
+    crossings = list(declare_crossing(c("subject", "item"))),
+    observation = declare_observation(key = c("subject", "item")),
+    variables = list(rt = declare_variable("outcome", measurement = "continuous"),
+                     cond = declare_variable("assigned")),
+    estimands = list(declare_estimand("focal", term, kind = "total_effect")),
+    features = "crossed_experiment"
+  )
+}
+
+walk_plan <- function(data, formula = "rt ~ cond + (1 | subject) + (1 | item)",
+                      declaration = walk_declaration(), ...) {
+  with_audit_time(design_plan(data, formula, declaration, ...), "0")
+}
+
+statuses <- c("at_optimum", "near_optimum", "not_converged", "not_certified",
+              "objective_unavailable")
+
+test_that("the lme4 binding records its optimisers with their settings", {
+  skip_if_not_installed("lme4")
+  plan <- walk_plan(walk_data())
+  optimisers <- plan$bindings[[1L]]$binding$optimisers
+  expect_identical(vapply(optimisers, function(o) o$name, ""), c("nloptwrap", "Nelder_Mead"))
+  expect_identical(optimisers[[1L]]$settings$algorithm, "NLOPT_LN_BOBYQA")
+  expect_equal(optimisers[[1L]]$settings$maxeval, 100000)
+  expect_identical(optimisers[[2L]]$settings$FtolAbs, "0.00001")
+})
+
+test_that("the probe certifies a minimum, finds a lower point and refuses a saddle", {
+  quadratic <- function(theta) sum((theta - c(1, 2))^2 * c(3, 5)) + 10
+  at_minimum <- objective_probe(quadratic, c(1, 2), c(0, -Inf))
+  expect_true(at_minimum$certified)
+  values <- vapply(at_minimum$points, function(p) p$value, 0)
+  expect_gte(min(values), 10)
+  # Away from the minimum, the Newton step finds a lower objective.
+  away <- objective_probe(quadratic, c(1.5, 1.2), c(0, -Inf))
+  expect_true(away$certified)
+  expect_lt(min(vapply(away$points, function(p) p$value, 0)), 10 + 1e-6)
+  # A parameter at its bound with a positive derivative stays there.
+  bounded <- function(theta) (theta[1] + 1)^2 + (theta[2] - 2)^2
+  probe <- objective_probe(bounded, c(0, 2), c(0, -Inf))
+  expect_true(probe$certified)
+  expect_true(all(vapply(probe$points, function(p) p$theta[1] >= 0, NA)))
+  # A parameter at its bound with a negative derivative is released.
+  released <- objective_probe(function(theta) (theta[1] - 1)^2, 0, 0)
+  expect_lt(min(vapply(released$points, function(p) p$value, 0)), 0.01)
+  # A saddle is not certified.
+  saddle <- objective_probe(function(theta) theta[1]^2 - theta[2]^2, c(0.5, 0.5), c(-Inf, -Inf))
+  expect_false(saddle$certified)
+  # Above max_probe_parameters, no derivatives are computed.
+  q <- triage_settings$max_probe_parameters + 1L
+  large <- objective_probe(function(theta) sum(theta^2), rep(1, q), rep(0, q))
+  expect_false(large$certified)
+  expect_length(large$points, 0L)
+})
+
+test_that("a walk triages every rung it visits and selects a rung or the terminal state", {
+  skip_if_not_installed("lme4")
+  data <- walk_data()
+  plan <- walk_plan(data)
+  walk <- plan_walk(plan, data, walk_declaration())
+  expect_identical(walk$rule, "localised_backoff")
+  expect_identical(vapply(walk$rungs, function(f) f$rung, 0L), walk$visited)
+  for (fit in walk$rungs) {
+    expect_true(fit$status %in% statuses)
+    expect_gte(fit$gap, 0)
+    expect_lte(fit$objective$best, fit$objective$engine)
+  }
+  expect_true(is.null(walk$selected) != is.null(walk$terminal))
+  # A forced walk fits every rung and gives the decisions of every rule.
+  forced <- plan_walk(plan, data, walk_declaration(), force = TRUE)
+  expect_length(forced$rungs, length(plan$design$rungs))
+  expect_named(forced$rules, c("localised_backoff", "protected_lrt", "no_reduction"))
+  expect_identical(forced$rules$localised_backoff$selected, walk$selected)
+  expect_true(all(vapply(forced$rungs, function(f) !is.na(f$objective$restart), NA)))
+  expect_identical(forced$rules$no_reduction$visited, 0L)
+})
+
+test_that("a walk refuses exploratory plans and plans without an lme4 binding", {
+  skip_if_not_installed("lme4")
+  data <- walk_data()
+  exploratory <- walk_plan(data, declaration = NULL)
+  expect_error(plan_walk(exploratory, data), "exploratory")
+  plan <- walk_plan(data)
+  plan$bindings <- list()
+  expect_error(plan_walk(plan, data, walk_declaration()), "no lme4 binding")
+  # A run without the plan's declaration gives E7310.
+  plan <- walk_plan(data)
+  expect_error(plan_walk(plan, data), class = "mixedcheck_error")
+})
+
+test_that("a first optimiser stopped early is not converged or restarted", {
+  skip_if_not_installed("lme4")
+  data <- walk_data(slope_sd = 0.5)
+  plan <- walk_plan(data, "rt ~ cond + x + (1 | subject) + (1 | item)")
+  setting <- walk_setting(plan, data, walk_declaration())
+  binding <- plan_lme4_binding(plan)
+  # The decorrelated rung has few enough parameters for the probe.
+  k <- which(vapply(plan$design$rungs, function(r) identical(r$step$kind, "decorrelate"), NA))[1L] - 1L
+  good <- triage_rung(setting, k, binding)
+  expect_true(good$certified)
+  expect_identical(good$status, "at_optimum")
+  stopped <- binding
+  stopped$optimisers[[1L]]$settings <- list(maxeval = 3L, restart_edge = FALSE,
+                                            boundary_tol = "0")
+  early <- triage_rung(setting, k, stopped)
+  # Three evaluations leave the fit far from the optimum. Either the probe
+  # certifies the point and finds a gap beyond near_optimum, or it cannot
+  # certify it and the restart reaches another objective. Either way the
+  # fit has not converged and the walk would step on.
+  expect_gt(early$objective$engine, good$objective$best + triage_settings$near_optimum)
+  expect_gt(early$gap, triage_settings$near_optimum)
+  expect_true(early$status %in% c("not_converged", "not_certified"))
+  expect_false(early$converged)
+  # Rung 0, with 12 covariance parameters, has more than the probe takes, so
+  # the second optimiser restarts it and decides its convergence.
+  zero <- triage_rung(setting, 0L, binding)
+  expect_identical(zero$status, "not_certified")
+  expect_false(is.na(zero$objective$restart))
+  expect_identical(zero$converged,
+                   abs(zero$objective$restart - zero$objective$engine) <=
+                     objective_tolerance(zero$objective$best))
+})
+
+test_that("the rank criterion does not depend on the units of a predictor", {
+  skip_if_not_installed("lme4")
+  formula <- "rt ~ cond + x + (1 | subject) + (1 | item)"
+  walks <- lapply(c(1, 10, 0.1), function(scale) {
+    data <- walk_data(seed = 3, slope_sd = 0, scale = scale)
+    plan <- walk_plan(data, formula)
+    plan_walk(plan, data, walk_declaration(), force = TRUE)
+  })
+  summary <- function(walk) {
+    lapply(walk$rungs, function(f) {
+      list(f$status, lapply(f$directions, function(d) list(d$term, d$dimension, d$protected)))
+    })
+  }
+  expect_identical(summary(walks[[2L]]), summary(walks[[1L]]))
+  expect_identical(summary(walks[[3L]]), summary(walks[[1L]]))
+  expect_identical(walks[[2L]]$rules, walks[[1L]]$rules)
+})
+
+test_that("a zero-variance unprotected slope sends the localised walk to the rung that drops it", {
+  skip_if_not_installed("lme4")
+  data <- walk_data(seed = 5, slope_sd = 0)
+  plan <- walk_plan(data, "rt ~ cond + x + (1 | subject) + (1 | item)")
+  setting <- walk_setting(plan, data, walk_declaration())
+  # The components of the slope of x by item, unprotected, are dropped by
+  # the first rung whose step removes the term '0 + x | item'.
+  target <- dropping_rung(setting, 0L, list(list(factor = "item", variables = "x")))
+  step <- plan$design$rungs[[target + 1L]]$step
+  expect_identical(step$kind, "drop_terms")
+  expect_identical(step$factor, "item")
+  expect_null(dropping_rung(setting, length(plan$design$rungs) - 1L,
+                            list(list(factor = "item", variables = "x"))))
+  expect_true(component_protected(list(factor = "subject", variables = "cond"),
+                                  plan$design$protected))
+  expect_false(component_protected(list(factor = "item", variables = "x"),
+                                   plan$design$protected))
+  expect_true(component_protected(list(factor = "subject:f", variables = character(0)),
+                                  list(list(factor = "subject", variables = list("f")))))
+})
+
+test_that("the rules decide as Q3 states on given triage results", {
+  fake <- function(converged, objectives, parameters, directions = list()) {
+    function(k) {
+      list(rung = k, converged = converged[k + 1L],
+           objective = list(best = objectives[k + 1L]), parameters = parameters[k + 1L],
+           directions = directions[[as.character(k)]])
+    }
+  }
+  setting <- list(rungs = vector("list", 3L))
+  # Localised back-off: past rungs that have not converged, and to the
+  # terminal state when the protected rung has not.
+  expect_identical(walk_localised(setting, fake(c(FALSE, TRUE, TRUE), 1:3, 3:1))[c("visited", "selected")],
+                   list(visited = 0:1, selected = 1L))
+  expect_null(walk_localised(setting, fake(c(FALSE, FALSE, FALSE), 1:3, 3:1))$selected)
+  # A null space that involves a protected component is accepted.
+  named <- list(`0` = list(list(protected = TRUE, components = list())))
+  expect_identical(walk_localised(setting, fake(c(TRUE, TRUE, TRUE), 1:3, 3:1, named))$selected, 0L)
+  # Protected LRT: rung 0 is kept when it fits better than rung 1 at p < 0.2.
+  expect_identical(walk_lrt(setting, fake(c(TRUE, TRUE, TRUE), c(100, 110, 111), c(6, 4, 3)), 0.2)$selected, 0L)
+  expect_identical(walk_lrt(setting, fake(c(TRUE, TRUE, TRUE), c(100, 100.1, 100.2), c(6, 4, 3)), 0.2)$selected, 2L)
+  # A rung that has not converged is passed over: rung 0 is compared with rung 2.
+  lrt <- walk_lrt(setting, fake(c(TRUE, FALSE, TRUE), c(100, 0, 120), c(6, 4, 3)), 0.2)
+  expect_identical(lrt[c("visited", "selected")], list(visited = 0:2, selected = 0L))
+  expect_null(walk_lrt(setting, fake(c(FALSE, FALSE, FALSE), 1:3, 3:1), 0.2)$selected)
+  # No reduction: rung 0 or the terminal state.
+  expect_identical(walk_none(fake(c(TRUE, FALSE, FALSE), 1:3, 3:1))$selected, 0L)
+  expect_null(walk_none(fake(c(FALSE, TRUE, TRUE), 1:3, 3:1))$selected)
+})
+
+test_that("the objective of a rung is lme4's REML criterion of the same model", {
+  skip_if_not_installed("lme4")
+  data <- walk_data(seed = 7)
+  data$rt <- exp(data$rt / 4)
+  data$o <- (seq_len(nrow(data)) %% 3) / 10
+  data$w <- 1 + (seq_len(nrow(data)) %% 4) / 2
+  formula <- "log(rt) ~ cond + x + offset(o) + (1 | subject) + (1 | item)"
+  plan <- walk_plan(data, formula, weights = "w")
+  setting <- walk_setting(plan, data, walk_declaration())
+  fit <- triage_rung(setting, 0L, plan_lme4_binding(plan))
+  expect_true(fit$converged)
+  # The ceiling with treatment coding, which lmer() also uses for cond.
+  direct <- suppressMessages(lme4::lmer(log(rt) ~ cond + x + offset(o) + (1 + cond + x | subject) +
+                         (1 + cond + x | item), data = data, weights = w, REML = TRUE,
+                       control = lme4::lmerControl(calc.derivs = FALSE)))
+  expect_equal(fit$objective$best, min(lme4::REMLcrit(direct), fit$objective$engine),
+               tolerance = 1e-6)
+  expect_lte(fit$objective$best, lme4::REMLcrit(direct) + 1e-4)
+})

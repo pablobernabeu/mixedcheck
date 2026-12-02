@@ -328,3 +328,71 @@ test_that("a caller's centring replaces the plan's with its members", {
                        coding = list(freq = list(centring = "none")))
   expect_identical(issue$code, "E7310")
 })
+
+test_that("rung 0 leaves out the slopes of within-unit factors observed once per level", {
+  # Barr et al. (2013) and Barr (2013) add a by-unit slope only when each
+  # unit has several observations at each level, since with one the slope
+  # cannot be told apart from the residual (02-decisions.md, Q3). The
+  # ceiling includes such slopes, and identifiability.gram_rank leaves them
+  # out of rung 0.
+  by_subject <- function(vars, key) {
+    declaration(
+      units = list(declare_unit("subject", "subject", role = "participant")),
+      observation = declare_observation(key = key),
+      variables = c(list(y = declare_variable("outcome", measurement = "continuous")), vars)
+    )
+  }
+  rung0 <- function(data, formula, declaration) {
+    plan <- plan_at_zero(data, formula, declaration)
+    list(rung0 = ir_formula(plan$design$rungs[[1L]]$ir),
+         excluded = vapply(plan$ceiling$excluded, function(e) e$term, ""))
+  }
+  subjects <- sprintf("s%02d", 1:20)
+  one <- expand.grid(subject = subjects, cond = c("a", "b"), stringsAsFactors = FALSE)
+  one$y <- NA_real_
+  cond <- list(cond = declare_variable("assigned"))
+  expect_identical(rung0(one, "y ~ cond + (1 | subject)", by_subject(cond, c("subject", "cond"))),
+                   list(rung0 = "y ~ 1 + cond + (1 | subject)", excluded = "0 + cond | subject"))
+  # With two observations at each level, the slope stays.
+  two <- rbind(transform(one, rep = 1L), transform(one, rep = 2L))
+  expect_identical(rung0(two, "y ~ cond + (1 | subject)",
+                         by_subject(cond, c("subject", "cond", "rep"))),
+                   list(rung0 = "y ~ 1 + cond + (1 + cond | subject)", excluded = character(0)))
+  # A factor of three levels, once per level.
+  three <- expand.grid(subject = subjects, cond = c("a", "b", "c"), stringsAsFactors = FALSE)
+  three$y <- NA_real_
+  expect_identical(rung0(three, "y ~ cond + (1 | subject)",
+                         by_subject(cond, c("subject", "cond")))$excluded,
+                   "0 + cond | subject")
+  # Two factors of two levels, once per cell: each level of A and of B is
+  # observed twice, so their slopes stay, and the interaction's slope goes.
+  cells <- expand.grid(subject = subjects, A = c("a1", "a2"), B = c("b1", "b2"),
+                       stringsAsFactors = FALSE)
+  cells$y <- NA_real_
+  expect_identical(rung0(cells, "y ~ A * B + (1 | subject)",
+                         by_subject(list(A = declare_variable("assigned"),
+                                         B = declare_variable("assigned")),
+                                    c("subject", "A", "B"))),
+                   list(rung0 = "y ~ 1 + A + B + A:B + (1 + A + B | subject)",
+                        excluded = "0 + A:B | subject"))
+  # Subjects crossed with items, each pair in both conditions once: the
+  # slopes by subject and by item stay, and the slope by subject:item goes.
+  crossed <- expand.grid(item = sprintf("i%02d", 1:8), subject = sprintf("s%02d", 1:12),
+                         cond = c("a", "b"), stringsAsFactors = FALSE)
+  crossed$y <- NA_real_
+  declaration <- declaration(
+    units = list(declare_unit("subject", "subject", role = "participant"),
+                 declare_unit("item", "item", role = "item")),
+    crossings = list(declare_crossing(c("subject", "item"))),
+    observation = declare_observation(key = c("subject", "item", "cond")),
+    variables = list(y = declare_variable("outcome", measurement = "continuous"),
+                     cond = declare_variable("assigned")),
+    features = "crossed_experiment"
+  )
+  expect_identical(
+    rung0(crossed, "y ~ cond + (1 | subject) + (1 | item) + (1 | subject:item)", declaration),
+    list(rung0 = paste("y ~ 1 + cond + (1 + cond | subject) + (1 + cond | item) +",
+                       "(1 | subject:item)"),
+         excluded = "0 + cond | subject:item")
+  )
+})

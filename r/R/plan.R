@@ -920,8 +920,7 @@ lme4_binding <- function(design, design_hash) {
     design_plan_hash = design_hash,
     language = "R",
     engine = list(name = "lme4", version = utils::packageDescription("lme4")[["Version"]]),
-    optimisers = list(list(name = "nloptwrap", settings = empty_object()),
-                      list(name = "Nelder_Mead", settings = empty_object())),
+    optimisers = lme4_optimisers,
     rungs = lapply(design$rungs, function(rung) {
       list(availability = list(value = "available"), encoding = lme4_encoding(rung$ir))
     })
@@ -932,9 +931,13 @@ lme4_binding <- function(design, design_hash) {
 
 # The lme4 formula of an IR over columns named as its columns: the response,
 # the columns of X, the offsets and each random term with its columns.
-lme4_encoding <- function(ir) {
-  quote <- function(name) {
-    if (identical(name, "(Intercept)")) "1" else lme4_name(name)
+# name(column, kind) writes the name of a column of the kind 'column',
+# 'offset', 'grouping' or 'response', and random_name, when given, that of
+# column c of random term t. plan_walk() replaces them to fit a frame whose
+# columns it has renamed.
+lme4_encoding <- function(ir, name = lme4_name, random_name = NULL) {
+  quote <- function(column) {
+    if (identical(column, "(Intercept)")) "1" else name(column, "column")
   }
   columns <- vapply(ir$fixed$columns, function(c) c$name, "")
   fixed <- if (length(columns) && columns[1L] == "(Intercept)") {
@@ -943,22 +946,25 @@ lme4_encoding <- function(ir) {
     c("0", vapply(columns, quote, ""))
   }
   offsets <- vapply(ir$offsets, function(o) {
-    column <- lme4_name(o$variable)
+    column <- name(o$variable, "offset")
     paste0("offset(", if (o$transform == "log") paste0("log(", column, ")") else column, ")")
   }, "")
-  random <- vapply(ir$random, function(term) {
+  random <- vapply(seq_along(ir$random), function(t) {
+    term <- ir$random[[t]]
     columns <- vapply(term$columns, function(c) c$name, "")
+    write <- if (is.null(random_name)) quote else function(column) random_name(t, column)
     lhs <- if (length(columns) && columns[1L] == "(Intercept)") {
-      c("1", vapply(columns[-1L], quote, ""))
+      c("1", vapply(columns[-1L], write, ""))
     } else {
-      c("0", vapply(columns, quote, ""))
+      c("0", vapply(columns, write, ""))
     }
-    grouping <- paste(vapply(unlist(term$grouping), lme4_name, ""), collapse = ":")
+    grouping <- paste(vapply(unlist(term$grouping), name, "", kind = "grouping"),
+                      collapse = ":")
     paste0("(", paste(lhs, collapse = " + "), " | ", grouping, ")")
   }, "")
   response <- ir$response
   lhs <- if (is.null(response)) "" else {
-    column <- lme4_name(response$variable)
+    column <- name(response$variable, "response")
     if (response$transform == "log") paste0("log(", column, ") ") else paste0(column, " ")
   }
   paste0(lhs, "~ ", paste(c(fixed, offsets, random), collapse = " + "))
@@ -966,6 +972,6 @@ lme4_encoding <- function(ir) {
 
 # A name between backquotes as R parses it, with each backslash and backquote
 # escaped by a backslash.
-lme4_name <- function(name) {
+lme4_name <- function(name, kind = NULL) {
   paste0("`", gsub("`", "\\`", gsub("\\", "\\\\", name, fixed = TRUE), fixed = TRUE), "`")
 }

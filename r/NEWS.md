@@ -2,6 +2,18 @@
 
 ## Added
 
+* The lme4 execution binding that `design_plan()` writes names the settings
+  of its two optimisers, nloptwrap and the restart Nelder_Mead, with lme4's
+  defaults written out, so that a later lme4 with other defaults runs a plan
+  as it was bound. Plans built with lme4 therefore have new binding hashes,
+  and their design-plan hashes are unchanged.
+
+* An internal convergence-triage core applies the stopping rule of a
+  protected plan with lme4: optimisation statuses from the gap to the best
+  objective found by a derivative probe, restarts by the second optimiser,
+  a scale-free rank criterion for boundary directions and the three rules of
+  the menu. A later release exposes plan execution.
+
 * `design_plan()` builds the Stream B plan of a design without reading the
   outcome: the design-implied ceiling of each grouping factor with its counts
   and identifiability verdict, rung 0 restricted to identifiable terms, the

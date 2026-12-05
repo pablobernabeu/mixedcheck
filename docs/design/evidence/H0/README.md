@@ -1,6 +1,6 @@
 # H0: environment and pilot on ARC
 
-This folder records the H0 pilot of 03-execution-plan.md (H0): the environment built on Oxford's ARC, the cluster's limits, and reruns of the evidence scripts with current engines. The runs took place on 21 November 2026 on ARC's htc cluster, with jobs charged to the project educ-intract under the standard QoS. Each run read only simulated data or the example datasets that ship with lme4 and glmmTMB; the project had not been preregistered.
+This folder records the H0 pilot of 03-execution-plan.md (H0): the environment built on Oxford's ARC, the cluster's limits, and reruns of the evidence scripts with current engines. The runs took place on ARC's htc cluster, with jobs charged to the project educ-intract under the standard QoS. They ran on 21 November 2026, apart from the timing of the stopping-rule walk, which ran on 4 December 2026 (Cost of H1). Each run read only simulated data or the example datasets that ship with lme4 and glmmTMB; the project had not been preregistered.
 
 The evidence scripts in `../decisions/` ran unchanged in a copy of that folder in the project space. Only job settings differ from the original runs: the commands run inside the image below, wrappers replace the original queue and batch scripts, hard-coded paths point at the copy, and cores, memory and time limits fit ARC. Each change is stated in the wrapper that makes it (`slurm/`) and in that wrapper's commit message.
 
@@ -47,10 +47,15 @@ The wrappers are in [`slurm/`](slurm/) and the summary script in [`scripts/`](sc
 | Random-effects simulations | h0_bsim.sbatch | 9448241 | htc-c068 (EPYC 9634) | 3 h 12 min | 12.83 | 1.69 GB | B/sim/out |
 | Summaries | h0_summarise.sbatch | 9448284, 9448393, 9449634 | | under 40 s | 0.01 | | H0/summaries |
 | lme4 2.x on older R (A8) | h0_a8_rversions.sbatch | 9448965, tasks 1 to 4 (after 9448869, see below) | htc-c021 | 1 min 7 s to 3 min 54 s per task | 0.70 | 0.23 to 1.47 GB per task | H0/results/A8 |
+| Walk timing, install | h0_walk.sbatch, STEP=install | 9596762 | htc-c045 (Platinum 8268) | 1 min 7 s | 0.02 | 0.09 GB | H0/src/mixedcheck-69888b5a2cc4, H0/lib/mixedcheck-69888b5a2cc4 |
+| Walk timing | h0_walk.sbatch, STEP=walk | 9596763, tasks 1 to 32 | htc-c005 and htc-c045 (Platinum 8268, 11 tasks), htc-c074 and htc-c075 (EPYC 9634, 21 tasks) | 31 s to 10 min 53 s per task | 1.00 | 0.16 to 0.30 GB per task | H0/results/walk-69888b5a2cc4 |
+| Walk timing, summary | h0_walk.sbatch, STEP=collect | 9596764 | htc-c074 | 18 s | 0.01 | | H0/results/walk-69888b5a2cc4 |
 
 The first A8 run (9448869) pulled the four images, in 7 min 50 s to 8 min 26 s per task (2.18 CPU-hours together), and then stopped in its report line before installing anything, because R's package index leaves out the snapshot's Matrix on these R versions. The rerun reads the metadata from the unfiltered index.
 
 Three builds failed before the one that succeeded, each on an environment detail rather than on the packages: the host's PATH does not reach the container (uv was then called by its path), `libR.so` was not found by rpy2 (fixed by `LD_LIBRARY_PATH`), and rpy2 3.6 lacks `rpy2.__version__` (fixed by rpy2 3.5.17). They used 0.83 CPU-hours together. The jobs that waited on them were cancelled before they started and resubmitted.
+
+The walk timing installed mixedcheck at commit 69888b5 into a library of its own in front of the H0 library, and its install step checked the commit, lme4 ≥ 2.1-0 and the presence of `plan_walk()`. The session file of every task records R 4.6.2, lme4 2.1-0, Matrix 1.7-6 and that commit. Two of its tasks, 13 and 21, ended within 35 s, before Slurm sampled their memory.
 
 The summary tables in [`results/`](results/) pair each H0 value with the earlier value stored in the evidence, produced by [`scripts/summarise_h0.py`](scripts/summarise_h0.py) in an htc job.
 
@@ -84,7 +89,25 @@ The ratio combines two changes that these runs cannot separate: ARC's Cascade La
 
 ### Cost of H1
 
-The H1 cost has not yet been re-estimated as the H0 gate requires (03-execution-plan.md, Milestones). That needs a timing of the stopping-rule walk on H1 cells, with a second optimiser and the suite's derivatives at every rung. M3b wrote it: [`scripts/time_walk.R`](scripts/time_walk.R), run by [`slurm/h0_walk.sbatch`](slurm/h0_walk.sbatch) and summarised by [`scripts/summarise_walk.R`](scripts/summarise_walk.R), which costs H1 under each policy for the restart, awaits its run on ARC. Applying the multiplier above to the cost model would raise the central Phase 1 estimate of about 1,140 CPU-hours (02-decisions.md, Q9) by up to about 70%. The smaller ratios for large and harder designs suggest that the rise for H1's larger cells is smaller.
+The H0 gate asks for the cost of H1 re-estimated with lme4 ≥ 2.1-0 (03-execution-plan.md, Milestones), which needs a timing of the stopping-rule walk on H1 cells with a second optimiser and the suite's derivatives at every rung. M3b wrote it: [`scripts/time_walk.R`](scripts/time_walk.R), run by [`slurm/h0_walk.sbatch`](slurm/h0_walk.sbatch) and summarised by [`scripts/summarise_walk.R`](scripts/summarise_walk.R). It ran on 4 December 2026 (Runs). Each of its 32 cells, the two designs of H1 at every combination of 12, 24, 48 or 96 subjects with 8, 16, 32 or 64 items, was walked on 10 simulated datasets with every rung fitted, probed and restarted, and the seconds of each part of each rung were recorded. [`results/h1_cost.csv`](results/h1_cost.csv), which summarise_walk.R wrote in the collect job, costs H1 from those times at 200 cells and 1,500 replicates per cell, as the cost model does, and also at 1,000 and 2,000 replicates per cell.
+
+| Policy | Mean seconds per replicate | Slowest cell, seconds per replicate | CPU-hours for H1 at 1,500 replicates per cell (1,000; 2,000) |
+|---|---|---|---|
+| Forced walk | 4.72 | 60.3 | 394 (263; 525) |
+| protected_lrt | 3.80 | 52.4 | 317 (212; 423) |
+| protected_lrt, restart at every rung | 4.14 | 55.1 | 345 (230; 460) |
+| localised_backoff | 2.71 | 39.4 | 227 (151; 302) |
+| localised_backoff, restart at every rung | 2.79 | 39.9 | 233 (156; 311) |
+| no_reduction | 2.52 | 36.2 | 210 (140; 280) |
+| no_reduction, restart at every rung | 2.57 | 36.2 | 215 (143; 286) |
+
+The forced walk fits, probes and restarts every rung of the ladder, as comparing the rules of the menu on the same fits requires, and its cost is the one that the gate asks for. Under a rule, only the rungs that the rule visits are counted. They are restarted only where the probe cannot certify the fit, or at every rung in the rows marked 'restart at every rung'.
+
+The cost model priced H1 as eight lmer fits per replicate, the first at full cost and the other seven at half cost, from timings with lme4 1.1-35.1 on the machine of the earlier runs ([`../decisions/F/budget/budget.R`](../decisions/F/budget/budget.R), V5-H1). That came to 820 CPU-hours, or 1,432 with the cost model's central multiplier of 1.75 for contention, reruns and pilot runs. The scenario behind the central Phase 1 estimate of 02-decisions.md (Q9) shortens the 2×2 fits by the time that lme4 ≥ 1.1-38 saves by skipping its derivative check, and it put H1 at 373 CPU-hours, or 650 with the multiplier ([`../decisions/F-verify/budget_scen/S6_combined_S1_to_S4/budget_by_study.csv`](../decisions/F-verify/budget_scen/S6_combined_S1_to_S4/budget_by_study.csv), V5-H1). Before the multiplier, the forced walk on ARC with lme4 2.1-0, which adds the probe and the restart at every rung, costs about half of the 820 CPU-hours and about 6% more than the 373. None of these figures includes the inference on the selected rung (Satterthwaite or Kenward–Roger df) that H1's Type I error, power and coverage need. The cost model prices Satterthwaite df at 0.7 times a fit in other studies (`R_SATT`), but not in H1.
+
+The cells cover every size of H1 once for each design. The slope SD, the correlation, the missingness and the coding take their levels in turn, without balance within sizes, so the time of a cell mixes its size with its singularity ([`scripts/time_walk.R`](scripts/time_walk.R)). Eleven tasks ran on Cascade Lake cores and 21 on Genoa cores, since the wrapper sets no CPU constraint.
+
+Applying the multiplier above to the cost model would raise the central Phase 1 estimate of about 1,140 CPU-hours (02-decisions.md, Q9) by up to about 70%. For the walk of H1, the timing replaces the estimate that the multiplier gives.
 
 ### Random-effects simulations
 
@@ -115,6 +138,6 @@ lme4 2.x therefore installs with the bundled Matrix from R 4.2.2 on, but not on 
 - `cs()` was not tested: no script in `../decisions/B/sim` fits a `cs()` term, so one remains to be written.
 - The optional tests of pymer4 through conda, MixedModels.jl through juliacall and fastglmm from R-universe were not run: no script in the repository runs them, and the open item asks for same-engine parity tests on the fixtures, which remain to be written.
 - The speed multiplier leaves out the suite's overhead, and it mixes hardware with the engine version.
-- The H1 stopping-rule walk with a second optimiser and suite derivatives was not timed in the pilot. Its script, written in M3b, awaits its run (Cost of H1).
+- The timing of the H1 walk rests on 10 replicates of each of 32 cells, and it leaves out the inference on the selected rung, which the cost model does not price for H1 either (Cost of H1).
 - The re-time used the existing timing scripts (`F/timing/time_grid.R`, `time_grid2.R` and `A-verify/scripts/lme4_timing.R`) with their own time budgets, in place of a 20-fit subset, for which no script exists.
-- The V1 pilot and the re-time ran on Cascade Lake nodes and the simulations on a Genoa node, since the wrappers set no CPU constraint (03-execution-plan.md, M6).
+- The V1 pilot and the re-time ran on Cascade Lake nodes, the simulations on a Genoa node and the walk timing on both, since the wrappers set no CPU constraint (03-execution-plan.md, M6).

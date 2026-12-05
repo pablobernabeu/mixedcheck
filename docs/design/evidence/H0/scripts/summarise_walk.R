@@ -21,7 +21,7 @@
 # - <rule>, restart at every rung: the same rungs, each restarted
 # The plan, which is built once per cell, adds its seconds once per cell. The cost covers the
 # walk only, not the inference on the selected rung (Satterthwaite or Kenward-Roger df), which
-# the cost model of evidence/decisions/F prices separately.
+# the cost model of evidence/decisions/F does not price for H1 either.
 
 args <- commandArgs(trailingOnly = TRUE)
 out <- args[1L]

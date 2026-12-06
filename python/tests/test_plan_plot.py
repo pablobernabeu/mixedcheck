@@ -27,6 +27,7 @@ from mixedcheck._plan_describe import PlanReading
 from mixedcheck._plan_plot import (
     GAP,
     KEY_LENGTH,
+    WIDEST_FIGURE,
     ascii_text,
     factor_label,
     groups_text,
@@ -36,7 +37,8 @@ from mixedcheck._plan_text import read_plan
 
 WHICH = "'which' must be 'random_effects' or 'ladder'."
 EXTRA = (
-    "plot_plan() needs matplotlib, which the extra 'plot' installs: pip install 'mixedcheck[plot]'."
+    "plot_plan() needs matplotlib, which the extra 'plot' installs: "
+    'python -m pip install "mixedcheck[plot]".'
 )
 
 
@@ -437,6 +439,18 @@ def legend_place(figure: Any) -> str:
     return "below"
 
 
+def legend_keys(figure: Any) -> list[tuple[str, Any]]:
+    """The labels of the legend with the boxes of their keys, line by line in
+    the order in which they read."""
+    legend = figure.legends[0]
+    figure.canvas.draw()
+    renderer = figure.canvas.get_renderer()
+    keys = list(zip(legend.get_texts(), legend.legend_handles, strict=True))
+    places = [box.get_window_extent(renderer) for _, box in keys]
+    order = sorted(range(len(keys)), key=lambda i: (-round(places[i].y0), places[i].x0))
+    return [(keys[i][0].get_text(), keys[i][1]) for i in order]
+
+
 def within_figure(figure: Any) -> bool:
     """Whether every text and box lies within the figure."""
     figure.canvas.draw()
@@ -505,11 +519,21 @@ def test_plot_of_the_random_effects(pyplot: Any) -> None:
     assert [c["state"] for c in cells].count("excluded") == 1
     assert not [p for p in axes.patches if p.get_hatch()]
     assert not axes.lines
-    # The legend shows the fills of the three states, on the right of the
-    # grid, where it takes less than half the width of the figure.
+    # The legend shows the fills of the three states. On the right of the
+    # grid it would take less than half the width of the figure, but the
+    # figure would then be wider than WIDEST_FIGURE, so it stands below.
     handles = figure.legends[0].legend_handles
     assert [patch.get_linewidth() for patch in handles] == [0.0, 0.0, 1.0]
+    assert legend_place(figure) == "below"
+    assert within_figure(figure)
+
+
+def test_legend_of_a_narrow_grid_stands_on_the_right(pyplot: Any) -> None:
+    # Two columns leave the figure within WIDEST_FIGURE with the legend on
+    # the right of the grid.
+    figure = plot_plan(zoo_plan("Z05N"))
     assert legend_place(figure) == "right"
+    assert figure.get_size_inches()[0] <= WIDEST_FIGURE
     assert within_figure(figure)
 
 
@@ -525,7 +549,12 @@ def test_plot_of_the_ladder(pyplot: Any) -> None:
     assert found["columns"] == ["0", "1", "2", "3", "4"]
     assert found["rows"][3] == "subject:block: (Intercept)"
     assert found["rows"][-1] == "statsmodels 0.15.0 (Python)"
-    assert found["legend"] == [
+    # With the legend on the right the figure would be wider than
+    # WIDEST_FIGURE, so the legend stands below the grid, where its keys read
+    # line by line.
+    assert legend_place(figure) == "below"
+    keys = legend_keys(figure)
+    assert [label for label, _ in keys] == [
         "Correlated",
         "Uncorrelated",
         "Absent",
@@ -534,7 +563,7 @@ def test_plot_of_the_ladder(pyplot: Any) -> None:
     ]
     # The key of the protected cells is a blue box with the thick frame, and
     # that of the engines a white box that reads 'yes'.
-    protected, engine = figure.legends[0].legend_handles[3:]
+    protected, engine = [box for _, box in keys][3:]
     assert (to_hex(protected.get_facecolor()), protected.get_linewidth()) == (BLUE, 2.5)
     assert (to_hex(engine.get_facecolor()), engine.get_linewidth()) == (WHITE, 1.0)
     assert "yes" in [

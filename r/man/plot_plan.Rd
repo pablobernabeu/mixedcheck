@@ -13,9 +13,9 @@ plot_plan(plan, which = c("random_effects", "ladder"))
 }
 \value{
 The cells of the plot, invisibly, as a data frame with one row for
-each cell. Its columns are \code{factor}, the name of the grouping factor,
-\code{term}, the name of the term, '(Intercept)' for the intercept, \code{state}
-and \code{protected}, a logical column. For 'random_effects', the rows go
+each cell. Its columns are \code{factor} (the name of the grouping factor),
+\code{term} (the name of the term, '(Intercept)' for the intercept), \code{state}
+and \code{protected} (a logical column). For 'random_effects', the rows go
 through the terms of each factor in turn, and \code{state} is 'rung_0',
 'excluded', 'constant' or 'not_all_vary'. The list column \code{levels}
 holds the number of groups of the factor as the plan records it, a
@@ -31,7 +31,7 @@ device. The plot 'random_effects', the default, shows each grouping
 factor of the ceiling with each term, the intercept first. It shows
 whether rung 0 has a random effect of the term, or whether the ceiling
 has one that rung 0 leaves out because the design does not hold enough
-information to estimate it. Otherwise it shows why the ceiling has no
+information to estimate it. Otherwise, it shows why the ceiling has no
 random slope of the term. A term of one variable is then constant within
 the groups, and an interaction has a variable that does not vary within
 them. The plot 'ladder' shows the random effects that each rung holds,
@@ -69,7 +69,7 @@ The texts shrink to fit a small device. The labels in the boxes shrink no
 further than 0.6 of the size of the text, and the other labels no further
 than half of it. A long label of a row is wrapped after the name of its
 grouping factor, and a long label of a column is wrapped before its number
-of groups or turned. A plan with many terms, factors or rungs reads best
+of groups or rotated. A plan with many terms, factors or rungs reads best
 on a large device.
 
 Like \code{\link[=describe_plan]{describe_plan()}}, the plot reads the plan alone, never the data. It
@@ -88,9 +88,11 @@ text gives a warning, and the labels are drawn at that size.
 \examples{
 fixture <- pathology_zoo("Z05N")
 plan <- design_plan(fixture$data, fixture$formula, fixture$declaration)
+# Each plot returns its cells, which state in text what the figure shows.
 cells <- plot_plan(plan)
 cells
-plot_plan(plan, "ladder")
+ladder <- plot_plan(plan, "ladder")
+ladder
 }
 \seealso{
 Other plans: 

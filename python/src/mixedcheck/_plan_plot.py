@@ -30,7 +30,8 @@ PLOTS = ("random_effects", "ladder")
 WHICH_MESSAGE = "'which' must be 'random_effects' or 'ladder'."
 
 PLOT_EXTRA_MESSAGE = (
-    "plot_plan() needs matplotlib, which the extra 'plot' installs: pip install 'mixedcheck[plot]'."
+    "plot_plan() needs matplotlib, which the extra 'plot' installs: "
+    'python -m pip install "mixedcheck[plot]".'
 )
 
 # The fill of each state, the colour of its label and the label, after the
@@ -98,6 +99,9 @@ ENGINE_GAP = 0.5
 # labels of the columns that are turned.
 WRAP_WIDTH = 3.5
 TURN = 30
+# The width in inches beyond which the legend stands below the grid, the
+# width of the figures of the R package's guides.
+WIDEST_FIGURE = 7.0
 # The keys of the legend, in units of the size of its text: the width and
 # height of a box, the space between a box and its label and between two
 # columns of keys, and the padding around the legend. The word in the box of
@@ -146,17 +150,18 @@ def plot_plan(plan: Any, which: str = "random_effects") -> Figure:
     their words tell white cells apart, the keys for 'constant' and 'not all
     vary' read those words, and the key for the engines reads 'yes'. The
     legend stands on the right of the grid when it takes at most half the
-    width of the figure, and below the grid otherwise.
+    width of the figure and the figure stays at most 7 inches wide.
+    Otherwise it stands below the grid.
 
     Each grouping factor is labelled with its grouping variables, joined by
     ':' without the backquotes of the formula. A factor of the ceiling also
     shows its number of groups in short form, such as '12 groups', 'fewer
     than 10 groups' or 'groups withheld'. Every text is ASCII, with any other
-    character written as its code point, such as <U+00E9>, and no text is
+    character written as its code point, such as ``<U+00E9>``, and no text is
     read as mathematics. The figure is sized to its labels, which keep their
     size. A long label of a row of the ladder is wrapped after the label of
     its factor. A label of a column wider than its cell is wrapped before the
-    number of groups, or turned when the wrapped label is still too wide.
+    number of groups, or rotated when the wrapped label is still too wide.
 
     The plot reads the plan alone, never the data, so it cannot read the
     outcome. It needs matplotlib, which the extra 'plot' installs, and is drawn
@@ -319,7 +324,8 @@ def layout_of(grid: Grid, which: str) -> Layout:
     than WRAP_WIDTH. The grid is at least as wide as the title, which is
     centred over it and so never reaches a legend on the right. The legend
     stands on the right of the grid when it takes at most half the width of
-    the figure, as in the R package, and below it otherwise, in as many
+    the figure, as in the R package, and the figure stays at most
+    WIDEST_FIGURE inches wide. Otherwise it stands below the grid, in as many
     columns as the width of the figure allows."""
     import matplotlib.pyplot as plt
     from matplotlib.font_manager import FontProperties
@@ -368,7 +374,8 @@ def layout_of(grid: Grid, which: str) -> Layout:
     ]
     legend_width = max(key_widths, default=0.0) + 2 * KEY_BORDER * key_size
     beside = row_width + 3 * line + SPACE
-    below = legend_width > 0.5 * (beside + cell_width * len(columns) + legend_width + SPACE)
+    wide = beside + cell_width * len(columns) + legend_width + SPACE
+    below = legend_width > 0.5 * wide or wide > WIDEST_FIGURE
     key_columns = 1
     if below:
         room = beside + cell_width * len(columns)

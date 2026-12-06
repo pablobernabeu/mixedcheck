@@ -9,7 +9,7 @@
 #' factor of the ceiling with each term, the intercept first. It shows
 #' whether rung 0 has a random effect of the term, or whether the ceiling
 #' has one that rung 0 leaves out because the design does not hold enough
-#' information to estimate it. Otherwise it shows why the ceiling has no
+#' information to estimate it. Otherwise, it shows why the ceiling has no
 #' random slope of the term. A term of one variable is then constant within
 #' the groups, and an interaction has a variable that does not vary within
 #' them. The plot 'ladder' shows the random effects that each rung holds,
@@ -46,7 +46,7 @@
 #' further than 0.6 of the size of the text, and the other labels no further
 #' than half of it. A long label of a row is wrapped after the name of its
 #' grouping factor, and a long label of a column is wrapped before its number
-#' of groups or turned. A plan with many terms, factors or rungs reads best
+#' of groups or rotated. A plan with many terms, factors or rungs reads best
 #' on a large device.
 #'
 #' Like [describe_plan()], the plot reads the plan alone, never the data. It
@@ -57,9 +57,9 @@
 #' @inheritParams preregistration_text
 #' @param which The plot to draw: 'random_effects', the default, or 'ladder'.
 #' @return The cells of the plot, invisibly, as a data frame with one row for
-#'   each cell. Its columns are `factor`, the name of the grouping factor,
-#'   `term`, the name of the term, '(Intercept)' for the intercept, `state`
-#'   and `protected`, a logical column. For 'random_effects', the rows go
+#'   each cell. Its columns are `factor` (the name of the grouping factor),
+#'   `term` (the name of the term, '(Intercept)' for the intercept), `state`
+#'   and `protected` (a logical column). For 'random_effects', the rows go
 #'   through the terms of each factor in turn, and `state` is 'rung_0',
 #'   'excluded', 'constant' or 'not_all_vary'. The list column `levels`
 #'   holds the number of groups of the factor as the plan records it, a
@@ -81,9 +81,11 @@
 #' @examples
 #' fixture <- pathology_zoo("Z05N")
 #' plan <- design_plan(fixture$data, fixture$formula, fixture$declaration)
+#' # Each plot returns its cells, which state in text what the figure shows.
 #' cells <- plot_plan(plan)
 #' cells
-#' plot_plan(plan, "ladder")
+#' ladder <- plot_plan(plan, "ladder")
+#' ladder
 plot_plan <- function(plan, which = c("random_effects", "ladder")) {
   which <- plot_which(which)
   plan <- plan_for_text(plan)
@@ -498,19 +500,47 @@ plot_ladder <- function(plan, found) {
 # stands on the right of the grid when it takes at most half the width of
 # the figure and leaves the labels of the boxes their full size. Otherwise
 # it stands wherever the smallest label of the grid is the larger. The plot
-# restores on exit the graphical parameters that it sets.
+# restores on exit the graphical parameters that it sets. The layout and the
+# drawing run in draw_grid() through recordGraphics(), so that a device that
+# replays its display list, as a resized plot window and the figures of
+# pkgdown's examples do, lays the plot out again for its own size.
+# draw_grid() returns how the plot fitted, and the error or the warning is
+# raised here, once recordGraphics() has returned, since an error inside it
+# would leave the device locked.
 plot_grid <- function(rows, columns, grid, title, xlab, ylab, keys, wrapped = rows,
                       split = length(rows), wrapped_columns = columns) {
-  key_labels <- vapply(keys, function(key) key$label, "")
-  inside <- vapply(grid, function(entry) plot_styles[[entry$state]][["label"]], "")
-  inside <- unique(inside[nzchar(inside)])
-  n <- length(rows)
-  depth <- n + if (split < n) 0.5 else 0
   # plot.new() comes first, because the layout reads the size of the figure
   # region of the panel that the plot fills.
   old <- par(mai = c(0, 0, 0, 0), xpd = FALSE)
   on.exit(par(old))
   plot.new()
+  fit <- grDevices::recordGraphics(
+    draw_grid(rows, columns, grid, title, xlab, ylab, keys, wrapped, split, wrapped_columns),
+    list(rows = rows, columns = columns, grid = grid, title = title, xlab = xlab, ylab = ylab,
+         keys = keys, wrapped = wrapped, split = split, wrapped_columns = wrapped_columns),
+    asNamespace("mixedcheck")
+  )
+  if (identical(fit, "too small")) {
+    stop("The device or panel is too small for this plot.", call. = FALSE)
+  }
+  if (identical(fit, "cramped")) {
+    warning("The device is too small for the labels of the boxes, so draw the plot on a ",
+            "larger device.", call. = FALSE)
+  }
+  invisible()
+}
+
+# Lays out and draws the grid of plot_grid() in the figure region that
+# plot_grid() has opened. It returns "too small", before drawing anything,
+# when no layout fits, "cramped" when the labels of the boxes overflow them
+# at their smallest size, and "fitted" otherwise.
+draw_grid <- function(rows, columns, grid, title, xlab, ylab, keys, wrapped, split,
+                      wrapped_columns) {
+  key_labels <- vapply(keys, function(key) key$label, "")
+  inside <- vapply(grid, function(entry) plot_styles[[entry$state]][["label"]], "")
+  inside <- unique(inside[nzchar(inside)])
+  n <- length(rows)
+  depth <- n + if (split < n) 0.5 else 0
   key_box <- plot_key_box(keys)
   layouts <- lapply(c(FALSE, TRUE), function(below) {
     flat <- plot_layout(rows, 1L, columns, wrapped_columns, key_labels, inside, depth, below,
@@ -532,15 +562,12 @@ plot_grid <- function(rows, columns, grid, title, xlab, ylab, keys, wrapped = ro
     right
   }
   if (!is.finite(layout$smallest)) {
-    stop("The device or panel is too small for this plot.", call. = FALSE)
+    return("too small")
   }
   # The labels in the boxes shrink no further than 0.6 of the size of the
-  # text, and a warning tells when they then overflow their boxes.
+  # text, and plot_grid() warns when they then overflow their boxes.
+  cramped <- layout$box_cex < 0.6 && layout$cramped
   if (layout$box_cex < 0.6) {
-    if (layout$cramped) {
-      warning("The device is too small for the labels of the boxes, so draw the plot on a ",
-              "larger device.", call. = FALSE)
-    }
     layout$box_cex <- 0.6
   }
   line <- par("csi")
@@ -582,7 +609,7 @@ plot_grid <- function(rows, columns, grid, title, xlab, ylab, keys, wrapped = ro
   title(ylab = ylab, line = layout$mai[2L] / line - 1,
         cex.lab = if (long > high) par("cex.lab") * high / long else par("cex.lab"))
   plot_keys(keys, key_labels, layout)
-  invisible()
+  if (cramped) "cramped" else "fitted"
 }
 
 # The layout of a grid of `depth` rows deep with its legend on the right or

@@ -324,6 +324,30 @@ test_that("plot_plan() sizes its margins to the panel it fills", {
   expect_no_error(plot_plan(plan))
 })
 
+test_that("plot_plan() lays its plot out again when its device replays it", {
+  fixture <- pathology_zoo("Z05N")
+  plan <- design_plan(fixture$data, fixture$formula, fixture$declaration)
+  # The margins that each drawing gives the legend show the layout it used.
+  margins <- list()
+  draw_keys <- plot_keys
+  local_mocked_bindings(plot_keys = function(keys, labels, layout) {
+    margins[[length(margins) + 1L]] <<- layout$mai
+    draw_keys(keys, labels, layout)
+  })
+  # Recorded on a square device and replayed on a wide one, as pkgdown draws
+  # the figures of the examples.
+  recorded <- with_device(7, 7, {
+    grDevices::dev.control(displaylist = "enable")
+    plot_plan(plan, "ladder")
+    grDevices::recordPlot()
+  })
+  with_device(7.29, 4.51, grDevices::replayPlot(recorded))
+  with_device(7.29, 4.51, plot_plan(plan, "ladder"))
+  expect_length(margins, 3L)
+  expect_equal(margins[[2L]], margins[[3L]])
+  expect_false(isTRUE(all.equal(margins[[1L]], margins[[3L]])))
+})
+
 test_that("each box names its state in words and the protected ones are framed", {
   plan <- block_plan()
   # A binding for brms, which needs no engine to be installed, whose rungs

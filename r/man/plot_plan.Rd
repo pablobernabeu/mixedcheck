@@ -52,10 +52,12 @@ colour reaches at least 3:1 contrast against white. A thick black frame
 marks each box that holds a random effect that the plan protects.
 
 The legend explains the states that the plot draws. Its key for the
-protected random effects is a blue box with the thick frame, and its key
-for the engines a white box that reads 'yes'. It stands on the right of
-the grid when it takes at most half the width of the figure and leaves
-the labels of the boxes their full size, and below the grid otherwise.
+protected random effects is a blue box with the thick frame. Since only
+their words tell white boxes apart, the keys for 'constant' and 'not all
+vary' read those words, and the key for the engines reads 'yes'. The
+legend stands on the right of the grid when it takes at most half the
+width of the figure and leaves the labels of the boxes their full size,
+and below the grid otherwise.
 
 Each grouping factor is labelled with its grouping variables, joined by
 ':' without the backquotes of the formula. A factor of the ceiling also

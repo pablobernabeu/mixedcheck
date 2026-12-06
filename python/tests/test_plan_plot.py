@@ -24,7 +24,14 @@ from plan_helpers import (
 
 from mixedcheck import MixedcheckError, _plan, design_plan, pathology_zoo, plot_plan
 from mixedcheck._plan_describe import PlanReading
-from mixedcheck._plan_plot import GAP, ascii_text, factor_label, groups_text, plan_plot_cells
+from mixedcheck._plan_plot import (
+    GAP,
+    KEY_LENGTH,
+    ascii_text,
+    factor_label,
+    groups_text,
+    plan_plot_cells,
+)
 from mixedcheck._plan_text import read_plan
 
 WHICH = "'which' must be 'random_effects' or 'ladder'."
@@ -562,6 +569,14 @@ def test_plot_of_terms_that_do_not_all_vary(pyplot: Any) -> None:
         "Constant within the groups",
         "Not every variable of the term varies within the groups",
     ]
+    # Only their words tell the two white states apart, so their keys read
+    # them, in boxes long enough for 'not all vary'.
+    legend = figure.legends[0]
+    words = [t.get_text() for t in legend.findobj(lambda x: hasattr(x, "get_text"))]
+    assert "constant" in words
+    assert "not all vary" in words
+    assert "in rung 0" not in words
+    assert legend.handlelength > KEY_LENGTH
     # This legend would take more than half the width of the figure, so it
     # stands below the grid.
     assert legend_place(figure) == "below"

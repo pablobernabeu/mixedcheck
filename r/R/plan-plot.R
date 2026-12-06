@@ -29,10 +29,12 @@
 #' marks each box that holds a random effect that the plan protects.
 #'
 #' The legend explains the states that the plot draws. Its key for the
-#' protected random effects is a blue box with the thick frame, and its key
-#' for the engines a white box that reads 'yes'. It stands on the right of
-#' the grid when it takes at most half the width of the figure and leaves
-#' the labels of the boxes their full size, and below the grid otherwise.
+#' protected random effects is a blue box with the thick frame. Since only
+#' their words tell white boxes apart, the keys for 'constant' and 'not all
+#' vary' read those words, and the key for the engines reads 'yes'. The
+#' legend stands on the right of the grid when it takes at most half the
+#' width of the figure and leaves the labels of the boxes their full size,
+#' and below the grid otherwise.
 #'
 #' Each grouping factor is labelled with its grouping variables, joined by
 #' ':' without the backquotes of the formula. A factor of the ceiling also
@@ -345,13 +347,16 @@ plot_keys_of <- list(
 
 # The keys of the legend of a plot: one for each state that its cells take
 # and one for the frame of the protected cells when a cell is protected.
-# With `engines`, a last key stands for the cells of availability, and its
-# box reads 'yes'.
+# Since only their words tell white boxes apart, the box of a key whose
+# state is white reads the word of that state. With `engines`, a last key
+# stands for the cells of availability, and its box reads 'yes'.
 plot_legend_keys <- function(cells, which, engines = FALSE) {
   states <- vapply(cells, function(cell) cell$state, "")
   labels <- plot_keys_of[[which]]
   keys <- lapply(names(labels)[names(labels) %in% states], function(state) {
-    list(label = labels[[state]], state = state)
+    style <- plot_styles[[state]]
+    list(label = labels[[state]], state = state,
+         word = style[["fill"]] == "white" && nzchar(style[["label"]]))
   })
   if (any(vapply(cells, function(cell) cell$protected, NA))) {
     keys[[length(keys) + 1L]] <- list(label = "Protected", state = "protected", protected = TRUE)
@@ -361,6 +366,15 @@ plot_legend_keys <- function(cells, which, engines = FALSE) {
                                       state = "yes", word = TRUE)
   }
   keys
+}
+
+# The width in inches of the box of each key: 0.36 inches, or enough for
+# the widest word that a key reads with 0.05 inches on each side.
+plot_key_box <- function(keys) {
+  words <- vapply(keys, function(key) {
+    if (isTRUE(key$word)) plot_styles[[key$state]][["label"]] else ""
+  }, "")
+  max(0.36, strwidth(words, units = "inches", cex = 0.6) + 0.1)
 }
 
 # Draws a box of a state between the user coordinates `x` and `y`: its
@@ -497,13 +511,15 @@ plot_grid <- function(rows, columns, grid, title, xlab, ylab, keys, wrapped = ro
   old <- par(mai = c(0, 0, 0, 0), xpd = FALSE)
   on.exit(par(old))
   plot.new()
+  key_box <- plot_key_box(keys)
   layouts <- lapply(c(FALSE, TRUE), function(below) {
-    flat <- plot_layout(rows, 1L, columns, wrapped_columns, key_labels, inside, depth, below)
+    flat <- plot_layout(rows, 1L, columns, wrapped_columns, key_labels, inside, depth, below,
+                        key_box)
     if (identical(wrapped, rows)) {
       return(flat)
     }
     tall <- plot_layout(wrapped, 2L, columns, wrapped_columns, key_labels, inside, depth,
-                        below)
+                        below, key_box)
     if (tall$smallest > flat$smallest + 0.02) tall else flat
   })
   right <- layouts[[1L]]
@@ -582,13 +598,14 @@ plot_grid <- function(rows, columns, grid, title, xlab, ylab, keys, wrapped = ro
 # labels of the columns and the title of their axis, and `gap` the white
 # gap in inches that a box leaves on each side. For a legend below, `lines`
 # holds the keys of each of its lines and `widths` the width in inches of
-# each key. A key is a box 0.36 inches wide and its label 0.1 inches after
-# it. On the right, the keys stand 0.15 inches from the grid, 0.3 inches
+# each key. A key is a box `key_box` inches wide, from plot_key_box(), and
+# its label 0.1 inches after it. On the right, the keys stand 0.15 inches
+# from the grid, 0.3 inches
 # apart, and below it, 0.3 inches apart on each line. A layout that leaves
 # the grid no room, or whose legend on the right takes more than half the
 # width of the figure or more than its height, has a `box_cex` of -Inf.
 plot_layout <- function(rows, lines, columns, wrapped_columns, key_labels, inside, depth,
-                        below) {
+                        below, key_box = 0.36) {
   line <- par("csi")
   size <- par("fin")
   height <- par("cin")[2L]
@@ -596,7 +613,7 @@ plot_layout <- function(rows, lines, columns, wrapped_columns, key_labels, insid
   # The size that makes labels of `needed` inches at the size `cex` fit
   # `room` inches, down to half the size of the text.
   fit <- function(cex, needed, room) if (needed > room) max(0.5, cex * room / needed) else cex
-  beside <- if (below) 0.1 else 0.71
+  beside <- if (below) 0.1 else key_box + 0.35
   # The labels of the columns and of the legend are drawn at 0.8 of the size
   # of the text. They are smaller when a key would not fit the width of the
   # figure or a legend on the right would take more than half of it.
@@ -635,7 +652,7 @@ plot_layout <- function(rows, lines, columns, wrapped_columns, key_labels, insid
   # The keys of a legend below fill lines 0.3 inches deep across the width
   # of the figure.
   key_lines <- NULL
-  widths <- 0.46 + vapply(key_labels, width, 0, cex = cex, USE.NAMES = FALSE)
+  widths <- key_box + 0.1 + vapply(key_labels, width, 0, cex = cex, USE.NAMES = FALSE)
   if (below) {
     key_lines <- list(integer(0))
     for (i in seq_along(key_labels)) {
@@ -679,7 +696,7 @@ plot_layout <- function(rows, lines, columns, wrapped_columns, key_labels, insid
        smallest = min(box_cex, row_cex, column_cex), cramped = cramped, rows = rows,
        columns = columns,
        mai = c(bottom, left, top, right), turned = turned, axis = axis, gap = max(gap, 0),
-       lines = key_lines, widths = widths)
+       lines = key_lines, widths = widths, key_box = key_box)
 }
 
 # The legend: for each key, a box of its state, framed for the key of the
@@ -710,7 +727,7 @@ plot_keys <- function(keys, labels, layout) {
   }
   for (i in seq_along(keys)) {
     style <- plot_styles[[keys[[i]]$state]]
-    box <- x[i] + c(0, 0.36) * inch_x
+    box <- x[i] + c(0, layout$key_box) * inch_x
     plot_box(box, y[i] + c(-0.09, 0.09) * inch_y, style, isTRUE(keys[[i]]$protected), 0.6,
              label = if (isTRUE(keys[[i]]$word)) style[["label"]] else "")
     text(box[2L] + 0.1 * inch_x, y[i], labels[i], adj = c(0, 0.5), cex = layout$cex, xpd = NA)

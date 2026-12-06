@@ -147,6 +147,23 @@ test_that("a term of several variables that the ceiling lacks is 'not_all_vary'"
     "In rung 0", "Constant within the groups",
     "Not every variable of the term varies within the groups"
   ))
+  # Only their words tell the two white states apart, so their keys read
+  # them, in boxes wide enough for 'not all vary'.
+  expect_identical(vapply(keys, function(key) key$word, NA), c(FALSE, TRUE, TRUE))
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  graphics::plot.new()
+  expect_gt(mixedcheck:::plot_key_box(keys),
+            graphics::strwidth("not all vary", units = "inches", cex = 0.6))
+  expect_identical(mixedcheck:::plot_key_box(keys[1L]), 0.36)
+  drawn <- character(0)
+  local_mocked_bindings(plot_box = function(x, y, style, protected, cex,
+                                            label = style[["label"]]) {
+    drawn[length(drawn) + 1L] <<- label
+    invisible()
+  })
+  plot_plan(plan)
+  expect_identical(utils::tail(drawn, 3L), c("", "constant", "not all vary"))
 })
 
 test_that("the cells of 'ladder' follow the components and the protected set", {

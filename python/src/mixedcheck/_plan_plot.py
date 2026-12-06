@@ -142,10 +142,11 @@ def plot_plan(plan: Any, which: str = "random_effects") -> Figure:
     marks each cell that holds a random effect that the plan protects.
 
     The legend explains the states that the plot draws. Its key for the
-    protected random effects is a blue box with the thick frame, and its key
-    for the engines a white box that reads 'yes'. The legend stands on the
-    right of the grid when it takes at most half the width of the figure, and
-    below the grid otherwise.
+    protected random effects is a blue box with the thick frame. Since only
+    their words tell white cells apart, the keys for 'constant' and 'not all
+    vary' read those words, and the key for the engines reads 'yes'. The
+    legend stands on the right of the grid when it takes at most half the
+    width of the figure, and below the grid otherwise.
 
     Each grouping factor is labelled with its grouping variables, joined by
     ':' without the backquotes of the formula. A factor of the ceiling also
@@ -240,15 +241,17 @@ class Layout:
     """How a plot is laid out. ``rows`` and ``columns`` are the labels that it
     draws, and ``turned`` tells whether the labels of the columns are turned.
     ``below`` tells whether the legend stands below the grid, in
-    ``key_columns`` columns. ``grid_width`` and ``grid_height`` give the size
-    of the grid in inches, and ``size`` a first estimate of the size of the
-    figure."""
+    ``key_columns`` columns, and ``key_length`` gives the width of the box of
+    each key in units of the size of the text of the legend. ``grid_width``
+    and ``grid_height`` give the size of the grid in inches, and ``size`` a
+    first estimate of the size of the figure."""
 
     rows: list[str]
     columns: list[str]
     turned: bool
     below: bool
     key_columns: int
+    key_length: float
     grid_width: float
     grid_height: float
     size: tuple[float, float]
@@ -352,8 +355,15 @@ def layout_of(grid: Grid, which: str) -> Layout:
     title = width(grid.titles[0], plt.rcParams["axes.titlesize"], "bold")
     cell_width = max(cell_width, (title + 0.2) / len(columns))
     row_width = max((width(row, tick) for row in rows), default=0.0)
+    # The box of each key is KEY_LENGTH long, or long enough for the widest
+    # word that a key reads with 0.05 inches on each side.
+    words = [key_word(kind) for _, kind in grid.keys]
+    key_length = max(
+        KEY_LENGTH,
+        max((width(word, KEY_LABEL_SIZE) + 0.1 for word in words if word), default=0.0) / key_size,
+    )
     key_widths = [
-        (KEY_LENGTH + KEY_PAD) * key_size + width(label, plt.rcParams["legend.fontsize"])
+        (key_length + KEY_PAD) * key_size + width(label, plt.rcParams["legend.fontsize"])
         for label, _ in grid.keys
     ]
     legend_width = max(key_widths, default=0.0) + 2 * KEY_BORDER * key_size
@@ -393,6 +403,7 @@ def layout_of(grid: Grid, which: str) -> Layout:
         turned=turned,
         below=below,
         key_columns=key_columns,
+        key_length=key_length,
         grid_width=grid_width,
         grid_height=grid_height,
         size=(figure_width, figure_height),
@@ -457,9 +468,10 @@ def label_axes(axes: Any, grid: Grid, layout: Layout) -> None:
 
 def draw_legend(figure: Any, grid: Grid, layout: Layout) -> None:
     """The legend of the figure, on the right of the grid or below it. It
-    has a box for each state that the plot draws, a blue box with the thick
-    frame for the protected cells and a white box that reads 'yes' for the
-    engines. Since matplotlib fills the columns of a legend one after the
+    has a box for each state that the plot draws, which reads the word of
+    the state when the box is white, a blue box with the thick frame for the
+    protected cells and a white box that reads 'yes' for the engines. Since
+    matplotlib fills the columns of a legend one after the
     other, the keys of a legend below are given column by column, which lays
     them out line by line in their order."""
     from matplotlib.legend_handler import HandlerPatch
@@ -510,8 +522,9 @@ def draw_legend(figure: Any, grid: Grid, layout: Layout) -> None:
             fill = "white" if kind == "availability" else STATES[kind][0]
             edge, line_width = outline(fill, False)
         handle = Patch(facecolor=fill, edgecolor=edge, linewidth=line_width, label=label)
-        if kind == "availability":
-            handler_map[handle] = WordHandler(AVAILABILITY[True])
+        word = key_word(kind)
+        if word:
+            handler_map[handle] = WordHandler(word)
         handles.append(handle)
     columns = layout.key_columns
     lines = math.ceil(len(handles) / columns)
@@ -527,7 +540,7 @@ def draw_legend(figure: Any, grid: Grid, layout: Layout) -> None:
         loc="outside lower center" if layout.below else "outside right upper",
         ncols=columns,
         frameon=False,
-        handlelength=KEY_LENGTH,
+        handlelength=layout.key_length,
         handleheight=KEY_HEIGHT,
         handletextpad=KEY_PAD,
         columnspacing=KEY_SPACING,
@@ -551,6 +564,18 @@ def fit_figure(figure: Any, axes: Any, width: float, height: float) -> None:
         if max(abs(grow[0]), abs(grow[1]), over, upper) < 0.005:
             return
         figure.set_size_inches(size[0] + grow[0] + over, size[1] + grow[1] + upper)
+
+
+def key_word(kind: str) -> str:
+    """The word that the box of a key of the legend reads: since only their
+    words tell white cells apart, the word of a state whose cells are white,
+    'yes' for the cells of availability, and none for the other keys."""
+    if kind == "availability":
+        return AVAILABILITY[True]
+    if kind not in STATES:
+        return ""
+    fill, _, word = STATES[kind]
+    return word if fill == "white" else ""
 
 
 def outline(fill: str, protected: bool) -> tuple[str, float]:

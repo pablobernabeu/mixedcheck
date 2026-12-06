@@ -280,9 +280,9 @@ builder_entries <- function(x, name) {
 #' Draft a design declaration from the data
 #'
 #' Writes a declaration pre-filled from what the data and the formula show,
-#' with every entry listed in `/provenance/inferred`, so that it is a draft:
-#' each entry counts as absent for every check until the user accepts it by
-#' removing its pointer
+#' with every entry listed in `/provenance/inferred`, so that it is a draft.
+#' Each entry counts as absent for every check until the analyst accepts it
+#' by removing its pointer
 #' ([declarations.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md),
 #' provenance). To accept every entry at once, delete the member `inferred`,
 #' since an empty list is not valid (E1413). The draft reads only the
@@ -291,20 +291,20 @@ builder_entries <- function(x, name) {
 #'
 #' The draft holds a unit for each grouping column that is not a predictor,
 #' in the order of the formula. A unit is nested, with id_scope 'global', in
-#' the unit with the most labels among those of which each of its labels
-#' meets exactly one label in the rows where both are present, when the
-#' reverse does not hold. Labels reused within parents, as class labels 1, 2
-#' and 3 in every school, look like crossed units in the data, so the draft
-#' never infers id_scope 'within_parent', and a grouping such as
-#' `(1 | school/class)` does not decide it either, since the formula
-#' writes crossed factors in the same way. Two units neither of which is
-#' nested in the other, directly or through other units, are crossed when a
-#' label of each meets two or more labels of the other. The observation key
-#' is the first set of grouping columns, by size and then in the order of the
-#' units, whose values identify every row and are never missing. The
-#' response is declared with the role outcome. Roles of units, assignments,
-#' measurement levels and estimands cannot be read from the data and are
-#' left to the user.
+#' another unit when each of its labels meets exactly one label of that unit
+#' in the rows where both are present and the reverse does not hold. When
+#' several units qualify, it is nested in the one with the most labels.
+#' Labels reused within parents, as class labels 1, 2 and 3 in every school,
+#' look like crossed units in the data, so the draft never infers id_scope
+#' 'within_parent'. Nor does a grouping such as `(1 | school/class)` decide
+#' it, since the formula writes crossed factors in the same way. Two units
+#' neither of which is nested in the other, directly or through other units,
+#' are crossed when a label of each meets two or more labels of the other.
+#' The observation key is the first set of grouping columns, by size and then
+#' in the order of the units, whose values identify every row and are never
+#' missing. The response is declared with the role outcome. Roles of units,
+#' assignments, measurement levels and estimands cannot be read from the
+#' data and are left to the analyst.
 #'
 #' @inheritParams audit
 #' @param data A data frame, whose columns hold numbers (double or integer),

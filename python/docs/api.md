@@ -1,21 +1,27 @@
+---
+description: Every public name of the Python package mixedcheck, in the groups and order of the R package's reference index.
+---
+
 # API reference
 
 Every public name of mixedcheck is documented here, in the groups of the
 [R package's reference index](https://pablobernabeu.github.io/mixedcheck/r/reference/)
 and in the same order, so that a function is filed under the same heading on
 either site. Each name is importable from `mixedcheck` itself. The functions
-have the same names and arguments in both languages and give the same error
-codes, bytes and hashes. The error catalogue reserves a few codes for one
-language, such as E7307, which only the Python package gives, for the terminal
-state cluster_robust_cr2. The functions `design_matrices()` and
-`design_samples()` count rows, and `design_matrices()` random terms, from 0
-here and from 1 in R. Indices inside the IR count from 0 in both, and a missing
-value is `None` here and `NA` in R. Where the membership of a group differs
-from the R one, the group says so.
+have the same names and arguments in both languages, and for the same input
+they give the same error codes, canonical bytes and hashes. The
+[error catalogue](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/errors.md)
+reserves a few codes for one language, such as E7307, which only the Python
+package gives, for the terminal state cluster_robust_cr2. The functions
+`design_matrices()` and `design_samples()` count rows from 0 here and from 1 in
+R, and `design_matrices()` counts random terms in the same way. Indices inside
+the intermediate representation (IR) of a model, which `formula_ir()` builds,
+count from 0 in both, and a missing value is `None` here and `NA` in R. Where
+the membership of a group differs from the R one, the group says so.
 
 ## Declaring a design
 
-Build a declaration of a study's design in code, draft one from the grouping columns of the data, and validate a declaration held in memory or in a JSON or YAML file.
+Build a declaration of a study's design in code, draft one from the grouping columns of the data and validate a declaration held in memory or in a JSON or YAML file.
 
 ::: mixedcheck.declaration
 
@@ -58,14 +64,17 @@ Run the checks of the registry on the design of a model before it is fitted, wit
 
 Each finding states whether the check ran, whether it can detect what it looks
 for in this design, whether a statistic lies near a threshold and whether the
-threshold is validated. Every threshold of registry 0.1.0 is descriptive, taken
-from the literature or set by convention, and `audit()` explains each status.
+threshold is validated. No threshold of registry 0.1.0 has been validated yet,
+so each is descriptive. The thresholds are taken from the literature or from
+lme4, or set by convention, and the documentation of `audit()` explains each
+status. [The checks of an audit](checks.md) lists every check and explains what
+its findings mean.
 
 ::: mixedcheck.audit
 
 ## Formulas and design matrices
 
-Parse an lme4-style formula into the canonical representation of the model that both packages compute identically, and build its design and analysis samples, its fixed-effects matrix X and its sparse random-effects matrix Z.
+Parse an lme4-style formula into the canonical intermediate representation (IR) of the model, which both packages compute identically, and build its design and analysis samples, its fixed-effects matrix X and its sparse random-effects matrix Z.
 
 ::: mixedcheck.formula_ir
 
@@ -77,7 +86,7 @@ Parse an lme4-style formula into the canonical representation of the model that 
 
 Write the results document of an audit with its internal sidecar and validate them, and read CSV tables and JSON documents by the strict rules of the shared specification.
 
-The class `Results`, of the results object that `audit()` returns, has no
+`Results`, the class of the results object that `audit()` returns, has no
 counterpart in the R reference, since a results object in R is a list of class
 `mixedcheck_results`.
 
@@ -111,7 +120,7 @@ Create commitment keys and the keyed commitments that shareable files carry in p
 
 ## The shared specification
 
-The registry of checks, the versions of the specification and the pathology zoo of small simulated data sets, all installed with the package.
+Read the registry of checks and the versions of the specification, and load the pathology zoo of small simulated data sets, all installed with the package.
 
 The version of the package itself is `mixedcheck.__version__`, a string such as
 `'0.1.1'`, which `audit()` writes among the versions of a results document. It
@@ -126,7 +135,7 @@ has no counterpart in the R reference, since R gives the version through
 
 ## Errors and warnings
 
-The error and the warning that carry the issues of the shared error catalogue, each issue with its code, its message and, where the code has one, its location.
+The error and the warning that carry the issues of the shared [error catalogue](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/errors.md), each issue with its code, its message and, where the code has one, its location. The catalogue lists every code with its name and the condition that raises it.
 
 This group is the Python reference's alone. In R, a problem with a code of the
 shared error catalogue is an error of class `mixedcheck_error` or a warning of

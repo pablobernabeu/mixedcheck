@@ -15,8 +15,8 @@ keyed_commitment(
 
 \item{key}{A commitment key, as 64 lower-case hexadecimal digits.}
 
-\item{covers}{What the message is: 'data_file', 'analysis_table' or
-'outcome_column'.}
+\item{covers}{What the message is: 'data_file', the default,
+'analysis_table' or 'outcome_column'.}
 }
 \value{
 A list with the members \code{algorithm}, \code{covers}, \code{digest} and
@@ -27,7 +27,12 @@ A keyed commitment is the HMAC-SHA-256 of a message under a commitment key.
 Shareable files carry commitments in place of hashes of person-level data,
 because an unkeyed hash of a small data set can be reversed by trying every
 possible value. The message for 'data_file' is the bytes of a raw data file
-as stored, which \code{readBin(path, "raw", file.size(path))} reads.
+as stored, which \code{readBin(path, "raw", file.size(path))} reads. The
+messages for 'analysis_table' and 'outcome_column' are the canonical JSON
+bytes that the
+\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#analysis-table-commitment}{results specification}
+builds from the data, which \code{\link[=audit]{audit()}} commits to and \code{\link[=validate_results]{validate_results()}}
+recomputes.
 }
 \section{Errors}{
  A key of another form gives an error of class

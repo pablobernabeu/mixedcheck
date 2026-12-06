@@ -12,26 +12,40 @@ fixture or matched negative, such as 'Z01' or 'Z01N'.}
 }
 \value{
 Without an argument, a data frame with one row for each fixture
-and matched negative, in the order of their identifiers, and the columns
-\code{id}, \code{name}, \code{title}, \code{role} ('fixture' or 'negative'), \code{matched} (the
-identifier of the matched negative of a fixture, or of the fixture of a
-negative), \code{tier} (the outcome access of its run, 'T0', 'T1' or 'T2'),
-\code{rows} (the number of rows of its data), \code{domain} and \code{deferred} (whether
-it records a declaration block of a later vocabulary for which its
-planned check waits, or for a negative that of its fixture). \code{rows} is
-integer, \code{deferred} logical and the others character.
+and matched negative, in the order of their identifiers, and these
+columns:
+\describe{
+\item{\code{id}, \code{name}, \code{title}}{Character.}
+\item{\code{role}}{'fixture' or 'negative'.}
+\item{\code{matched}}{The identifier of the matched negative of a
+fixture, or of the fixture of a negative.}
+\item{\code{tier}}{The outcome access of its run, 'T0', 'T1' or 'T2'.}
+\item{\code{rows}}{The number of rows of its data, an integer.}
+\item{\code{domain}}{Character, such as 'education' or 'crossed'.}
+\item{\code{deferred}}{A logical value, \code{TRUE} when the fixture
+records a declaration block of a later vocabulary that its planned
+check waits for. A negative takes the value of its fixture.}
+}
 
-With an identifier, a named list with the elements \code{id}, \code{name},
-\code{title}, \code{role}, \code{matched} and \code{tier} as in the listing, \code{data}, the
-data read by \code{\link[=read_table]{read_table()}} with the declaration, a data frame with the
-attribute \code{types}, \code{data_file}, the path of the installed data file that
-\code{data} was read from, \code{declaration}, the declaration as
-\code{\link[=validate_declaration]{validate_declaration()}} returns it, \code{formula}, the formula as a
-character string, \code{arguments}, the further arguments of \code{\link[=audit]{audit()}} that
-the run of the fixture sets, as a named list with \code{outcome_access} and,
-at the tiers T1 and T2, \code{reason} and \code{exploratory}, and \code{expected}, the
-expected findings of the fixture as \code{\link[=read_json_strict]{read_json_strict()}} returns them in
-the data profile.
+With an identifier, a named list with the elements \code{id},
+\code{name}, \code{title}, \code{role}, \code{matched} and \code{tier}
+as in the listing, and these:
+\describe{
+\item{\code{data}}{The data read by \code{\link[=read_table]{read_table()}}
+with the declaration, a data frame with the attribute \code{types}.}
+\item{\code{data_file}}{The path of the installed data file that
+\code{data} was read from.}
+\item{\code{declaration}}{The declaration, as
+\code{\link[=validate_declaration]{validate_declaration()}} returns it.}
+\item{\code{formula}}{The formula, as a character string.}
+\item{\code{arguments}}{The further arguments of
+\code{\link[=audit]{audit()}} that the run of the fixture sets, as a
+named list with \code{outcome_access} and, at the tiers T1 and T2,
+\code{reason} and \code{exploratory}.}
+\item{\code{expected}}{The expected findings of the fixture, as
+\code{\link[=read_json_strict]{read_json_strict()}} returns them in the
+data profile.}
+}
 }
 \description{
 The pathology zoo is a set of small simulated data sets, each with a

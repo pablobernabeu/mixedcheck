@@ -168,12 +168,17 @@ commitment_key_id <- function(key) {
 #' Shareable files carry commitments in place of hashes of person-level data,
 #' because an unkeyed hash of a small data set can be reversed by trying every
 #' possible value. The message for 'data_file' is the bytes of a raw data file
-#' as stored, which `readBin(path, "raw", file.size(path))` reads.
+#' as stored, which `readBin(path, "raw", file.size(path))` reads. The
+#' messages for 'analysis_table' and 'outcome_column' are the canonical JSON
+#' bytes that the
+#' [results specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#analysis-table-commitment)
+#' builds from the data, which [audit()] commits to and [validate_results()]
+#' recomputes.
 #'
 #' @param message The bytes committed to, as a raw vector.
 #' @param key A commitment key, as 64 lower-case hexadecimal digits.
-#' @param covers What the message is: 'data_file', 'analysis_table' or
-#'   'outcome_column'.
+#' @param covers What the message is: 'data_file', the default,
+#'   'analysis_table' or 'outcome_column'.
 #' @return A list with the members `algorithm`, `covers`, `digest` and
 #'   `key_id`, the form of a keyed commitment in a results document.
 #' @section Errors: A key of another form gives an error of class

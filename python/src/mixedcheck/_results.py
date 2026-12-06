@@ -33,26 +33,27 @@ class Results:
     """The results of an audit.
 
     A results object holds the results document of a run as ``document``, in
-    the form that :func:`read_json_strict` returns in the data profile, and
-    the internal sidecar without ``results_hash``, which only
-    :func:`write_results` sets, as ``sidecar``: its version, the commitment
-    keys of the run and the pseudonyms. Printing it, or its ``repr()``, shows
-    the banner of its privacy mode and one line for each finding with its
-    check, its scope, its finding status and its message, or its
-    availability. :func:`write_results` writes it and
-    :func:`validate_results` validates it.
+    the form that :func:`read_json_strict` returns in the data profile. It
+    holds the internal sidecar as ``sidecar``, with its version, the
+    commitment keys of the run and the pseudonyms, but without
+    ``results_hash``, which only :func:`write_results` sets. Printing it, or
+    its ``repr()``, shows the banner of its privacy mode and one line for each
+    finding with its check, its scope and either its finding status and
+    message or the reason it is not available. :func:`write_results` writes it
+    and :func:`validate_results` validates it.
 
-    Each finding of the document has a status. Its finding is consistent when
-    the check found no departure from the model, detectable_inconsequential
-    when it found one below the registry's threshold of consequence and
-    consequential when it found one at or above that threshold. Its
-    assessability says whether the check can detect what it looks for in
-    this design (adequate, weak or not_assessable), its threshold proximity
-    whether a statistic lies near a threshold, and its validation whether
-    its threshold was validated. Every threshold of registry 0.1.0 is
-    descriptive, taken from the literature or set by convention, and a rule
-    that uses one grades a finding detectable_inconsequential at most. A
-    check that did not run is not available, with its reason. The printed
+    Each finding of the document has a status. Its finding is 'consistent'
+    when the check found no departure from the model,
+    'detectable_inconsequential' when it found one below the registry's
+    threshold of consequence and 'consequential' when it found one at or
+    above that threshold. Its assessability says whether the check can detect
+    what it looks for in this design ('adequate', 'weak' or
+    'not_assessable'), its threshold proximity whether a statistic lies near
+    a threshold, and its validation whether its threshold was validated.
+    Every threshold of registry 0.1.0 is descriptive, taken from the
+    literature or from lme4, or set by convention, and a rule that uses one
+    grades a finding 'detectable_inconsequential' at most. A check that did
+    not run has the availability 'not_available', with its reason. The printed
     line shows the finding alone, so a check that cannot assess the design
     may print 'consistent'. The other fields are in ``document["findings"]``,
     :func:`audit` explains each of them, and the `conventions

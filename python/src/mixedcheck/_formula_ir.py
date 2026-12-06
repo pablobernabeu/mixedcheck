@@ -70,13 +70,20 @@ def formula_ir(
     further sample columns. :func:`canonical_hash` of the IR in the hashable
     profile gives its IR hash.
 
-    The formula grammar is that of lme4 with the differences that the IR
-    specification of mixedcheck lists. Terms are expanded and ordered as R
-    orders them. Levels come from the declared categories or from all rows of
-    the data, in code-point order after NFC normalisation, never from a
-    sample, and the first level is the reference unless the coding argument
-    names another. Each categorical variable is coded by its contrast or by
-    indicators in each term, as in R, unless the coding argument freezes it.
+    The formula grammar is that of lme4 with the differences that the `IR
+    specification
+    <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md#differences-from-r-and-lme4>`_
+    of mixedcheck lists. Functions other than log() and offset() are not
+    evaluated, and log() is allowed only around the response or the column of
+    an offset (E6020), so a transformed predictor, such as scale(x) or
+    factor(g), must be added to the data as a column of its own (E6017).
+    Terms are expanded and ordered as R orders them. Levels come from the
+    declared categories, in their declared order, or from all rows of the
+    data, in code-point order after Unicode normalisation to form C (NFC),
+    never from a sample, and the first level is the reference unless the
+    coding argument names another. Each categorical variable is coded by its
+    contrast or by indicators in each term, as in R, unless the coding
+    argument freezes it.
 
     Args:
         formula: The formula, as a str of at most 10,000 characters, such as
@@ -96,8 +103,8 @@ def formula_ir(
             boolean and string columns, or a pandas categorical whose
             categories are strings. A categorical is read by its labels, as R
             reads a factor, and the order of its categories is ignored. Only
-            ``None`` and ``pandas.NA`` are missing, and so is the NaN by which
-            pandas' string dtype marks a missing string. NaN and the
+            ``None``, ``pandas.NA`` and the NaN by which pandas' string dtype
+            marks a missing string are missing. NaN and the
             infinities in a float column are numbers, so a float column has no
             missing values. Strings such as '' or 'NA' that a declaration lists
             as missing values must be ``None``, as :func:`read_table` returns
@@ -110,14 +117,14 @@ def formula_ir(
             values are missing. Without data, the columns are the fields of
             the table block.
         coding: ``None``, or a dict with one entry for each predictor whose
-            coding departs from the defaults, keyed by column name. An entry is
-            a dict with any of the members ``contrast`` ('treatment', the
-            default, 'sum' or 'simple'), ``reference`` (a level, as a str, an
-            int or a bool, by default the first level) and ``frozen`` (True
-            or False) for a categorical predictor and ``centring`` ('none',
-            'mean' or 'value'), ``significant_digits`` (1 to 15, with 'mean',
-            by default 6) and ``value`` (a decimal string, with 'value') for a
-            numeric one.
+            coding departs from the defaults, keyed by column name. For a
+            categorical predictor, an entry is a dict with any of the members
+            ``contrast`` ('treatment', the default, 'sum' or 'simple'),
+            ``reference`` (a level, as a str, an int or a bool, by default the
+            first level) and ``frozen`` (``True`` or ``False``). For a numeric
+            predictor, it has any of the members ``centring`` ('none', 'mean'
+            or 'value'), ``significant_digits`` (1 to 15, with 'mean', by
+            default 6) and ``value`` (a decimal string, with 'value').
         weights: ``None``, or the name of a column of precision weights.
         sample_columns: ``None``, or a list of the names of further columns
             whose missing values remove rows from the design sample. Columns
@@ -141,7 +148,7 @@ def formula_ir(
             UTF-8 encoding of the formula, counted from 0. A declaration that
             is not valid gives the error of :func:`validate_declaration`, and
             a string with a surrogate code point gives E1206 at its JSON
-            Pointer, such as /formula or /data/<column>/<row>.
+            Pointer, such as ``/formula`` or ``/data/<column>/<row>``.
         TypeError: An argument of the wrong type, such as data given as the
             second argument, which is the declaration.
         ValueError: Data whose columns cannot be read.

@@ -1,10 +1,13 @@
 ---
 title: "About"
+description: >
+  How to cite the R package mixedcheck, with its developer, licence,
+  versioning and support.
 ---
 
 ## Citing mixedcheck
 
-If you use the R package in your work, please cite it:
+If mixedcheck contributes to published work, please cite it:
 
 ```{r citation, echo = FALSE, results = "asis"}
 # The reference that citation("mixedcheck") gives from the text version of
@@ -12,8 +15,9 @@ If you use the R package in your work, please cite it:
 # sentence of its own, as the other packages of the family write it. Until CRAN
 # publishes the package, it ends with the address of this site, since the DOI
 # that CRAN registers for a new package does not resolve before then. On
-# publication, it ends 'R package version %s. Comprehensive R Archive Network
-# (CRAN). <https://doi.org/10.32614/CRAN.package.mixedcheck>'.
+# publication, it ends 'R package version %s.
+# Comprehensive R Archive Network (CRAN).
+# <https://doi.org/10.32614/CRAN.package.mixedcheck>'.
 ver <- as.character(utils::packageVersion("mixedcheck"))
 cat(sprintf(paste0(
   "> Bernabeu, P. (2026). mixedcheck: Design audits and random-effects plans for ",
@@ -113,8 +117,9 @@ used.' -->
 
 The package is being submitted to CRAN, which registers a DOI for a package when it
 publishes it. That DOI will name the R package across all its versions, so the version in
-the citation identifies the release used. Releases of the repository, which carry the Python
-twin as well, are tagged on
+the citation identifies the release used. The R and Python packages are released separately,
+so their versions can differ, although their first releases share the version 0.1.1.
+Releases of the repository, which carry the Python twin as well, are tagged on
 [GitHub](https://github.com/pablobernabeu/mixedcheck/releases) and archived on Zenodo.
 Zenodo gives each archived release a DOI of its own and a concept DOI that resolves to the
 latest release. Neither Zenodo DOI exists until the first release has been archived. The

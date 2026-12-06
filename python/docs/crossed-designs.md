@@ -1,3 +1,7 @@
+---
+description: Plan and audit a priming experiment with counterbalanced lists, in which participants and items are crossed.
+---
+
 # Crossed designs: subjects and items
 
 In a crossed design, every participant responds to many items and every item
@@ -31,9 +35,10 @@ def only(results, keep):
 The audits below take the fixed commitment key `key`, so that the guide gives
 the same commitments each time it runs. Anyone who knows a key can test guesses
 about the data against the commitments made under it. This key is public, so a
-real analysis leaves the key to `audit()`, or takes one from
-`new_commitment_key()`, and keeps it private. The helper `only()` keeps the
-findings of interest.
+real analysis keeps its key private and either lets
+[`audit()`][mixedcheck.audit] create it or takes the member `key` of the dict
+that [`new_commitment_key()`][mixedcheck.new_commitment_key] returns. The
+helper `only()` keeps the findings of interest.
 
 ## The experiment
 
@@ -76,8 +81,8 @@ participant and an item.
 ```python exec="1" source="block" result="text" session="crossed-designs"
 formula = "log(rt) ~ cond + freq + (1 | subject) + (1 | item) + (1 | subject:item)"
 draft = mc.draft_design(priming, formula)
-print(json.dumps({name: draft[name] for name in ("units", "crossings", "observation")},
-                 indent=2))
+blocks = ("units", "crossings", "observation")
+print(json.dumps({name: draft[name] for name in blocks}, indent=2))
 ```
 
 The draft finds that participants and items are crossed, since each participant
@@ -99,7 +104,9 @@ design = mc.declaration(
     crossings=[mc.declare_crossing(["subject", "item"], list_column="list")],
     observation=mc.declare_observation(key=["subject", "item"]),
     assignment=[
-        mc.declare_assignment("cond", "subject", randomised=True, level="within_unit")
+        mc.declare_assignment(
+            "cond", "subject", randomised=True, level="within_unit"
+        )
     ],
     variables={
         "rt": mc.declare_variable("outcome", measurement="positive_duration"),
@@ -115,10 +122,9 @@ design = mc.declaration(
 The crossing names the column that holds the counterbalancing list. The
 condition was assigned within participants, through the random allocation of
 the lists, and word frequency is a covariate of the items that the assignment
-cannot affect. A row is one trial of a participant on an item, which is not a
-member of a declared unit, so the observation names a key and no unit. The
-features record a crossed experiment, counterbalanced lists and one row for
-each trial.
+cannot affect. A row is one trial of a participant on an item. Trials are not a
+declared unit, so the observation names a key and no unit. The features record
+a crossed experiment, counterbalanced lists and one row for each trial.
 
 ## Auditing the formula as written
 
@@ -140,9 +146,9 @@ of `subject:item`.
 
 ## The plan
 
-`design_plan()` takes its grouping factors from the formula as written,
-`subject:item` included, and derives the random effects of each factor from the
-design.
+[`design_plan()`][mixedcheck.design_plan] takes its grouping factors from the
+formula as written, `subject:item` included, and derives the random effects of
+each factor from the design.
 
 ```python exec="1" source="block" result="text" session="crossed-designs"
 plan = mc.design_plan(priming, formula, design)
@@ -175,11 +181,13 @@ and the random intercept of the items as that of a unit of replication.
 
 An audit of rung 0 against the plan finds every check consistent, as the count
 of the statuses of its findings shows. Its checks of identifiability show that
-the design identifies all ten covariance parameters, six for the participants,
-three for the items and the residual variance.
+the design identifies all 10 covariance parameters, 6 for the participants,
+3 for the items and the residual variance.
 
 ```python exec="1" source="block" result="text" session="crossed-designs"
-rung_0 = "log(rt) ~ 1 + cond + freq + (1 + cond + freq | subject) + (1 + cond | item)"
+rung_0 = (
+    "log(rt) ~ 1 + cond + freq + (1 + cond + freq | subject) + (1 + cond | item)"
+)
 results = mc.audit(priming, rung_0, design, plan=plan, key=key)
 statuses = [f["status"].get("finding", {}).get("value", "not available")
             for f in results.document["findings"]]
@@ -189,10 +197,11 @@ print(only(results, lambda f: f["check"].startswith("identifiability.")))
 
 ## The plan in plain language
 
-`describe_plan()` states the plan in plain words. It says, for instance, that
-rung 0 leaves out any random effect for the combinations of 'subject' and
-'item', which the design holds too little information to estimate. It also
-explains why the items have no slope of `freq`.
+[`describe_plan()`][mixedcheck.describe_plan] states the plan in plain words. It
+says, for instance, that rung 0 leaves out any random effect for the
+combinations of 'subject' and 'item', which the design holds too little
+information to estimate. It also explains why the items have no slope of
+`freq`.
 
 ```python exec="1" source="block" result="text" session="crossed-designs"
 print(mc.describe_plan(plan))
@@ -208,13 +217,17 @@ import io
 import matplotlib
 
 matplotlib.use("Agg")
+# A fixed salt keeps the ids inside the SVG the same from build to build.
+matplotlib.rcParams["svg.hashsalt"] = "mixedcheck"
 import matplotlib.pyplot as plt
 
 
 def show(figure, alt):
     """Returns a figure as an HTML image, an SVG with its alt text."""
     buffer = io.BytesIO()
-    figure.savefig(buffer, format="svg", bbox_inches="tight")
+    figure.savefig(
+        buffer, format="svg", bbox_inches="tight", pad_inches=0.2, metadata={"Date": None}
+    )
     plt.close(figure)
     data = base64.b64encode(buffer.getvalue()).decode("ascii")
     return f'<img src="data:image/svg+xml;base64,{data}" alt="{html.escape(alt)}">'

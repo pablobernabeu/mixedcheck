@@ -173,9 +173,10 @@ mkdocs from `python/mkdocs.yml`. They are published as a hub, with the landing
 page `.github/landing.html` and the 404 page `.github/404.html` at its root,
 the R site under `/r/` and the Python site under `/python/`. The workflow
 `.github/workflows/docs.yml` builds the hub on every pull request that touches
-the files it is built from. A pull request's run keeps the built hub as an
-artifact for a week. On a push to main that touches those files, or when
-started by hand, the workflow also publishes the hub to the gh-pages branch.
+the files it is built from. A pull request's run keeps the built hub as a
+workflow artefact for a week. On a push to main that touches those files, or
+when started by hand on main, the workflow also publishes the hub to the
+gh-pages branch.
 
 To build the sites locally, run from the repository root:
 

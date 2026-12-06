@@ -5,29 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>mixedcheck documentation</title>
   <meta name="description" content="Documentation of mixedcheck, the R and Python packages that audit the design of a study before a mixed-effects model is fitted.">
-  <!-- logo.svg is the R package's hex logo, which the docs workflow copies to
-       the root of the hub from r/man/figures/. -->
-  <link rel="icon" href="logo.svg">
+  <link rel="canonical" href="https://pablobernabeu.github.io/mixedcheck/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pablobernabeu.github.io/mixedcheck/">
+  <meta property="og:title" content="mixedcheck documentation">
+  <meta property="og:description" content="Documentation of mixedcheck, the R and Python packages that audit the design of a study before a mixed-effects model is fitted.">
+  <meta property="og:image" content="https://pablobernabeu.github.io/mixedcheck/r/reference/figures/logo.png">
+  <meta property="og:image:alt" content="mixedcheck hex logo">
+  <!-- The icons are the R site's, the hex without its wordmark, which both
+       sites show. logo.svg, the logo below, is the R package's hex logo, which
+       the docs workflow copies to the root of the hub from r/man/figures/. -->
+  <link rel="icon" type="image/svg+xml" href="r/favicon.svg">
+  <link rel="icon" type="image/png" sizes="96x96" href="r/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="r/apple-touch-icon.png">
   <style>
     :root {
-      --bg:#ffffff; --fg:#1b1b1b; --lead:#444; --muted:#555; --link:#0f7a6a;
+      --bg:#ffffff; --fg:#1b1b1b; --lead:#444; --muted:#555; --link:#0F6E6E;
       --card-bg:#ffffff; --card-border:#e3e3e3; --card-hover:#b8b8b8;
       --code-bg:#f3f3f3; --foot:#666; --btn-border:#cccccc;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg:#0f1722; --fg:#e9eef3; --lead:#c3cdd7; --muted:#9fb0c0; --link:#6fd6c4;
+        --bg:#0f1722; --fg:#e9eef3; --lead:#c3cdd7; --muted:#9fb0c0; --link:#5BC7C7;
         --card-bg:#16222f; --card-border:#27384a; --card-hover:#3c5570;
         --code-bg:#1d2c3b; --foot:#8499a8; --btn-border:#2b3d4f;
       }
     }
     html[data-theme="light"] {
-      --bg:#ffffff; --fg:#1b1b1b; --lead:#444; --muted:#555; --link:#0f7a6a;
+      --bg:#ffffff; --fg:#1b1b1b; --lead:#444; --muted:#555; --link:#0F6E6E;
       --card-bg:#ffffff; --card-border:#e3e3e3; --card-hover:#b8b8b8;
       --code-bg:#f3f3f3; --foot:#666; --btn-border:#cccccc;
     }
     html[data-theme="dark"] {
-      --bg:#0f1722; --fg:#e9eef3; --lead:#c3cdd7; --muted:#9fb0c0; --link:#6fd6c4;
+      --bg:#0f1722; --fg:#e9eef3; --lead:#c3cdd7; --muted:#9fb0c0; --link:#5BC7C7;
       --card-bg:#16222f; --card-border:#27384a; --card-hover:#3c5570;
       --code-bg:#1d2c3b; --foot:#8499a8; --btn-border:#2b3d4f;
     }
@@ -69,10 +79,11 @@
   <button id="themeToggle" title="Toggle light and dark" aria-label="Toggle light and dark theme">&#9789;</button>
   <img class="logo" src="logo.svg" alt="mixedcheck hex logo">
   <h1>mixedcheck</h1>
-  <p class="lead">Design audits for mixed-effects models, run before a model is fitted. Twin R and
-  Python packages audit the design of a study, plan its random effects without reading the outcome
-  and write results documents that record each access to the outcome. An audit finds problems such
-  as class labels that recur across schools or a level of randomisation that the formula leaves out.
+  <p class="lead">Design audits and random-effects plans for mixed-effects models, made before a
+  model is fitted. Twin R and Python packages audit the design of a study, plan the random effects of
+  its model without reading the outcome and write results documents that record each access to the
+  outcome. An audit finds problems such as class labels that recur across schools or a level of
+  randomisation that the formula leaves out.
   The two packages share one specification, with one registry of checks and one results schema, so
   that both give the same findings.</p>
   <div class="cards">

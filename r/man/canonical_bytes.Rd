@@ -16,10 +16,11 @@ A raw vector with the canonical bytes.
 }
 \description{
 Serialises an R value as JSON by RFC 8785, the JSON Canonicalization Scheme,
-and returns its UTF-8 bytes: members sorted by their keys, no white space,
-strings with the minimal escapes and numbers written as ECMAScript writes
-them, the shortest decimal that converts back to the same double. The value
-is checked against the rules of the profile first.
+and returns its UTF-8 bytes. Members are sorted by their keys, strings
+carry the minimal escapes and no white space is written. Numbers are
+written as ECMAScript writes them, as the shortest decimal that converts
+back to the same double. The value is checked against the rules of the
+profile first.
 }
 \details{
 A named list is an object and an unnamed list an array, a character string

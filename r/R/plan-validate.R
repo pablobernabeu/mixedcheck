@@ -3,17 +3,18 @@
 
 #' Validate a plan
 #'
-#' Validates a plan in the four stages of the plan specification and stops
-#' after the first stage that finds a problem. The first three stages read the
-#' plan in the hashable profile, check the version at `/plan_version` and
-#' check the structure against the plan schema, with the IR schema for every
-#' IR. The fourth applies the rules in code, which check the recorded hashes,
-#' the rungs and verdicts of the design and its bindings, and the protected
-#' set in every rung. They also check that this package can run the terminal
-#' state and that the state suits the design, and that the ceiling lists
-#' each grouping factor of its IR once and in IR order. Last, they check
-#' that a family taken from the declaration has a response in rung 0 and
-#' that every IR follows the rule of
+#' Validates a plan in the four stages of the
+#' [plan specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#plan-version-01)
+#' and stops after the first stage that finds a problem. The first three
+#' stages read the plan in the hashable profile, check the version at
+#' `/plan_version` and check the structure against the plan schema, with
+#' the schema of the intermediate representation (IR) for every IR. The
+#' fourth applies the rules in code, which check the recorded hashes, the
+#' rungs and verdicts of the design and its bindings, and the protected set
+#' in every rung. They also check that the terminal state suits the design
+#' and that the ceiling lists each grouping factor of its IR once and in IR
+#' order. Last, they check that a family taken from the declaration has a
+#' response in rung 0 and that every IR follows the rule of
 #' [ir.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md)
 #' (The IR document, Validation).
 #'
@@ -26,8 +27,10 @@
 #'   first stage that finds any, as [validate_results()] reports them. That
 #'   stage gives a problem from reading, E1441 for the version, the
 #'   structural issues or the issues of the rules in code: E1321, E6101,
-#'   E7301 to E7309, E7318 and E7319. The issues are sorted by pointer, code
-#'   and message and capped at 100.
+#'   E7301 to E7306, E7308, E7309, E7318 and E7319. The Python package also
+#'   gives E7307, for the terminal state cluster_robust_cr2, which only this
+#'   package accepts in a plan. The issues are sorted by pointer, code and
+#'   message and capped at 100.
 #' @family plans
 #' @export
 #' @examples

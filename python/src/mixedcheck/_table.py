@@ -96,10 +96,11 @@ def read_table(file: str | os.PathLike[str], declaration: Any = None) -> pandas.
 
     With a declaration that has a table block, the header must name the fields
     of the block in number and order, compared after NFC normalisation. A
-    value is missing when it equals, after NFC normalisation, one of the
-    field's ``missingValues``, otherwise one of the table block's, otherwise
-    the empty string. Every other value must have the lexical form of its
-    field's type and be one of its categories, and after the last record the
+    value is missing when, after NFC normalisation, it equals one of the
+    missing values of its field. These are the field's ``missingValues`` when
+    it lists them, otherwise those of the table block when it lists them, and
+    otherwise the empty string. Every other value must have the lexical form
+    of its field's type and be one of its categories, and after the last record the
     primary key and each unique key of the block are checked. A field without
     a type is read as text. Without a table block, every column has the
     missing value '' and the type number, boolean or string, inferred from its

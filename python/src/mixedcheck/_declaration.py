@@ -68,7 +68,7 @@ def validate_declaration(declaration: Any, minimal: bool = False) -> Any:
             Pointer of the converted YAML value as ``pointer``. The later
             stages report every problem they find, located by JSON Pointer as
             ``pointer``, sorted by pointer, code and message and capped at 100.
-        TypeError: A ``minimal`` that is not True or False.
+        TypeError: A ``minimal`` that is not ``True`` or ``False``.
 
     Examples:
         >>> # The declaration of fixture Z19N of the pathology zoo: pupils in

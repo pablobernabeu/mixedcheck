@@ -57,33 +57,45 @@ def pathology_zoo(fixture: str | None = None) -> pandas.DataFrame | dict[str, An
     Returns:
         Without an argument, a pandas DataFrame with a RangeIndex and one row
         for each fixture and matched negative, in the order of their
-        identifiers, with the columns ``id``, ``name``, ``title``, ``role``
-        ('fixture' or 'negative'), ``matched`` (the identifier of the matched
-        negative of a fixture, or of the fixture of a negative), ``tier`` (the
-        outcome access of its run, 'T0', 'T1' or 'T2'), ``rows`` (the number of
-        rows of its data), ``domain`` and ``deferred`` (whether it records a
-        declaration block of a later vocabulary for which its planned check
-        waits, or for a negative that of its fixture). ``rows`` has the dtype
-        int64, ``deferred`` bool and the others object, holding str.
+        identifiers, and these columns:
 
-        With an identifier, a dict with the keys ``id``, ``name``, ``title``,
-        ``role``, ``matched`` and ``tier`` as in the listing, ``data``, the data
-        read by :func:`read_table` with the declaration, a DataFrame of dtype
-        object, ``data_file``, the path of the installed data file that
-        ``data`` was read from, as a str, ``declaration``, the declaration as
-        :func:`validate_declaration` returns it, ``formula``, the formula as a
-        str, ``arguments``, the further arguments of :func:`audit` that the
-        run of the fixture sets, as a dict with ``outcome_access`` and, at the
-        tiers T1 and T2, ``reason`` and ``exploratory``, and ``expected``, the
-        expected findings of the fixture as :func:`read_json_strict` returns
-        them in the data profile.
+        - ``id``, ``name`` and ``title``
+        - ``role``, 'fixture' or 'negative'
+        - ``matched``, the identifier of the matched negative of a fixture, or
+          of the fixture of a negative
+        - ``tier``, the outcome access of its run, 'T0', 'T1' or 'T2'
+        - ``rows``, the number of rows of its data
+        - ``domain``, such as 'education' or 'crossed'
+        - ``deferred``, whether it records a declaration block of a later
+          vocabulary that its planned check waits for, or for a negative that
+          of its fixture
+
+        ``rows`` has the dtype int64, ``deferred`` bool and the others object,
+        holding str.
+
+        With an identifier, a dict with these keys:
+
+        - ``id``, ``name``, ``title``, ``role``, ``matched`` and ``tier``, as
+          in the listing
+        - ``data``, the data read by :func:`read_table` with the declaration,
+          a DataFrame of dtype object
+        - ``data_file``, the path of the installed data file that ``data``
+          was read from, as a str
+        - ``declaration``, the declaration as :func:`validate_declaration`
+          returns it
+        - ``formula``, the formula as a str
+        - ``arguments``, the further arguments of :func:`audit` that the run
+          of the fixture sets, as a dict with ``outcome_access`` and, at the
+          tiers T1 and T2, ``reason`` and ``exploratory``
+        - ``expected``, the expected findings of the fixture, as
+          :func:`read_json_strict` returns them in the data profile
 
     Raises:
-        TypeError: ``fixture`` is neither None nor one string.
-        ValueError: ``fixture`` names no fixture of the zoo.
-        RuntimeError: an installed file is missing or differs from
-            MANIFEST.json.
-        MixedcheckError: the table or the declaration does not read, which
+        TypeError: A ``fixture`` that is neither ``None`` nor a str.
+        ValueError: A ``fixture`` that names no fixture of the zoo.
+        RuntimeError: An installed file that is missing or differs from
+            ``MANIFEST.json``.
+        MixedcheckError: A table or declaration that cannot be read, which
             only a damaged installation can cause.
 
     Examples:

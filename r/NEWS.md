@@ -7,8 +7,8 @@ the outcome. It shares one specification with the Python package of the same
 name: the registry of checks, the schemas, the error catalogue and the test
 fixtures.
 
-Version 0.1.0 went to CRAN on 5 December 2026 and was replaced by this
-version before it was reviewed, so it was never published.
+Version 0.1.0 was submitted to CRAN on 5 December 2026 and was replaced by
+this version before it was reviewed, so it was never published.
 
 ## Declaring a design
 
@@ -17,7 +17,7 @@ version before it was reviewed, so it was never published.
   `declare_estimand()` build a declaration of the design in code.
   `draft_design()` writes a draft declaration from the grouping columns of
   the data without reading the outcome. It marks every entry as inferred,
-  and each counts as absent until the user accepts it.
+  and each counts as absent until the analyst accepts it.
 
 * `validate_declaration()` checks a declaration of vocabulary 0.1, read from
   a JSON or YAML file or given in memory, in the five stages of the
@@ -27,13 +27,16 @@ version before it was reviewed, so it was never published.
 ## Planning before the outcome
 
 * `design_plan()` builds the plan of a design without reading the outcome.
-  The plan holds the design-implied ceiling of each grouping factor, with
-  its counts and identifiability verdict, and rung 0, the ceiling restricted
-  to identifiable terms. It also holds a ladder of simpler rungs, the random
-  effects that the declared units and focal estimands protect, the stopping
-  rule, the terminal state and the design-plan hash. This release records
-  the stopping rule and fits no model. Plans of 0.x releases are not for
-  preregistration, and both the plan and its text say so.
+  The plan holds the design-implied ceiling, with the counts of each
+  grouping factor and the identifiability verdict of the whole ceiling, and
+  rung 0, the ceiling restricted to identifiable terms. It also holds a
+  ladder of simpler rungs, the random effects that the declared units and
+  focal estimands protect, the stopping rule, the terminal state and the
+  design-plan hash. The terminal state is no_confirmatory_model or, for
+  nested grouping factors, cluster_robust_cr2, which the Python package does
+  not accept in a plan. This release records the stopping rule and fits no
+  model. Plans of 0.x releases are not for preregistration, and both the
+  plan and its text say so.
 
 * A plan records the family of the model with its link and where the family
   came from, which is the argument `family`, the measurement that the
@@ -48,26 +51,27 @@ version before it was reviewed, so it was never published.
   it, such as `cbind(y, n - y)` for events out of trials. The formula leaves
   out the weights of a plan with weights, which lme4 takes as the argument
   `weights` of the function. lme4 fits neither the beta nor the cumulative
-  family, so for these every rung of the binding is not available.
+  family, so for these no rung of the binding is available.
 
 * When brms is installed, a plan holds a binding for brms. It names
   `brm()` with the brms family and link of the plan, such as
   `bernoulli(link = "logit")` for a binary outcome, and states that the
   default priors of brms apply, because the plan records none. Each rung is
-  written as a brms formula, with `trials()` and `weights()` where the model
-  has them, and the binding records the new names of the columns whose names
-  brms does not accept. brms can express every rung.
+  written as a brms formula, with the addition terms `trials(n)` and
+  `weights(w)` where the model has them, and the binding records the new
+  names of the columns whose names brms does not accept. brms can express
+  every rung.
 
 * `validate_plan()` validates a plan. It reports E7318 when the ceiling does
-  not list the grouping factors of its IR each once and in IR order, and
-  E7319 when the family comes from the declaration but rung 0 has no
-  response. `preregistration_text()` states a plan in words that both
-  packages write identically, including the family, any weights, the coding
-  of each categorical predictor and the function of each binding.
-  `describe_plan()` states a plan in plain language for readers with little
-  or moderate statistical training, and `plot_plan()` draws its random
-  effects with base graphics, rung 0 against the ceiling or every rung of
-  the ladder. Both read the plan alone, never the data.
+  not list the grouping factors of its intermediate representation (IR) each
+  once and in IR order, and E7319 when the family comes from the declaration
+  but rung 0 has no response. `preregistration_text()` states a plan in
+  words that both packages write identically, including the family, any
+  weights, the coding of each categorical predictor and the function of
+  each binding. `describe_plan()` states a plan in plain language for
+  readers with little or moderate statistical training, and `plot_plan()`
+  draws its random effects with base graphics, rung 0 against the ceiling
+  or every rung of the ladder. Both read the plan alone, never the data.
 
 * `audit()` takes a plan in its argument `plan`, refuses a run that does not
   belong to it (E7310) and records accesses to the outcome at T1 and T2 as
@@ -79,11 +83,11 @@ version before it was reviewed, so it was never published.
   [registry](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/registry.md)
   on the design of a model and returns a results object, with an access log
   that commits to every outcome column read. The checks of tier T0 never
-  read the response, its trials or a declared outcome column, and a run that
-  would gives E6069. Those of tier T1 read the outcome marginally or by
-  grouping factor when `outcome_access` asks for them with a reason. The
-  exploratory check of tier T2, outcome.separation, relates the outcome to
-  the predictors by linear programs, which lpSolve solves.
+  read the response, its trials or a declared outcome column, and a run in
+  which they would read one gives E6069. Those of tier T1 read the outcome
+  marginally or by grouping factor when `outcome_access` asks for them with
+  a reason. The exploratory check of tier T2, outcome.separation, relates
+  the outcome to the predictors by linear programs, which lpSolve solves.
 
 * Among the checks are the identifiability of the covariance parameters,
   from the rank of their Gram matrix, and the connected components of two
@@ -96,9 +100,9 @@ version before it was reviewed, so it was never published.
 * Each finding states whether the check could run, whether it can detect the
   problem in this design, whether a statistic lies near a threshold and
   whether the thresholds are validated. Every threshold of registry 0.1.0 is
-  descriptive, taken from the literature or set by convention, so a
-  threshold alone never makes a finding consequential. The help of `audit()`
-  explains each status.
+  descriptive, taken from the literature or from lme4, or set by convention,
+  so a threshold alone never makes a finding consequential. The help page of
+  `audit()` explains each status.
 
 * In shareable mode, the default, the privacy filter of the
   [privacy specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/privacy.md)
@@ -109,21 +113,26 @@ version before it was reviewed, so it was never published.
   written values and replaces labels with pseudonyms, which the internal
   sidecar maps back to them. Internal mode writes every value.
 
-* The environment variable MIXEDCHECK_TIME fixes the times of a run, so that
-  the run can be repeated byte for byte.
+* `audit()` refuses a data frame whose column holds a value outside the
+  declared categories of its field with E5012, as `read_table()` refuses
+  such a value in a file with E5007.
+
+* The environment variable MIXEDCHECK_TIME fixes the times of a run and of a
+  plan, so that either can be repeated byte for byte.
 
 ## Formulas and design matrices
 
 * `formula_ir()` parses an lme4-style formula with an in-house parser and
-  builds the canonical intermediate representation (IR) of the model, which
-  both packages compute identically and whose canonical hash is the IR hash.
+  builds the canonical IR of the model, which both packages compute
+  identically and whose canonical hash is the IR hash.
   A categorical predictor has treatment contrasts against its first level
   unless the argument `coding` sets another contrast or reference level,
   since the level order and contrasts of a factor are ignored.
 
-* `design_matrices()` builds the design and analysis samples of an IR, X
-  with the columns that the sequential rule drops, the sparse Z as a
-  `Matrix::dgCMatrix` and the response, trials, offset and weight vectors.
+* `design_matrices()` builds the design and analysis samples of an IR, the
+  fixed-effects matrix X and the names of the columns that the sequential
+  rule drops, the sparse random-effects matrix Z as a `Matrix::dgCMatrix`,
+  and the response, trials, offset and weight vectors.
   `design_samples()` returns the two samples alone. Unlike `audit()`,
   neither function keeps a record of reading the outcome.
 
@@ -136,7 +145,8 @@ version before it was reviewed, so it was never published.
   [results specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md),
   including the rules that a shareable document must meet. With the sidecar
   and the data of the run, it also verifies the results file hash, the
-  commitment keys and the commitments to the data.
+  commitment keys and the commitments to the data. A document of another
+  registry gives the warning W7090.
 
 * `read_table()` reads a CSV file with the strict reader of the
   [table specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/tables.md),
@@ -186,11 +196,18 @@ version before it was reviewed, so it was never published.
   package's website, <https://pablobernabeu.github.io/mixedcheck/r/>, shows
   them as its guides.
 
+* The website also has three articles that are not installed with the
+  package. 'The checks of an audit' lists every check of the registry and
+  explains what its findings mean, 'Terms used by mixedcheck' defines the
+  terms that the guides and the help pages use, and 'The R and Python
+  packages' sets out what the two packages share, how their agreement is
+  tested and where they differ.
+
 ## Dependencies
 
 * mixedcheck imports cli, graphics, grDevices, jsonlite, Matrix, methods and
-  utf8 (>= 1.2.4). utf8 implements Unicode 14.0 for NFC, and `plot_plan()`
-  draws with graphics and grDevices.
+  utf8 (>= 1.2.4). utf8 implements Unicode normalisation form C (NFC) under
+  Unicode 14.0, and `plot_plan()` draws with graphics and grDevices.
 
 * Of the suggested packages, knitr and rmarkdown build the vignettes, and
   lme4 gives the lme4 binding and serves the tests as an oracle for the

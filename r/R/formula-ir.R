@@ -14,14 +14,18 @@
 #' further sample columns. [canonical_hash()] of the IR in the hashable
 #' profile gives its IR hash.
 #'
-#' The formula grammar is that of lme4 with the differences that the IR
-#' specification of mixedcheck lists. Terms are expanded and ordered as R
-#' orders them. Levels come from the declared categories, in their declared
-#' order, or from all rows of the data, in code-point order after NFC
-#' normalisation, and never from a sample. The first level is the reference
-#' unless the coding argument names another. Each categorical variable is
-#' coded by its contrast or by indicators in each term, as in R, unless the
-#' coding argument freezes it.
+#' The formula grammar is that of lme4 with the differences that the
+#' [IR specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md#differences-from-r-and-lme4)
+#' of mixedcheck lists. Functions other than log() and offset() are not
+#' evaluated, and log() is allowed only around the response or the column of
+#' an offset (E6020), so a transformed predictor, such as scale(x) or
+#' factor(g), must be added to the data as a column of its own (E6017). Terms
+#' are expanded and ordered as R orders them. Levels come from the declared
+#' categories, in their declared order, or from all rows of the data, in
+#' code-point order after NFC normalisation, and never from a sample. The
+#' first level is the reference unless the coding argument names another.
+#' Each categorical variable is coded by its contrast or by indicators in each
+#' term, as in R, unless the coding argument freezes it.
 #'
 #' @param formula The formula, as a character string of at most 10,000
 #'   characters, such as `"rt ~ cond + (1 + cond | subject)"`.
@@ -38,25 +42,25 @@
 #'   or logical values. Only `NA` is a missing value, and `NaN`, `Inf` and
 #'   `-Inf` are values, so strings such as `""` or 'NA' that a declaration
 #'   lists as missing values must be `NA`, as [read_table()] returns them.
-#'   Column names are compared after NFC normalisation and must differ after
-#'   it. A column that the table block declares must hold values of its type,
-#'   unless all its values are missing. Without data, the columns are the
-#'   fields of the table block.
+#'   Column names are compared after Unicode normalisation to form C (NFC)
+#'   and must differ after it. A column that the table block declares must
+#'   hold values of its type, unless all its values are missing. Without data,
+#'   the columns are the fields of the table block.
 #' @param coding `NULL`, or a named list with one entry for each predictor
-#'   whose coding departs from the defaults, keyed by column name. An entry
-#'   is a named list with any of the members `contrast` ('treatment', 'sum'
-#'   or 'simple'), `reference` (a level, as a string, a whole number or a
-#'   logical value), `frozen` (`TRUE` or `FALSE`) for a categorical
-#'   predictor and `centring` ('none', 'mean' or 'value'),
-#'   `significant_digits` (1 to 15, with 'mean', by default 6) and `value` (a
-#'   decimal string, with 'value') for a numeric one. Without an entry, a
-#'   categorical predictor has treatment contrasts against its first level
-#'   and is not frozen, and a numeric predictor is not centred. The levels
-#'   are the declared categories in their declared order, `FALSE` and `TRUE`
-#'   for logical values, and otherwise the distinct values in code-point
-#'   order, in which upper-case letters come before lower-case ones. The
-#'   level order of a factor, its `contrasts()` and the ordering of an
-#'   ordered factor are ignored, so a reference level is set here, as in
+#'   whose coding departs from the defaults, keyed by column name. For a
+#'   categorical predictor, an entry is a named list with any of the members
+#'   `contrast` ('treatment', 'sum' or 'simple'), `reference` (a level, as a
+#'   string, a whole number or a logical value) and `frozen` (`TRUE` or
+#'   `FALSE`). For a numeric predictor, it has any of the members `centring`
+#'   ('none', 'mean' or 'value'), `significant_digits` (1 to 15, with 'mean',
+#'   by default 6) and `value` (a decimal string, with 'value'). Without an
+#'   entry, a categorical predictor has treatment contrasts against its first
+#'   level and is not frozen, and a numeric predictor is not centred. The levels
+#'   are the declared categories in their declared order, `FALSE` and `TRUE` for
+#'   logical values, and otherwise the distinct values in code-point order, in
+#'   which upper-case letters come before lower-case ones. The level order of a
+#'   factor, its `contrasts()` and the ordering of an ordered factor are
+#'   ignored, so a reference level is set here, as in
 #'   `coding = list(cond = list(reference = "incongruent"))`.
 #' @param weights `NULL`, or the name of a column of precision weights.
 #' @param sample_columns `NULL`, or a character vector of further columns

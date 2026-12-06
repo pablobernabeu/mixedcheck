@@ -20,7 +20,7 @@ _INDEX = re.compile(r"0|[1-9][0-9]*")
 
 
 def hash_bytes(x: bytes) -> str:
-    """SHA-256 hash of bytes.
+    """Hash bytes with SHA-256.
 
     Hashes bytes held in memory and writes the hash as documents write it:
     'sha256:' followed by the 64 lower-case hexadecimal digits of the SHA-256
@@ -46,7 +46,7 @@ def hash_bytes(x: bytes) -> str:
 
 
 def hash_file(path: str | os.PathLike[str]) -> str:
-    """SHA-256 hash of a file.
+    """Hash a file with SHA-256.
 
     Hashes the bytes of a file as stored and writes the hash as documents
     write it: 'sha256:' followed by the 64 lower-case hexadecimal digits of
@@ -146,7 +146,7 @@ def random_key_bytes() -> bytes:
 
 
 def commitment_key_id(key: str) -> str:
-    """Identifier of a commitment key.
+    """Return the identifier of a commitment key.
 
     The identifier of a key is the first 16 hexadecimal digits of the SHA-256
     digest of its 32 bytes, by which a verifier finds the key.
@@ -168,19 +168,24 @@ def commitment_key_id(key: str) -> str:
 
 
 def keyed_commitment(message: bytes, key: str, covers: str = "data_file") -> dict[str, str]:
-    """Keyed commitment to a message.
+    """Make a keyed commitment to a message.
 
     A keyed commitment is the HMAC-SHA-256 of a message under a commitment
     key. Shareable files carry commitments in place of hashes of person-level
     data, because an unkeyed hash of a small data set can be reversed by
     trying every possible value. The message for 'data_file' is the bytes of a
-    raw data file as stored, which ``open(path, "rb").read()`` reads.
+    raw data file as stored, which ``open(path, "rb").read()`` reads. The
+    messages for 'analysis_table' and 'outcome_column' are the canonical JSON
+    bytes that the `results specification
+    <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#analysis-table-commitment>`_
+    builds from the data, which :func:`audit` commits to and
+    :func:`validate_results` recomputes.
 
     Args:
         message: The bytes committed to, as a bytes object.
         key: A commitment key, as 64 lower-case hexadecimal digits.
-        covers: What the message is: ``"data_file"``, ``"analysis_table"`` or
-            ``"outcome_column"``.
+        covers: What the message is: ``"data_file"``, the default,
+            ``"analysis_table"`` or ``"outcome_column"``.
 
     Returns:
         A dict with the members ``algorithm``, ``covers``, ``digest`` and

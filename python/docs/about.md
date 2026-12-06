@@ -1,8 +1,12 @@
+---
+description: How to cite the Python package mixedcheck, with its developer, licence, versioning and support.
+---
+
 # About
 
 ## Citing mixedcheck
 
-If you use the Python package in your work, please cite it:
+If mixedcheck contributes to published work, please cite it:
 
 ````python exec="1"
 # The reference, the BibTeX entry and the download link are all written from
@@ -98,15 +102,17 @@ are kept. The full text is reproduced on this site's [licence page](licence.md).
 ## Versioning and archival
 
 <!-- Once PyPI publishes the package, the first sentence reads 'Releases are
-tagged on GitHub and published on PyPI', with [PyPI] linked to
-https://pypi.org/project/mixedcheck/. -->
+tagged on GitHub, published on PyPI and archived on Zenodo', with [PyPI] linked
+to https://pypi.org/project/mixedcheck/, and the sentence 'The package is not
+yet on PyPI.' is removed. -->
 
 Releases are tagged on
-[GitHub](https://github.com/pablobernabeu/mixedcheck/releases), and the package
-is not yet on PyPI. Each release is also archived on Zenodo, and the
-concept DOI of the archive, which resolves to the latest version, joins the
-citation above once the first release has been archived. The
-[changelog](changelog.md) records what changed in each release.
+[GitHub](https://github.com/pablobernabeu/mixedcheck/releases) and archived on
+Zenodo. The package is not yet on PyPI. The R and Python packages are released
+separately, so their versions can differ, although their first releases share
+the version 0.1.1. The concept DOI of the Zenodo archive, which resolves to the
+latest version, joins the citation above once the first release has been
+archived. The [changelog](changelog.md) records what changed in each release.
 
 ## Contributing and support
 

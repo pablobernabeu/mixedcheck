@@ -162,6 +162,13 @@ h3 { font-size: 1.25rem; margin-top: 1.8rem; }
   --bs-navbar-brand-color: #ffffff;
   --bs-navbar-brand-hover-color: #ffffff;
   box-shadow: 0 1px 0 rgba(0, 0, 0, .25);
+  --bs-navbar-toggler-border-color: rgba(255, 255, 255, .35);
+}
+// The band is navy in both modes, but Bootstrap draws the menu button that
+// replaces the links on narrow screens for the page's theme, which in light
+// mode left its bars dark on navy.
+.navbar .navbar-toggler-icon {
+  --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.85%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
 }
 .navbar .navbar-brand { color: #fff; font-weight: 600; letter-spacing: -0.01em; }
 .navbar .nav-link { color: rgba(255, 255, 255, .78); font-weight: 500; }
@@ -287,6 +294,12 @@ h3 { font-size: 1.25rem; margin-top: 1.8rem; }
   padding-top: .5rem;
 }
 .template-home .page-header h1 { font-size: 2.9rem; margin-bottom: .2rem; }
+// On a phone the title shares a narrow column with the floated logo, and at
+// full size the package name broke in two.
+@media (max-width: 575.98px) {
+  .template-home .page-header h1 { font-size: 2.2rem; overflow-wrap: normal; }
+  .template-home img.logo { width: 96px; margin-left: 1rem; }
+}
 
 // The lead paragraph (first paragraph after the title) set larger and calmer,
 // which is how the mkdocs twin sets its tagline. pkgdown 2.x wraps the whole
@@ -377,6 +390,11 @@ aside .dev-status li:has(> a[href^="https://doi.org/"]) {
   margin-bottom: 1.4rem;
   box-shadow: 0 1px 2px rgba(14, 34, 51, .04);
 }
+// pkgdown floats the hex logo beside the index's one-line title, and the logo
+// reaches below the header's rule, so the first group card would start under
+// it. Clearing the float starts the card below the logo, with a little air.
+.template-reference-index .page-header img.logo { margin-bottom: .9rem; }
+.template-reference-index .page-header + .section { clear: right; }
 .template-reference-index .section > h2 {
   margin-top: .2rem;
   // The lead below is a subtitle to this title, so it sits just under it rather
@@ -444,7 +462,9 @@ aside .dev-status li:has(> a[href^="https://doi.org/"]) {
 // ---------------------------------------------------------------------------
 // Code
 // ---------------------------------------------------------------------------
-code, pre, kbd, samp { font-family: var(--bs-font-monospace); }
+// Ligatures off, as on the mkdocs twin: an arrow drawn for '<-' is not what a
+// reader types.
+code, pre, kbd, samp { font-family: var(--bs-font-monospace); font-variant-ligatures: none; }
 code { font-size: .875em; }
 pre {
   background: var(--brand-ink);
@@ -470,6 +490,18 @@ pre code { color: inherit; background: none; }
 // The inline-code rule above (.875em) must not compound inside blocks: any
 // code nested in a pre carries the same absolute size as the pre itself.
 pre code { font-size: .85rem; }
+// pkgdown keeps the printed output of a reference example inside the source
+// block, and a long line of it made the whole block scroll. The output lines
+// wrap here under their '#>', as the output blocks of the guides wrap, and
+// keep the comment style that tells them from the code.
+.template-reference-topic pre.sourceCode code span.r-out.co {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: inline-block;
+  width: 100%;
+  padding-left: 3ch;
+  text-indent: -3ch;
+}
 // The pre's overflow-x makes it a block formatting context, which shrinks
 // beside the floated hex logo; without the same treatment the copy button's
 // wrapper stays full width and the button strands outside the block.
@@ -486,6 +518,9 @@ div.sourceCode { display: flow-root; }
   :is(.contents, main) pre {
     margin-left: calc(var(--bs-gutter-x) * -.5);
     margin-right: calc(var(--bs-gutter-x) * -.5);
+    // The max-width of every pre would otherwise hold the block to the column,
+    // so it moved left by the gutter without growing into the right one.
+    max-width: none;
   }
 }
 :not(pre) > code {
@@ -616,6 +651,16 @@ table.table thead th code {
 // paragraph).
 :is(.contents, main) p > img:only-child { margin-bottom: .7rem; }
 
+// The home hero comes from README.Rmd rather than from a knitr chunk pkgdown
+// post-processes, so it never receives the `r-plt` class that pkgdown's own
+// dark-mode figure rule keys on, and it would otherwise stay a white slab
+// against the navy page. Apply the same transform here so it inverts with
+// every other figure on the site. Scoped by src, since the transparent hex
+// logo and the remote shields.io badges must be left alone.
+[data-bs-theme="dark"] .template-home img[src*="figures/README-"] {
+  filter: invert(100%) hue-rotate(180deg);
+}
+
 // ---------------------------------------------------------------------------
 // Buttons / links inside content
 // ---------------------------------------------------------------------------
@@ -662,6 +707,9 @@ a { text-underline-offset: .15em; }
 // ---------------------------------------------------------------------------
 footer {
   margin-top: 3rem;
+  // pkgdown gives the footer a 1rem bottom margin, which showed as a strip of
+  // page colour under the band.
+  margin-bottom: 0;
   // Full-bleed: the navy band and its content span the whole viewport,
   // escaping pkgdown's centred container, and the two footer sentences
   // read as left-aligned rows.

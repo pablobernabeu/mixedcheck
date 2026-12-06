@@ -4,8 +4,9 @@
 
 #' Validate a results document and verify its sidecar
 #'
-#' Validates a results document in the five stages of the results
-#' specification and stops after the first stage that finds a problem:
+#' Validates a results document in the five stages of the
+#' [results specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#results-document)
+#' and stops after the first stage that finds a problem:
 #' reading in the data profile, the version at `/results_version`, the
 #' structure against the results schema, the rules on findings and the access
 #' log, with the invariants of a shareable document, and the rules that
@@ -34,7 +35,7 @@
 #'   recomputed from the data, so `data` needs the keys of a sidecar.
 #' @param declaration `NULL`, or the declaration of the run, as
 #'   [validate_declaration()] accepts it, when the run had one. It is used
-#'   with `data` alone.
+#'   only with `data`.
 #' @return The document, invisibly: the value read from a file, in the form
 #'   that [read_json_strict()] returns, or the document given in memory.
 #' @section Errors: A document that is not valid gives an error of class
@@ -48,17 +49,22 @@
 #'   document whose registry hash differs from that of the registry of this
 #'   release gives a warning of class `mixedcheck_warning` with the code W7090
 #'   alone. A sidecar that is not valid, or that does not agree with the
-#'   document, gives an error with its issues: one from reading, E1441 for its
-#'   version, the structural issues or the issues of its rules (E1321, E7060
-#'   and E7061), or the issues of verification in this order: E1321 at
-#'   `/results_hash`, E1313 for each key that the sidecar lacks and E1314 at
-#'   each commitment that the data do not match. A declaration that is not
-#'   valid, or data that cannot be read, give the error of
-#'   [validate_declaration()] or [read_table()], and a data frame with a
-#'   value outside the declared categories of its field gives E5012, as in
-#'   [audit()]. Arguments of the wrong type,
-#'   `data` without a sidecar and `declaration` without `data` give an
-#'   ordinary error.
+#'   document, gives an error with the issues of the first stage that finds
+#'   any:
+#'
+#'   * One issue from reading.
+#'   * E1441 for its version.
+#'   * The structural issues.
+#'   * The issues of its rules (E1321, E7060 and E7061).
+#'   * The issues of verification, in this order: E1321 at `/results_hash`,
+#'     E1313 for each key that the sidecar lacks and E1314 at each
+#'     commitment that the data do not match.
+#'
+#'   A declaration that is not valid, or data that cannot be read, give the
+#'   error of [validate_declaration()] or [read_table()], and a data frame
+#'   with a value outside the declared categories of its field gives E5012,
+#'   as in [audit()]. Arguments of the wrong type, `data` without a sidecar
+#'   and `declaration` without `data` give an ordinary error.
 #' @family results documents
 #' @export
 #' @examples

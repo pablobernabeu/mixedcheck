@@ -45,9 +45,13 @@ plan_key <- strrep("00", 32L)
 #'
 #' Rung 0 is the ceiling restricted to identifiable terms: the random
 #' intercepts and then the slopes are added one at a time, in the order of
-#' the IR, and each is kept when the model with it is identified by
-#' identifiability.gram_rank. The ladder then simplifies correlations before
-#' it removes variances, one grouping factor at a time in the order of the IR:
+#' the intermediate representation (IR) of the model, and each is kept
+#' unless identifiability.gram_rank finds the model with it not identified.
+#' For a family other than 'gaussian', the check can establish only a
+#' necessary condition, and a term that meets it, with the verdict
+#' 'necessary_condition_met', is kept. The ladder then simplifies
+#' correlations before it removes variances, one grouping factor at a time
+#' in the order of the IR:
 #' a categorical slope of three or more levels becomes the complex random
 #' intercepts `(1 | g) + (1 | g:f)`, and the rest of the block becomes
 #' uncorrelated terms, as `||` writes them. It then drops the unprotected
@@ -65,7 +69,7 @@ plan_key <- strrep("00", 32L)
 #' is focal_slope for a main effect, focal_interaction_slope for an
 #' interaction all of whose variables vary within the factor and
 #' cross_level_interaction_slope for the lower-level part of an interaction
-#' that some variable crosses levels in. Nothing is protected for a grouping
+#' in which some variable crosses levels. Nothing is protected for a grouping
 #' factor that is not a declared unit. Without a focal estimand, the ladder
 #' is exploratory. It has no protected set, rule or terminal state and drops
 #' slopes only. A declaration with focal estimands must be a minimal
@@ -75,43 +79,57 @@ plan_key <- strrep("00", 32L)
 #' The design section of the plan, which the design-plan hash covers, holds
 #' the family of the model with its default link and its source: `family`
 #' when it is given, otherwise the family that the declared measurement of
-#' the response implies, binomial for 'binary' and 'binomial', poisson for
-#' 'count' and cumulative for 'ordinal', and otherwise gaussian. It also
-#' holds every IR with each 'mean' centring as its rule and significant
-#' digits, as before the data are seen, since a plan is a document to share
+#' the response implies, 'binomial' for 'binary' and 'binomial', 'poisson'
+#' for 'count' and 'cumulative' for 'ordinal', and otherwise 'gaussian'. A
+#' measurement that the declaration marks as inferred does not count. Each
+#' family has one link, which no argument changes: 'identity' for
+#' 'gaussian', 'logit' for 'binomial', 'beta' and 'cumulative', 'log' for
+#' 'poisson' and 'negative_binomial', 'inverse' for 'gamma' and '1/mu^2' for
+#' 'inverse_gaussian'. The section also holds every IR. In each IR, a 'mean'
+#' centring holds its rule and significant digits, as before the data are
+#' seen, and not the constant computed from them, since a plan is a document
+#' to share
 #' ([documents.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md),
 #' inputs). The counts of the ceiling are those that a shareable audit of
-#' the ceiling writes, a count that the privacy filter suppresses written as
-#' `{"below": k}` or `{"suppressed": detail}`.
+#' the ceiling writes, and a count that the privacy filter suppresses is
+#' written as `{"below": k}` or `{"suppressed": detail}`.
 #'
-#' The binding for lme4 names the function that fits the family: lmer for
-#' gaussian, glmer for binomial, poisson, gamma and inverse_gaussian, with
-#' the family argument it takes, such as `binomial(link = "logit")`, and
-#' glmer.nb for negative_binomial. Each rung is encoded as an lme4 formula,
-#' whose left-hand side is `log(y)` for a response written with log(),
-#' `cbind(y, n - y)` for a response with trials and `I(y == level)` for one
-#' with an event level. The lme4 formula does not write the weights of a
-#' plan with weights, which lme4 takes as the argument `weights` of the
-#' function that the binding names. lme4 fits neither the beta nor the
-#' cumulative family, so for these no rung is available to it.
+#' The binding for lme4 names the function that fits the family: `lmer()`
+#' for 'gaussian', `glmer()` for 'binomial', 'poisson', 'gamma' and
+#' 'inverse_gaussian', with the family argument it takes, such as
+#' `binomial(link = "logit")`, and `glmer.nb()` for 'negative_binomial'.
+#' Each rung is encoded as an lme4 formula, whose left-hand side is `log(y)`
+#' for a response written with log(), `cbind(y, n - y)` for a response with
+#' trials and `I(y == level)` for one with an event level. The lme4 formula
+#' does not write the weights of a plan with weights, which lme4 takes as
+#' the argument `weights` of the function that the binding names. lme4 fits
+#' neither the beta nor the cumulative family, so for these no rung is
+#' available to it.
 #'
-#' The binding for brms follows the one for lme4. It names the function brm
-#' with the brms family of the plan's family and its link, such as
-#' `bernoulli(link = "logit")` for a binomial response without trials.
-#' Since the plan records no priors, the binding states that brms keeps its
-#' default priors, and its sampler, NUTS, keeps its default settings. Each
-#' rung is encoded as a brms formula, written as the lme4 formula is, except
-#' that the trials and the weights follow the response after '|', as in
-#' `y | trials(n) + weights(w)`. Since brms accepts only names that
-#' `make.names()` leaves unchanged, the formula renames every other name,
-#' writing the column `cond[b]` as `cond.b.`, for example. The binding's
-#' member `names` records each new name, under which the column is given
-#' to `brm()`.
+#' The binding for brms follows the one for lme4. It names the function
+#' `brm()` with the brms family that matches the family and link of the
+#' plan, such as `bernoulli(link = "logit")` for a binomial response without
+#' trials. Since the plan records no priors, the binding states that brms
+#' keeps its default priors, and its sampler, the No-U-Turn Sampler (NUTS),
+#' keeps its default settings. Each rung is encoded as a brms formula,
+#' written as the lme4 formula is, except that the trials and the weights
+#' follow the response after '|', as in `y | trials(n) + weights(w)`. Since
+#' brms accepts only names that `make.names()` leaves unchanged, the formula
+#' renames every other name, writing the column `cond[b]` as `cond.b.`, for
+#' example. The binding's member `names` records each new name, under which
+#' the column is given to `brm()`.
+#'
+#' The plan records the time at which it was made. When the environment
+#' variable MIXEDCHECK_TIME is set, as for [audit()], the plan records that
+#' time instead, so that it can be made again byte for byte.
 #'
 #' @inheritParams audit
 #' @param data A data frame or the path of a CSV file. It must hold the
-#'   columns that the formula reads, but the outcome is never read, so a plan
-#'   made before the data are collected can use a column of missing values.
+#'   columns that the formula reads. No value of the outcome enters the plan,
+#'   so a plan made before the data are collected can use a column of missing
+#'   values. The data are still read as [audit()] reads them, so the outcome
+#'   column must hold numbers, strings or logical values and, when the
+#'   declaration lists its categories, only those.
 #'   R's `write.csv()` writes a missing value as 'NA' unless told otherwise,
 #'   and without a table block the reader takes 'NA' as text. A numeric
 #'   column with a missing value then becomes a column of strings and enters
@@ -121,7 +139,8 @@ plan_key <- strrep("00", 32L)
 #' @param family `NULL`, or the name of the family of the model that will be
 #'   fitted: 'gaussian', 'binomial', 'poisson', 'negative_binomial', 'beta',
 #'   'gamma', 'inverse_gaussian' or 'cumulative'. `NULL` takes the family
-#'   that the declared measurement of the response implies, or gaussian.
+#'   that the declared measurement of the response implies, or 'gaussian'.
+#'   The plan takes the default link of the family, as Details sets out.
 #' @param rule The stopping rule that will choose the confirmatory rung
 #'   among the fitted rungs, recorded in the plan with its version. This
 #'   release records the rule and fits no model. 'localised_backoff', the
@@ -142,18 +161,28 @@ plan_key <- strrep("00", 32L)
 #'   'T2' for one made after outcome inspection, which the plan records.
 #' @return The plan, invisibly, a named list in the form that
 #'   [read_json_strict()] returns in the hashable profile, which
-#'   [validate_plan()] accepts. Write it with
-#'   `writeBin(canonical_bytes(plan, "hashable"), path)`.
+#'   [validate_plan()] accepts. Its members are `plan_version`, `created`,
+#'   `language`, `versions`, `outcome_access`, `for_preregistration`,
+#'   `design`, `design_plan_hash`, `ceiling`, `verdicts` and `bindings`, and
+#'   `rule_evidence` when the plan has a stopping rule, as the
+#'   [plan specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#plan-version-01)
+#'   defines them. The design-plan hash covers `design` alone. Write the plan
+#'   with `writeBin(canonical_bytes(plan, "hashable"), path)`.
 #' @section Errors: A plan that cannot be built gives an error of class
-#'   `mixedcheck_error` with one issue: the errors of [audit()] for its
-#'   inputs, the issues of a declaration with focal estimands that is not a
-#'   minimal declaration, E7315 for a formula without a random term, E7314
-#'   for a focal estimand whose term is not a fixed term, E7316 for a
-#'   randomisation unit that is not a grouping factor, E7311 for a protected
-#'   term that cannot enter rung 0, E7312 when the declaration protects no
-#'   random term, E7317 when no random intercept is identified, E7313 when
-#'   identifiability.gram_rank is not available and
-#'   E7309 for cluster_robust_cr2 without nested grouping factors.
+#'   `mixedcheck_error` with one issue:
+#'
+#'   * The errors of [audit()] for its inputs.
+#'   * The issues of a declaration with focal estimands that is not a minimal
+#'     declaration.
+#'   * E7315 for a formula without a random term.
+#'   * E7314 for a focal estimand whose term is not a fixed term.
+#'   * E7316 for the unit of a randomised assignment that is not a grouping
+#'     factor of the formula, other than the declared observation unit.
+#'   * E7311 for a protected term that cannot enter rung 0.
+#'   * E7312 when the declaration protects no random term.
+#'   * E7317 when no random intercept is identified.
+#'   * E7313 when identifiability.gram_rank is not available.
+#'   * E7309 for cluster_robust_cr2 without nested grouping factors.
 #' @references Barr, D. J., Levy, R., Scheepers, C., & Tily, H. J. (2013).
 #'   Random effects structure for confirmatory hypothesis testing: Keep it
 #'   maximal. *Journal of Memory and Language, 68*(3), 255-278.

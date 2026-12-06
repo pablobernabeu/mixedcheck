@@ -56,8 +56,10 @@ def validate_results(
 ) -> Any:
     """Validate a results document and verify its sidecar.
 
-    Validates a results document in the five stages of the results
-    specification and stops after the first stage that finds a problem:
+    Validates a results document in the five stages of the `results
+    specification
+    <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#results-document>`_
+    and stops after the first stage that finds a problem:
     reading in the data profile, the version at ``/results_version``, the
     structure against the results schema, the rules on findings and the
     access log, with the invariants of a shareable document, and the rules
@@ -80,16 +82,16 @@ def validate_results(
             or a results object, as :func:`audit` returns it. A document in
             memory is first written in the data profile, and the hash of its
             canonical bytes stands for the hash of the file.
-        sidecar: None, or the internal sidecar of the document: the path of a
-            file or the value that :func:`read_json_strict` returns.
-        data: None, or the data of the run that produced the document: the
+        sidecar: ``None``, or the internal sidecar of the document: the path
+            of a file or the value that :func:`read_json_strict` returns.
+        data: ``None``, or the data of the run that produced the document: the
             path of its CSV file, or a pandas DataFrame, as :func:`audit`
             accepts them. A document that commits to a data file needs its
             path. The commitments are recomputed from the data, so ``data``
             needs the keys of a sidecar.
-        declaration: None, or the declaration of the run, as
+        declaration: ``None``, or the declaration of the run, as
             :func:`validate_declaration` accepts it, when the run had one. It
-            is used with ``data`` alone.
+            is used only with ``data``.
 
     Returns:
         The document: the value read from a file, in the form that
@@ -105,16 +107,21 @@ def validate_results(
             report every problem they find, located by JSON Pointer as
             ``pointer``, sorted by pointer, code and message and capped at
             100. A sidecar that is not valid, or that does not agree with the
-            document, gives an error with its issues: one from reading, E1441
-            for its version, the structural issues or the issues of its rules
-            (E1321, E7060 and E7061), or the issues of verification in this
-            order: E1321 at ``/results_hash``, E1313 for each key that the
-            sidecar lacks and E1314 at each commitment that the data do not
-            match. A declaration that is not valid, or data that cannot be
-            read, give the error of :func:`validate_declaration` or
-            :func:`read_table`, and a DataFrame with a value outside the
-            declared categories of its field gives E5012, as in
-            :func:`audit`.
+            document, gives an error with the issues of the first stage that
+            finds any:
+
+            - One issue from reading.
+            - E1441 for its version.
+            - The structural issues.
+            - The issues of its rules (E1321, E7060 and E7061).
+            - The issues of verification, in this order: E1321 at
+              ``/results_hash``, E1313 for each key that the sidecar lacks
+              and E1314 at each commitment that the data do not match.
+
+            A declaration that is not valid, or data that cannot be read, give
+            the error of :func:`validate_declaration` or :func:`read_table`,
+            and a DataFrame with a value outside the declared categories of
+            its field gives E5012, as in :func:`audit`.
         TypeError: An argument of the wrong type.
         ValueError: ``data`` without a sidecar, ``declaration`` without
             ``data``, or a document that commits to a data file verified with

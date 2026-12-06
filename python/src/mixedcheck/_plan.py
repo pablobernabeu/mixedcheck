@@ -126,9 +126,13 @@ def design_plan(
 
     The plan records the family with its default link and where it came from:
     the argument ``family``, or else the family that the declared measurement
-    of the response implies, binomial for 'binary' and 'binomial', poisson for
-    'count' and cumulative for 'ordinal', or else gaussian by default. A
-    measurement that the declaration marks as inferred does not count.
+    of the response implies, 'binomial' for 'binary' and 'binomial', 'poisson'
+    for 'count' and 'cumulative' for 'ordinal', or else 'gaussian' by default.
+    A measurement that the declaration marks as inferred does not count. Each
+    family has one link, which no argument changes: 'identity' for
+    'gaussian', 'logit' for 'binomial', 'beta' and 'cumulative', 'log' for
+    'poisson' and 'negative_binomial', 'inverse' for 'gamma' and '1/mu^2' for
+    'inverse_gaussian'.
 
     The formula gives the fixed part and the grouping factors. The random
     slopes it writes are ignored, since the ceiling of each grouping factor is
@@ -147,9 +151,12 @@ def design_plan(
 
     Rung 0 is the ceiling restricted to identifiable terms: the random
     intercepts and then the slopes are added one at a time, in the order of the
-    IR, and each is kept when the model with it is identified by
-    identifiability.gram_rank. The ladder then simplifies correlations before
-    it removes variances, one grouping factor at a time in the order of the IR:
+    IR, and each is kept unless identifiability.gram_rank finds the model with
+    it not identified. For a family other than 'gaussian', the check can
+    establish only a necessary condition, and a term that meets it, with the
+    verdict 'necessary_condition_met', is kept. The ladder then simplifies
+    correlations before it removes variances, one grouping factor at a time in
+    the order of the IR:
     a categorical slope of three or more levels becomes the complex random
     intercepts ``(1 | g) + (1 | g:f)``, and the rest of the block becomes
     uncorrelated terms, as ``||`` writes them. It then drops the unprotected
@@ -167,35 +174,58 @@ def design_plan(
     focal_slope for a main effect, focal_interaction_slope for an interaction
     all of whose variables vary within the factor and
     cross_level_interaction_slope for the lower-level part of an interaction
-    that some variable crosses levels in. Nothing is protected for a grouping
+    in which some variable crosses levels. Nothing is protected for a grouping
     factor that is not a declared unit. Without a focal estimand, the ladder is
     exploratory. It has no protected set, rule or terminal state and drops
     slopes only. A declaration with focal estimands must be a minimal
     declaration, as :func:`validate_declaration` checks with ``minimal=True``.
 
     The design section of the plan, which the design-plan hash covers, holds
-    the family and every IR with each 'mean' centring as its rule and
-    significant digits, as before the data are seen, since a plan is a
-    document to share. The counts of the ceiling are
-    those that a shareable audit of the ceiling writes, a count that the
-    privacy filter suppresses written as ``{"below": k}`` or
-    ``{"suppressed": detail}``. The binding for statsmodels names the function
-    MixedLM, which fits the Gaussian family alone, so for any other family
-    no rung is available in it.
+    the family and every IR. In each IR, a 'mean' centring holds its rule and
+    significant digits, as before the data are seen, and not the constant
+    computed from them, since a plan is a document to share. The counts of
+    the ceiling are those that a shareable audit of the ceiling writes, and a
+    count that the privacy filter suppresses is written as ``{"below": k}``
+    or ``{"suppressed": detail}``.
+
+    The binding for statsmodels names the function MixedLM, which fits the
+    Gaussian family alone, so for any other family it names no function and
+    no rung is available in it. Its optimisers are lbfgs and then nm, which
+    serves as the restart. MixedLM can express a rung whose IR has no
+    weights, whose response has neither trials nor an event level and which
+    has at most one random term of several columns, provided that the
+    grouping factor of every other random term then includes the grouping
+    variables of that term. The encoding of such a rung is the canonical JSON
+    text of an object whose member ``engine`` is 'statsmodels.MixedLM'.
+    ``fixed`` names the fixed-part columns of the IR. ``re`` and ``groups``
+    hold the columns and the grouping variables of the term of several
+    columns, and are empty when there is none, so that all rows form one
+    group. ``vc`` holds each other random term as a variance component, with
+    its grouping variables and its one column. ``response`` names the
+    response, if any, ``response_transform`` is 'log' for a response written
+    with log(), ``offsets`` lists the offsets of the IR and ``use_sparse`` is
+    true when no random term has several columns. Any other rung is not
+    available, with the reason not_expressible.
+
+    The plan records the time at which it was made. When the environment
+    variable MIXEDCHECK_TIME is set, as for :func:`audit`, the plan records
+    that time instead, so that it can be made again byte for byte.
 
     Args:
         data: A DataFrame or the path of a CSV file. It must hold the columns
-            that the formula reads, but the outcome is never read, so a plan
-            made before the data are collected can use a column of missing
-            values.
+            that the formula reads. No value of the outcome enters the plan,
+            so a plan made before the data are collected can use a column of
+            missing values. The data are still read as :func:`audit` reads
+            them, so the outcome column must hold numbers, strings or booleans
+            and, when the declaration lists its categories, only those.
         formula: The formula, whose fixed part and grouping factors the plan
             reads.
-        declaration: None, the path of a declaration file or a declaration as
-            a dict. One with focal estimands must be a minimal declaration.
-        family: None or the name of the family, as :func:`audit` takes it.
-        coding: None or the coding argument of :func:`formula_ir`.
-        weights: None or the name of a column of precision weights.
-        sample_columns: None or a list of further columns whose missing
+        declaration: ``None``, the path of a declaration file or a declaration
+            as a dict. One with focal estimands must be a minimal declaration.
+        family: ``None`` or the name of the family, as :func:`audit` takes it.
+        coding: ``None`` or the coding argument of :func:`formula_ir`.
+        weights: ``None`` or the name of a column of precision weights.
+        sample_columns: ``None`` or a list of further columns whose missing
             values remove rows from the design sample.
         rule: The stopping rule that will choose among the rungs once the
             model is fitted. 'localised_backoff', the default, steps down from
@@ -208,10 +238,11 @@ def design_plan(
             ignored, and recorded nowhere, when the declaration names no focal
             estimand, since an exploratory ladder has no stopping rule.
         terminal: The terminal state for when the protected rung fails:
-            'no_confirmatory_model'. 'cluster_robust_cr2' is run by the R
-            package only. The terminal state is ignored, and recorded
-            nowhere, when the declaration names no focal estimand, since an
-            exploratory ladder has no terminal state.
+            'no_confirmatory_model'. 'cluster_robust_cr2' is accepted by the
+            R package alone, and this package refuses it with E7307. The
+            terminal state is ignored, and recorded nowhere, when the
+            declaration names no focal estimand, since an exploratory ladder
+            has no terminal state.
         outcome_access: The highest tier at which the outcome had been read
             when the plan is made: 'T0' for a plan made outcome-blind, and
             'T1' or 'T2' for one made after outcome inspection, which the plan
@@ -219,24 +250,46 @@ def design_plan(
 
     Returns:
         The plan, a dict in the form that :func:`read_json_strict` returns in
-        the hashable profile, which :func:`validate_plan` accepts. To write
-        it, use ``pathlib.Path(path).write_bytes(canonical_bytes(plan, "hashable"))``.
+        the hashable profile, which :func:`validate_plan` accepts. Its members
+        are ``plan_version``, ``created``, ``language``, ``versions``,
+        ``outcome_access``, ``for_preregistration``, ``design``,
+        ``design_plan_hash``, ``ceiling``, ``verdicts`` and ``bindings``, and
+        ``rule_evidence`` when the plan has a stopping rule, as the `plan
+        specification
+        <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#plan-version-01>`_
+        defines them. The design-plan hash covers ``design`` alone. To write
+        the plan, use ``pathlib.Path(path).write_bytes(canonical_bytes(plan, "hashable"))``.
 
     Raises:
-        MixedcheckError: A plan that cannot be built, with one issue: the
-            errors of :func:`audit` for its inputs, the issues of a
-            declaration with focal estimands that is not a minimal
-            declaration, E7315 for a formula without a random term, E7314 for
-            a focal estimand whose term is not a fixed term, E7316 for a
-            randomisation unit that is not a grouping factor, E7311 for a
-            protected term that cannot enter rung 0, E7312 when the
-            declaration protects no random term, E7317 when no random
-            intercept is identified, E7313 when identifiability.gram_rank is
-            not available and E7307 for cluster_robust_cr2 in a plan with
-            focal estimands.
+        MixedcheckError: A plan that cannot be built, with one issue:
+
+            - The errors of :func:`audit` for its inputs.
+            - The issues of a declaration with focal estimands that is not a
+              minimal declaration.
+            - E7315 for a formula without a random term.
+            - E7314 for a focal estimand whose term is not a fixed term.
+            - E7316 for the unit of a randomised assignment that is not a
+              grouping factor of the formula, other than the declared
+              observation unit.
+            - E7311 for a protected term that cannot enter rung 0.
+            - E7312 when the declaration protects no random term.
+            - E7317 when no random intercept is identified.
+            - E7313 when identifiability.gram_rank is not available.
+            - E7307 for cluster_robust_cr2 in a plan with focal estimands.
         TypeError: An argument of the wrong type.
         ValueError: An argument of the wrong value, such as a ``rule`` or a
             ``terminal`` that is not one of those above.
+
+    References:
+        Barr, D. J., Levy, R., Scheepers, C., & Tily, H. J. (2013). Random
+        effects structure for confirmatory hypothesis testing: Keep it
+        maximal. *Journal of Memory and Language, 68*(3), 255-278.
+        <https://doi.org/10.1016/j.jml.2012.11.001>
+
+        Matuschek, H., Kliegl, R., Vasishth, S., Baayen, H., & Bates, D.
+        (2017). Balancing Type I error and power in linear mixed models.
+        *Journal of Memory and Language, 94*, 305-315.
+        <https://doi.org/10.1016/j.jml.2017.01.001>
 
     Examples:
         >>> fixture = pathology_zoo("Z05N")

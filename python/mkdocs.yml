@@ -59,8 +59,11 @@ theme:
     - search.suggest
     - search.highlight
 
+# brand.css is the family's Meridian stylesheet, copied verbatim, and extra.css,
+# loaded after it, holds the rules of this site that it lacks.
 extra_css:
   - stylesheets/brand.css
+  - stylesheets/extra.css
 
 plugins:
   - search
@@ -127,11 +130,15 @@ nav:
   - Home: index.md
   - Get started: getting-started.md
   - API reference: api.md
-  # The guides carry the titles of the R package's vignettes, in the same
-  # order, so that a reader can move between the twins.
+  # The guides and the three pages after them carry the titles of the R site's
+  # articles, in the order of its Articles menu, so that a reader can move
+  # between the twins.
   - Guides:
       - "Nested designs: cluster-randomised and multisite trials": nested-designs.md
       - "Crossed designs: subjects and items": crossed-designs.md
+      - "The checks of an audit": checks.md
+      - "Terms used by mixedcheck": glossary.md
+      - "The R and Python packages": r-and-python.md
   - Changelog: changelog.md
   - About: about.md
 

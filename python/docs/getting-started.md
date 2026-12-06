@@ -1,3 +1,7 @@
+---
+description: Follow one experiment from its layout to a random-effects plan, and audit it against the plan once the responses are in.
+---
+
 # Get started
 
 mixedcheck examines the design of a study before a mixed-effects model is
@@ -19,15 +23,14 @@ of them states.
 
 ## The experiment
 
-Twenty-four participants, twelve younger and twelve older adults, each complete
-20 trials of a reaction-time task, ten congruent and ten incongruent, in two
-blocks whose order is counterbalanced. Participants with an odd number start
-with the congruent block and the others with the incongruent one. The response
-time of each trial is the outcome. The layout is known before the study runs,
-so the data set can be built now, with the outcome column left empty. Its
-values are pandas' missing value `pd.NA` in the nullable type Float64, because
-mixedcheck reads a NaN in a float column as a number and not as a missing
-value.
+Twenty-four participants, 12 younger and 12 older adults, each complete 20
+trials of a reaction-time task, 10 congruent and 10 incongruent, in two blocks
+whose order is counterbalanced. Participants with an odd number start with the
+congruent block and the others with the incongruent one. The response time of
+each trial is the outcome. The layout is known before the study runs, so the
+data set can be built now, with the outcome column left empty. Its values are
+pandas' missing value `pd.NA` in the nullable type Float64, because mixedcheck
+reads a NaN in a float column as a number and not as a missing value.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 import itertools
@@ -59,8 +62,14 @@ print(pd.crosstab(layout["group"], layout["cond"]))
 The model will relate the logarithm of the response time to the condition, the
 trial number and the age group, with participants as a grouping factor. The
 formula of a plan gives the response, the fixed terms and the grouping factors.
-`draft_design()` reads the grouping columns that the formula names, never the
-outcome, and drafts a declaration from what they show.
+It is written as for lme4, with the differences that the
+[specification of the formula grammar](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md#differences-from-r-and-lme4)
+lists. A formula may use no function other than `offset()` and `log()`, and
+`log()` only around the response or the column of an offset. A transformed
+predictor, such as `scale(x)`, is therefore added to the data as a column of
+its own. [`draft_design()`][mixedcheck.draft_design] reads the grouping columns
+that the formula names, never the outcome, and drafts a declaration from what
+they show.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 formula = "log(rt) ~ cond + trial + group + (1 | subject)"
@@ -71,22 +80,25 @@ print(draft["provenance"]["inferred"])
 
 The draft holds a unit for the grouping column `subject` and names `rt` as the
 outcome. With more grouping columns, it would also record which of them are
-nested in or crossed with one another, and it records an observation key when
+nested in or crossed with one another. It records an observation key when
 grouping columns identify every row, which `subject` alone does not. Every
 entry that the draft infers is listed under `provenance/inferred`, and it counts
 as absent for every check until the analyst accepts it by removing its pointer
-from that list. The roles of the units and of the other columns, how `cond` was
-assigned, which effect the study is about and how each variable is measured
-cannot be read from the data, so the draft leaves them out.
+from that list. To accept every entry at once, the analyst deletes the member
+`inferred`, since an empty list is refused with the code E1413. The roles of the
+units and of the other columns, how `cond` was assigned, which effect the study
+is about and how each variable is measured cannot be read from the data, so the
+draft leaves them out.
 
 ## Declaring the design
 
-`declaration()` assembles a declaration from its blocks, which the
-`declare_*()` helpers write, and validates it. A confirmatory goal requires a
-minimal declaration, which states what a plan needs to know. It names the
-units, says what a row is and how rows are identified, and declares at least
-one outcome, at least one focal estimand and, unless the study is
-observational, an assigned variable.
+[`declaration()`][mixedcheck.declaration] assembles a declaration from its
+blocks, which the `declare_*()` helpers write, and validates it. A confirmatory
+goal requires a minimal declaration, which states what a plan needs to know. It
+names the units, says what a row is and how rows are identified, and declares at
+least one outcome, at least one focal estimand and, unless the study is
+observational, an assigned variable. A focal estimand is a quantity that the
+study sets out to estimate.
 
 ```python exec="1" source="above" session="getting-started"
 design = mc.declaration(
@@ -96,7 +108,9 @@ design = mc.declaration(
         time_column="trial", time_kind="trial_index", time_within="subject",
     ),
     assignment=[
-        mc.declare_assignment("cond", "subject", randomised=False, level="within_unit")
+        mc.declare_assignment(
+            "cond", "subject", randomised=False, level="within_unit"
+        )
     ],
     variables={
         "rt": mc.declare_variable("outcome", measurement="positive_duration"),
@@ -133,8 +147,9 @@ except mc.MixedcheckError as error:
 
 A declaration is identified by its hash, the SHA-256 of its canonical JSON
 bytes. A JSON file that holds those bytes has the same hash, and so has a YAML
-file that converts to the same JSON. `validate_declaration()` reads either kind
-of file, YAML with PyYAML, which the extra 'yaml' of the package installs.
+file that converts to the same JSON.
+[`validate_declaration()`][mixedcheck.validate_declaration] reads either kind of
+file, YAML with PyYAML, which the extra 'yaml' of the package installs.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 folder = tempfile.mkdtemp()
@@ -147,8 +162,9 @@ print(mc.canonical_hash(mc.validate_declaration(declaration_file), "hashable"))
 
 ## Building the plan
 
-`design_plan()` takes the data, the formula and the declaration, and
-`preregistration_text()` states the plan in words.
+[`design_plan()`][mixedcheck.design_plan] takes the data, the formula and the
+declaration, and [`preregistration_text()`][mixedcheck.preregistration_text]
+states the plan in words.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 plan = mc.design_plan(layout, formula, design)
@@ -158,27 +174,35 @@ print(mc.preregistration_text(plan))
 The line that begins 'Family:' names the family of the model and its link. No
 family was given here, and the measurement declared for `rt` implies none, so
 the plan takes the Gaussian family by default. The argument `family` of
-`design_plan()` sets another family, and a declared measurement of 'binary',
-'count' or 'ordinal' implies the binomial, Poisson or cumulative family. Each
-line that begins 'Coding of' states how a categorical predictor enters every
-formula of the plan. `cond` becomes one numeric column that contrasts
-'incongruent' with the reference level 'congruent', and `group` one that
-contrasts 'younger' with 'older'.
+`design_plan()` sets another family. A declared measurement of 'binary' or
+'binomial' implies the binomial family, 'count' the Poisson family and
+'ordinal' the cumulative family. Every family has one link, listed in the
+reference of `design_plan()`. Each line that begins 'Coding of' states how a
+categorical predictor enters every formula of the plan. `cond` becomes one
+numeric column that contrasts 'incongruent' with the reference level
+'congruent', and `group` one that contrasts 'younger' with 'older'.
 
 The formula gives the fixed part and the grouping factors. Random slopes
-written in it, here none, are ignored, because the ceiling of each grouping
-factor is derived from the design. It holds the random intercept of the factor
+written in it, here none, are ignored, because the plan derives from the design
+the ceiling of each grouping factor, the most complex random-effects structure
+that the plan considers. The ceiling holds the random intercept of the factor
 and a correlated slope for every fixed term whose variables all vary within the
 factor. `cond` and `trial` vary within participants and `group` does not, so
 the ceiling is `(1 + cond + trial | subject)`. Its identifiability verdict is
 that of the check identifiability.gram_rank, which decides from the rank of a
 Gram matrix whether the design separates the covariance parameters of a
-Gaussian model, and gives only a necessary condition for other families. The
-counts of the ceiling are those that a shareable audit writes, since a plan is
-a document to share, and here the privacy filter withholds the number of
-informative groups. The 24 participants leave 22 degrees of freedom between
-them once the intercept and `group`, the fixed effects that are constant within
-participants, are taken out.
+Gaussian model, and gives only a necessary condition for other families.
+
+The counts of the ceiling are those that a shareable audit writes, since a plan
+is a document to share. Here the privacy filter withholds the number of
+informative groups, the participants within whom the columns of the random term
+have full rank. Every participant is informative, so the number is not small.
+Subtracted from the 24 participants, however, it would give the number of
+uninformative ones, 0, a count of people below the minimum count of 10. The
+plan marks such a count, withheld to protect another, as '(secondary)'. The 24
+participants leave 22 degrees of freedom between them once the intercept and
+`group`, the fixed effects that are constant within participants, are taken
+out.
 
 Rung 0 is the ceiling restricted to the terms that the design identifies, here
 the whole ceiling. The ladder then simplifies correlations before it removes
@@ -216,17 +240,18 @@ print(plan["design_plan_hash"])
 The member `design` holds what the design-plan hash covers. It records the
 declaration hash, the family of the model with its link and where the family
 came from, and whether the ladder is protected or exploratory. It also records
-the IR of every rung, the protected set, the stopping rule with its version and
-the terminal state. Two plans that differ only in their family, or in where it
-came from, therefore have different design-plan hashes. The IR of a rung is the
-canonical representation of its model that `formula_ir()` gives. The ceiling,
-the verdicts and the execution bindings lie outside the hash.
+the intermediate representation (IR) of every rung, the protected set, the
+stopping rule with its version and the terminal state. Two plans that differ
+only in their family, or in where it came from, therefore have different
+design-plan hashes. The IR of a rung is the canonical description of its
+model that [`formula_ir()`][mixedcheck.formula_ir] gives. The ceiling, the
+verdicts and the execution bindings lie outside the hash.
 
 ## The plan in plain language
 
-`describe_plan()` states the plan in plain words for readers with little or
-moderate statistical training. It reads the plan alone, never the data, and
-says nothing about the study that the plan does not record.
+[`describe_plan()`][mixedcheck.describe_plan] states the plan in plain words for
+readers with little or moderate statistical training. It reads the plan alone,
+never the data, and says nothing about the study that the plan does not record.
 
 The description is meant for readers of the study, such as co-authors and
 reviewers, who want to know what the analysis will do. It accompanies the text
@@ -253,26 +278,30 @@ import io
 import matplotlib
 
 matplotlib.use("Agg")
+# A fixed salt keeps the ids inside the SVG the same from build to build.
+matplotlib.rcParams["svg.hashsalt"] = "mixedcheck"
 import matplotlib.pyplot as plt
 
 
 def show(figure, alt):
     """Returns a figure as an HTML image, an SVG with its alt text."""
     buffer = io.BytesIO()
-    figure.savefig(buffer, format="svg", bbox_inches="tight")
+    figure.savefig(
+        buffer, format="svg", bbox_inches="tight", pad_inches=0.2, metadata={"Date": None}
+    )
     plt.close(figure)
     data = base64.b64encode(buffer.getvalue()).decode("ascii")
     return f'<img src="data:image/svg+xml;base64,{data}" alt="{html.escape(alt)}">'
 ```
 
-`plot_plan()`, which needs matplotlib from the extra 'plot', returns a figure of
-the random effects of rung 0, with a column for each grouping factor and a row
-for the intercept and each fixed term. A cell reads 'in rung 0' when rung 0
-holds that random effect, and 'excluded' when the ceiling holds it and rung 0
-leaves it out. It reads 'constant' when the plan treats a term of one variable
-as constant within the groups, and 'not all vary' when not every variable of an
-interaction varies within them. A thick frame marks the random effects that the
-plan protects.
+[`plot_plan()`][mixedcheck.plot_plan], which needs matplotlib from the extra
+'plot', returns a figure of the random effects of rung 0, with a column for each
+grouping factor and a row for the intercept and each fixed term. A cell reads
+'in rung 0' when rung 0 holds that random effect, and 'excluded' when the
+ceiling holds it and rung 0 leaves it out. It reads 'constant' when the plan
+treats a term of one variable as constant within the groups, and 'not all vary'
+when not every variable of an interaction varies within them. A thick frame
+marks the random effects that the plan protects.
 
 ```python exec="1" source="block" html="1" session="getting-started"
 figure = mc.plot_plan(plan)
@@ -325,17 +354,22 @@ for entry in plan["bindings"]:
 ```
 
 The names in an encoding are the column names of the IR, which
-`design_matrices()` lists in `x_columns` for the fixed part and in `z_columns`
-for the random terms. MixedLM thus takes as `exog` the columns of the
-fixed-effects matrix named in `fixed`, as `exog_re` those named in `re` and as
-`groups` the column named in `groups`. Its `endog` is the response, here the
-logarithm of `rt`, as `response_transform` says.
+[`design_matrices()`][mixedcheck.design_matrices] lists in `x_columns` for the
+fixed part and in `z_columns` for the random terms. MixedLM thus takes as `exog`
+the columns of the fixed-effects matrix named in `fixed` and as `exog_re` those
+named in `re`. As `groups`, it takes the groups that the columns listed in
+`groups` define, here `subject` alone. Its `endog` is the response, the
+logarithm of `rt`, as `response_transform` says. Each entry of `vc` names the
+column and the grouping variables of a variance component within those groups.
+When `groups` is empty, as in rungs 1 and 2 of this plan, all rows form one
+group.
 
 The R package writes a binding for lme4 when lme4 is installed. It names the
-function of lme4 that fits the family of the plan, lmer, glmer or glmer.nb, with
-the family argument that glmer takes, and it writes each rung as an lme4
-formula. lme4 fits neither the beta nor the cumulative family, so for these the
-binding names no function and marks every rung as not available.
+function of lme4 that fits the family of the plan, `lmer()`, `glmer()` or
+`glmer.nb()`, with the family argument that `glmer()` takes, and it writes each
+rung as an lme4 formula. lme4 fits neither the beta nor the cumulative family,
+so for these the binding names no function and marks every rung as not
+available.
 
 When brms is installed, the R package also writes a binding for brms. It names
 `brm()` with the brms family that matches the family and link of the plan, and
@@ -352,9 +386,10 @@ ArviZ in Python.
 
 ## Checking and keeping the plan
 
-`validate_plan()` checks a plan held in memory or in a file and returns it when
-it is valid. Among its rules, it recomputes the hashes that the plan records,
-so a plan whose design was edited after its hash was recorded fails.
+[`validate_plan()`][mixedcheck.validate_plan] checks a plan held in memory or
+in a file and returns it when it is valid. Among its rules, it recomputes the
+hashes that the plan records, so a plan whose design was edited after its hash
+was recorded fails.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 import copy
@@ -382,25 +417,30 @@ print(mc.hash_file(plan_file))
 The two hashes identify different things. The design-plan hash covers the
 design alone, so the R and Python packages give the same hash for the same
 design. The hash of the file covers the whole plan, including the time at which
-it was made, the language that made it and its execution bindings.
+it was made, the language that made it and its execution bindings. Setting the
+environment variable `MIXEDCHECK_TIME` to a whole number of seconds since
+1970-01-01T00:00:00Z fixes that time, as it does for an audit.
 
 ## Auditing the design against the plan
 
-`audit()` runs the checks of the registry on the design of a model. The checks
-of tier T0, the default, read the design and never the outcome. Given a plan,
-the run must belong to it. Its declaration hash must equal the plan's, and its
-formula must give the IR of a rung, as the formula that `preregistration_text()`
-writes for that rung does. The formula of rung 0 can thus leave its intercepts
-implicit, as in `log(rt) ~ cond + trial + group + (cond + trial | subject)`,
-but it cannot list its terms in another order, which gives another IR.
+[`audit()`][mixedcheck.audit] runs the checks of the registry on the design of a
+model. The checks of tier T0, the default, read the design and never the
+outcome. Given a plan, the run must belong to it. Its declaration hash must
+equal the plan's, and its formula must give the IR of a rung, as the formula
+that `preregistration_text()` writes for that rung does. The formula of rung 0
+can thus leave its intercepts implicit, as in
+`log(rt) ~ cond + trial + group + (cond + trial | subject)`, but it cannot list
+its terms in another order, which gives another IR.
 
 Each audit commits to its data under a commitment key, as the last sections of
 this guide explain. Without the argument `key`, `audit()` creates a key of its
 own. The audits below take a fixed key, so that this guide gives the same
 commitments each time it runs. Anyone who knows a key can test guesses about
 the data against the commitments made under it. This key is public, so a real
-analysis leaves the key to `audit()`, or takes one from
-`new_commitment_key()`, and keeps it private. The first audit takes rung 0.
+analysis keeps its key private and either lets `audit()` create it or takes the
+member `key` of the dict that
+[`new_commitment_key()`][mixedcheck.new_commitment_key] returns. The first
+audit takes rung 0.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 key = "".join(f"{byte:02x}" for byte in range(32))
@@ -410,18 +450,43 @@ print(results)
 ```
 
 Each line gives a check, the part of the design it looked at, its finding and a
-message. The design identifies all seven covariance parameters of rung 0, the
-six of the participant block and the residual variance. The declared key
-identifies every row, and `cond` and `trial` vary within participants while
-`group` varies between them. The output is shareable, the default, so the
-privacy filter has withheld values that could disclose information about a
-person, such as the number of trials of each participant. A formula that gives
-the IR of no rung is refused.
+message. A finding is 'consistent' when the check found no departure,
+'detectable inconsequential' when it found one below the threshold of
+consequence of its registry entry and 'consequential' when the departure
+reaches that threshold. The numerical thresholds of registry 0.1.0 are taken
+from the literature or from lme4, or set by convention. None has been
+validated yet, so each is 'descriptive', and a rule that uses one never makes
+a finding consequential. A consequential finding of this release states an
+exact fact of the design or of the data, such as a unit of randomisation that
+has no random intercept in the model, or two rows with the same observation
+key.
+
+A line that reads 'not available' gives the reason in place of a finding. The
+reason 'declaration_missing' comes with the pointer of a field that counts as
+absent from the declaration. A finding that the privacy filter withheld reads
+'privacy_suppressed', and an audit in internal mode writes it in full. The
+status of a finding has other fields besides, such as whether the check can
+detect what it looks for in this design. They are in
+`results.document["findings"]`, and the entry for
+[`audit()`][mixedcheck.audit] in the API reference explains each of them.
+
+The design identifies all seven covariance parameters of rung 0, the six of the
+participant block and the residual variance. The declared key identifies every
+row, and `cond` and `trial` vary within participants while `group` varies
+between them. The output is shareable, the default, so the privacy filter has
+withheld values that could disclose information about a person, such as the
+number of trials of each participant. A formula that gives the IR of no rung is
+refused.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 try:
-    mc.audit(layout, "log(rt) ~ cond + trial + group + (1 + cond | subject)", design,
-             plan=plan, key=key)
+    mc.audit(
+        layout,
+        "log(rt) ~ cond + trial + group + (1 + cond | subject)",
+        design,
+        plan=plan,
+        key=key,
+    )
 except mc.MixedcheckError as error:
     print(error.issues[0]["code"])
     print(error.issues[0]["message"])
@@ -466,12 +531,12 @@ commitment to the outcome column. Without a plan, the same read would be
 recorded as 'exploratory'.
 
 The check of tier T1 counts the participants within whom the response time does
-not vary. Its finding rests on that count, which counts people, and in a
-shareable document the privacy filter suppresses a count of people below its
-minimum count, 0 included. A finding of a check that reads the outcome is then
-suppressed as a whole, since its status alone would give the count away.
-Internal mode, which takes `privacy="internal"`, writes every value, and its
-documents must not leave the analyst's machine.
+not vary. Its finding rests on that count of people. In a shareable document,
+the privacy filter suppresses such a count below its minimum count, 0 included.
+A finding of a check that reads the outcome is then suppressed as a whole,
+since its status alone would give the count away. Internal mode, which takes
+`privacy="internal"`, writes every value, and its documents must not leave the
+analyst's machine.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 print(results.document["privacy"]["min_count"])
@@ -498,12 +563,14 @@ A results document commits to the data that it describes with keyed
 commitments, HMAC-SHA-256 digests of the data under the commitment key. It does
 not use an unkeyed hash, which for a small data set can be reversed by trying
 every possible value. Every document of `audit()` commits to the analysis
-table, which holds every column of the data other than the outcome. A document
+table, which holds every column of the data other than the response, its trials
+column and the columns declared as outcomes or as derived from one. A document
 of a run that read its data from a CSV file also commits to the bytes of the
-file, as `keyed_commitment()` computes it. The commitments name the key by its
-identifier, and the key itself is kept in the internal sidecar of the document,
-never in a shareable file. `new_commitment_key()` creates a key from the
-operating system's secure source of random bytes.
+file, as [`keyed_commitment()`][mixedcheck.keyed_commitment] computes it. The
+commitments name the key by its identifier, and the key itself is kept in the
+internal sidecar of the document, never in a shareable file.
+`new_commitment_key()` creates a key from the operating system's secure source
+of random bytes, and gives the code E1316 when it finds no such source.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 print(mc.commitment_key_id(key))
@@ -511,12 +578,12 @@ print(results.document["inputs"]["data"]["analysis_table"]["digest"])
 print(sorted(mc.new_commitment_key()))
 ```
 
-`write_results()` writes the document as its canonical bytes and returns the
-hash of the file it wrote. It also writes the internal sidecar, which holds the
-commitment key, the pseudonyms of a shareable document and that hash. The file
-names must show which files may be shared, so the name of the sidecar, and of
-an internal document, ends in '.internal.json', and the name of a shareable
-document does not.
+[`write_results()`][mixedcheck.write_results] writes the document as its
+canonical bytes and returns the hash of the file it wrote. It also writes the
+internal sidecar, which holds the commitment key, the pseudonyms of a shareable
+document and that hash. The file names must show which files may be shared, so
+the name of the sidecar, and of an internal document, ends in '.internal.json',
+and the name of a shareable document does not.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 document_file = os.path.join(folder, "audit.json")
@@ -525,12 +592,12 @@ file_hash = mc.write_results(results, document_file, sidecar_file)
 print(file_hash == mc.hash_file(document_file))
 ```
 
-`validate_results()` validates the document, and with the sidecar and the data
-of the run it recomputes every commitment. Data whose outcome differs from that
-of the run, here by one millisecond in one response time, no longer match the
-commitment to the outcome column. The commitment to the analysis table, which
-leaves out the outcome, still matches, so the documents of the runs at T0 and
-T1 on the same data can be matched.
+[`validate_results()`][mixedcheck.validate_results] validates the document and,
+with the sidecar and the data of the run, recomputes every commitment. Data
+whose outcome differs from that of the run, here by one millisecond in one
+response time, no longer match the commitment to the outcome column. The
+commitment to the analysis table, which leaves out the outcome, still matches,
+so the documents of the runs at T0 and T1 on the same data can be matched.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 checked = mc.validate_results(document_file, sidecar_file, data=experiment,
@@ -539,7 +606,9 @@ print(checked["privacy"]["mode"])
 changed = experiment.copy()
 changed.loc[0, "rt"] += 1
 try:
-    mc.validate_results(document_file, sidecar_file, data=changed, declaration=design)
+    mc.validate_results(
+        document_file, sidecar_file, data=changed, declaration=design
+    )
 except mc.MixedcheckError as error:
     print([issue["message"] for issue in error.issues])
 ```

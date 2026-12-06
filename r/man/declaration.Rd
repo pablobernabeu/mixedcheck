@@ -239,6 +239,7 @@ canonical_hash(d, "hashable")
 }
 \seealso{
 Other declarations: 
-\code{\link{draft_design}()}
+\code{\link{draft_design}()},
+\code{\link{validate_declaration}()}
 }
 \concept{declarations}

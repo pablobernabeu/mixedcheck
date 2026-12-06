@@ -1,3 +1,7 @@
+---
+description: The MIT licence under which mixedcheck is released.
+---
+
 # Licence
 
 mixedcheck is released under the MIT licence, reproduced below from the

@@ -12,7 +12,7 @@ A named list with the elements \code{registry}, \code{schemas} and
 string.
 }
 \description{
-Returns the versions of the check registry, the schemas and the
+Returns the versions of the registry of checks, the schemas and the
 canonicaliser recorded in the copy of the shared specification installed
 with the package. The Python package's \code{mixedcheck.spec_versions()} returns
 the same names and values from its own copy.

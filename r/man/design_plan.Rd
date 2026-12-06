@@ -19,8 +19,11 @@ design_plan(
 }
 \arguments{
 \item{data}{A data frame or the path of a CSV file. It must hold the
-columns that the formula reads, but the outcome is never read, so a plan
-made before the data are collected can use a column of missing values.
+columns that the formula reads. No value of the outcome enters the plan,
+so a plan made before the data are collected can use a column of missing
+values. The data are still read as \code{\link[=audit]{audit()}} reads them, so the outcome
+column must hold numbers, strings or logical values and, when the
+declaration lists its categories, only those.
 R's \code{write.csv()} writes a missing value as 'NA' unless told otherwise,
 and without a table block the reader takes 'NA' as text. A numeric
 column with a missing value then becomes a column of strings and enters
@@ -37,7 +40,8 @@ accepts it: the path of a JSON or YAML file or a named list.}
 \item{family}{\code{NULL}, or the name of the family of the model that will be
 fitted: 'gaussian', 'binomial', 'poisson', 'negative_binomial', 'beta',
 'gamma', 'inverse_gaussian' or 'cumulative'. \code{NULL} takes the family
-that the declared measurement of the response implies, or gaussian.}
+that the declared measurement of the response implies, or 'gaussian'.
+The plan takes the default link of the family, as Details sets out.}
 
 \item{coding, weights, sample_columns}{The coding, weights and sample
 columns of the model, as \code{\link[=formula_ir]{formula_ir()}} takes them.}
@@ -66,8 +70,13 @@ when the plan is made: 'T0' for a plan made outcome-blind, and 'T1' or
 \value{
 The plan, invisibly, a named list in the form that
 \code{\link[=read_json_strict]{read_json_strict()}} returns in the hashable profile, which
-\code{\link[=validate_plan]{validate_plan()}} accepts. Write it with
-\code{writeBin(canonical_bytes(plan, "hashable"), path)}.
+\code{\link[=validate_plan]{validate_plan()}} accepts. Its members are \code{plan_version}, \code{created},
+\code{language}, \code{versions}, \code{outcome_access}, \code{for_preregistration},
+\code{design}, \code{design_plan_hash}, \code{ceiling}, \code{verdicts} and \code{bindings}, and
+\code{rule_evidence} when the plan has a stopping rule, as the
+\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#plan-version-01}{plan specification}
+defines them. The design-plan hash covers \code{design} alone. Write the plan
+with \code{writeBin(canonical_bytes(plan, "hashable"), path)}.
 }
 \description{
 Builds the plan of a design without reading the outcome: the family of
@@ -93,9 +102,13 @@ sample columns, so that all rungs share one design sample.
 
 Rung 0 is the ceiling restricted to identifiable terms: the random
 intercepts and then the slopes are added one at a time, in the order of
-the IR, and each is kept when the model with it is identified by
-identifiability.gram_rank. The ladder then simplifies correlations before
-it removes variances, one grouping factor at a time in the order of the IR:
+the intermediate representation (IR) of the model, and each is kept
+unless identifiability.gram_rank finds the model with it not identified.
+For a family other than 'gaussian', the check can establish only a
+necessary condition, and a term that meets it, with the verdict
+'necessary_condition_met', is kept. The ladder then simplifies
+correlations before it removes variances, one grouping factor at a time
+in the order of the IR:
 a categorical slope of three or more levels becomes the complex random
 intercepts \code{(1 | g) + (1 | g:f)}, and the rest of the block becomes
 uncorrelated terms, as \code{||} writes them. It then drops the unprotected
@@ -113,7 +126,7 @@ variables of the estimand's term that vary within the factor. The reason
 is focal_slope for a main effect, focal_interaction_slope for an
 interaction all of whose variables vary within the factor and
 cross_level_interaction_slope for the lower-level part of an interaction
-that some variable crosses levels in. Nothing is protected for a grouping
+in which some variable crosses levels. Nothing is protected for a grouping
 factor that is not a declared unit. Without a focal estimand, the ladder
 is exploratory. It has no protected set, rule or terminal state and drops
 slopes only. A declaration with focal estimands must be a minimal
@@ -123,50 +136,67 @@ declaration
 The design section of the plan, which the design-plan hash covers, holds
 the family of the model with its default link and its source: \code{family}
 when it is given, otherwise the family that the declared measurement of
-the response implies, binomial for 'binary' and 'binomial', poisson for
-'count' and cumulative for 'ordinal', and otherwise gaussian. It also
-holds every IR with each 'mean' centring as its rule and significant
-digits, as before the data are seen, since a plan is a document to share
+the response implies, 'binomial' for 'binary' and 'binomial', 'poisson'
+for 'count' and 'cumulative' for 'ordinal', and otherwise 'gaussian'. A
+measurement that the declaration marks as inferred does not count. Each
+family has one link, which no argument changes: 'identity' for
+'gaussian', 'logit' for 'binomial', 'beta' and 'cumulative', 'log' for
+'poisson' and 'negative_binomial', 'inverse' for 'gamma' and '1/mu^2' for
+'inverse_gaussian'. The section also holds every IR. In each IR, a 'mean'
+centring holds its rule and significant digits, as before the data are
+seen, and not the constant computed from them, since a plan is a document
+to share
 (\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md}{documents.md},
 inputs). The counts of the ceiling are those that a shareable audit of
-the ceiling writes, a count that the privacy filter suppresses written as
-\code{{"below": k}} or \code{{"suppressed": detail}}.
+the ceiling writes, and a count that the privacy filter suppresses is
+written as \code{{"below": k}} or \code{{"suppressed": detail}}.
 
-The binding for lme4 names the function that fits the family: lmer for
-gaussian, glmer for binomial, poisson, gamma and inverse_gaussian, with
-the family argument it takes, such as \code{binomial(link = "logit")}, and
-glmer.nb for negative_binomial. Each rung is encoded as an lme4 formula,
-whose left-hand side is \code{log(y)} for a response written with log(),
-\code{cbind(y, n - y)} for a response with trials and \code{I(y == level)} for one
-with an event level. The lme4 formula does not write the weights of a
-plan with weights, which lme4 takes as the argument \code{weights} of the
-function that the binding names. lme4 fits neither the beta nor the
-cumulative family, so for these no rung is available to it.
+The binding for lme4 names the function that fits the family: \code{lmer()}
+for 'gaussian', \code{glmer()} for 'binomial', 'poisson', 'gamma' and
+'inverse_gaussian', with the family argument it takes, such as
+\code{binomial(link = "logit")}, and \code{glmer.nb()} for 'negative_binomial'.
+Each rung is encoded as an lme4 formula, whose left-hand side is \code{log(y)}
+for a response written with log(), \code{cbind(y, n - y)} for a response with
+trials and \code{I(y == level)} for one with an event level. The lme4 formula
+does not write the weights of a plan with weights, which lme4 takes as
+the argument \code{weights} of the function that the binding names. lme4 fits
+neither the beta nor the cumulative family, so for these no rung is
+available to it.
 
-The binding for brms follows the one for lme4. It names the function brm
-with the brms family of the plan's family and its link, such as
-\code{bernoulli(link = "logit")} for a binomial response without trials.
-Since the plan records no priors, the binding states that brms keeps its
-default priors, and its sampler, NUTS, keeps its default settings. Each
-rung is encoded as a brms formula, written as the lme4 formula is, except
-that the trials and the weights follow the response after '|', as in
-\code{y | trials(n) + weights(w)}. Since brms accepts only names that
-\code{make.names()} leaves unchanged, the formula renames every other name,
-writing the column \code{cond[b]} as \code{cond.b.}, for example. The binding's
-member \code{names} records each new name, under which the column is given
-to \code{brm()}.
+The binding for brms follows the one for lme4. It names the function
+\code{brm()} with the brms family that matches the family and link of the
+plan, such as \code{bernoulli(link = "logit")} for a binomial response without
+trials. Since the plan records no priors, the binding states that brms
+keeps its default priors, and its sampler, the No-U-Turn Sampler (NUTS),
+keeps its default settings. Each rung is encoded as a brms formula,
+written as the lme4 formula is, except that the trials and the weights
+follow the response after '|', as in \code{y | trials(n) + weights(w)}. Since
+brms accepts only names that \code{make.names()} leaves unchanged, the formula
+renames every other name, writing the column \code{cond[b]} as \code{cond.b.}, for
+example. The binding's member \code{names} records each new name, under which
+the column is given to \code{brm()}.
+
+The plan records the time at which it was made. When the environment
+variable MIXEDCHECK_TIME is set, as for \code{\link[=audit]{audit()}}, the plan records that
+time instead, so that it can be made again byte for byte.
 }
 \section{Errors}{
  A plan that cannot be built gives an error of class
-\code{mixedcheck_error} with one issue: the errors of \code{\link[=audit]{audit()}} for its
-inputs, the issues of a declaration with focal estimands that is not a
-minimal declaration, E7315 for a formula without a random term, E7314
-for a focal estimand whose term is not a fixed term, E7316 for a
-randomisation unit that is not a grouping factor, E7311 for a protected
-term that cannot enter rung 0, E7312 when the declaration protects no
-random term, E7317 when no random intercept is identified, E7313 when
-identifiability.gram_rank is not available and
-E7309 for cluster_robust_cr2 without nested grouping factors.
+\code{mixedcheck_error} with one issue:
+\itemize{
+\item The errors of \code{\link[=audit]{audit()}} for its inputs.
+\item The issues of a declaration with focal estimands that is not a minimal
+declaration.
+\item E7315 for a formula without a random term.
+\item E7314 for a focal estimand whose term is not a fixed term.
+\item E7316 for the unit of a randomised assignment that is not a grouping
+factor of the formula, other than the declared observation unit.
+\item E7311 for a protected term that cannot enter rung 0.
+\item E7312 when the declaration protects no random term.
+\item E7317 when no random intercept is identified.
+\item E7313 when identifiability.gram_rank is not available.
+\item E7309 for cluster_robust_cr2 without nested grouping factors.
+}
 }
 
 \examples{

@@ -3,35 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page not found &ndash; mixedcheck</title>
+  <title>Page not found &middot; mixedcheck</title>
   <meta name="robots" content="noindex">
   <!-- GitHub Pages serves this one file for a missed address at any depth
        (/mixedcheck/r/no-such-page/, /mixedcheck/python/x/y/...), so every
        link must be absolute under the project-pages prefix. A relative href
        would resolve against whatever broken path the visitor landed on. The
-       same holds for the icon and the logo, the R package's hex logo, which
-       the docs workflow copies to the root of the hub. The styling mirrors
-       .github/landing.html, so that the error page looks like part of the
-       site. -->
-  <link rel="icon" href="/mixedcheck/logo.svg">
+       same holds for the icons, which are the R site's, and for the logo, the
+       R package's hex logo, which the docs workflow copies to the root of the
+       hub. The styling mirrors .github/landing.html, so that the error page
+       looks like part of the site. -->
+  <link rel="icon" type="image/svg+xml" href="/mixedcheck/r/favicon.svg">
+  <link rel="icon" type="image/png" sizes="96x96" href="/mixedcheck/r/favicon-96x96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/mixedcheck/r/apple-touch-icon.png">
   <style>
     :root {
-      --bg:#ffffff; --fg:#1b1b1b; --lead:#444; --muted:#555; --link:#0f7a6a;
-      --card-bg:#ffffff; --foot:#666; --btn-border:#cccccc;
+      --bg:#ffffff; --fg:#1b1b1b; --lead:#444; --muted:#555; --link:#0F6E6E;
+      --card-bg:#ffffff; --card-border:#e3e3e3; --card-hover:#b8b8b8;
+      --foot:#666; --btn-border:#cccccc;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg:#0f1722; --fg:#e9eef3; --lead:#c3cdd7; --muted:#9fb0c0; --link:#6fd6c4;
-        --card-bg:#16222f; --foot:#8499a8; --btn-border:#2b3d4f;
+        --bg:#0f1722; --fg:#e9eef3; --lead:#c3cdd7; --muted:#9fb0c0; --link:#5BC7C7;
+        --card-bg:#16222f; --card-border:#27384a; --card-hover:#3c5570;
+        --foot:#8499a8; --btn-border:#2b3d4f;
       }
     }
     html[data-theme="light"] {
-      --bg:#ffffff; --fg:#1b1b1b; --lead:#444; --muted:#555; --link:#0f7a6a;
-      --card-bg:#ffffff; --foot:#666; --btn-border:#cccccc;
+      --bg:#ffffff; --fg:#1b1b1b; --lead:#444; --muted:#555; --link:#0F6E6E;
+      --card-bg:#ffffff; --card-border:#e3e3e3; --card-hover:#b8b8b8;
+      --foot:#666; --btn-border:#cccccc;
     }
     html[data-theme="dark"] {
-      --bg:#0f1722; --fg:#e9eef3; --lead:#c3cdd7; --muted:#9fb0c0; --link:#6fd6c4;
-      --card-bg:#16222f; --foot:#8499a8; --btn-border:#2b3d4f;
+      --bg:#0f1722; --fg:#e9eef3; --lead:#c3cdd7; --muted:#9fb0c0; --link:#5BC7C7;
+      --card-bg:#16222f; --card-border:#27384a; --card-hover:#3c5570;
+      --foot:#8499a8; --btn-border:#2b3d4f;
     }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -41,8 +47,18 @@
     h1 { font-size: 2rem; margin-bottom: .25rem; letter-spacing: -.5px; }
     p.lead { color: var(--lead); margin-top: 0; font-size: 1.05rem; }
     a { color: var(--link); }
-    ul.destinations { color: var(--muted); }
-    ul.destinations li { margin: .35rem 0; }
+    .cards { display: flex; gap: 1.1rem; flex-wrap: wrap; margin-top: 2rem; }
+    a.card {
+      flex: 1 1 12rem; background: var(--card-bg); color: inherit; text-decoration: none;
+      border: 1px solid var(--card-border); border-top: 4px solid var(--accent);
+      border-radius: 12px; padding: 1.25rem 1.4rem; display: block;
+      transition: border-color .15s, transform .15s;
+    }
+    a.card:hover { border-color: var(--card-hover); transform: translateY(-2px); }
+    a.card.r { --accent: #276DC3; }
+    a.card.py { --accent: #3776AB; }
+    a.card h2 { margin: 0 0 .45rem; font-size: 1.2rem; }
+    a.card span { color: var(--muted); font-size: .97rem; }
     footer { margin-top: 2.5rem; color: var(--foot); font-size: .9rem; }
     footer a { color: inherit; }
     #themeToggle {
@@ -57,13 +73,20 @@
 <body>
   <button id="themeToggle" title="Toggle light and dark" aria-label="Toggle light and dark theme">&#9789;</button>
   <img class="logo" src="/mixedcheck/logo.svg" alt="mixedcheck hex logo">
-  <h1>mixedcheck</h1>
-  <p class="lead">Page not found. The address may be mistyped, or the page may have moved.</p>
-  <ul class="destinations">
-    <li><a href="/mixedcheck/">Documentation home</a>, the landing page for both packages</li>
-    <li><a href="/mixedcheck/r/">R package</a>, its reference and guides (pkgdown)</li>
-    <li><a href="/mixedcheck/python/">Python package</a>, its reference and guides (mkdocs)</li>
-  </ul>
+  <h1>Page not found</h1>
+  <p class="lead">There is no page at this address. It may have moved, or the link that brought you
+  here may be out of date. The <a href="/mixedcheck/">landing page</a> points at everything the
+  mixedcheck site holds, and the two packages are one click below.</p>
+  <div class="cards">
+    <a class="card r" href="/mixedcheck/r/">
+      <h2>R package</h2>
+      <span>Reference and guides (pkgdown).</span>
+    </a>
+    <a class="card py" href="/mixedcheck/python/">
+      <h2>Python package</h2>
+      <span>Reference and guides (mkdocs).</span>
+    </a>
+  </div>
   <footer>Source: <a href="https://github.com/pablobernabeu/mixedcheck">github.com/pablobernabeu/mixedcheck</a></footer>
   <script>
     (function () {

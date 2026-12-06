@@ -1,3 +1,7 @@
+---
+description: Plan and audit a cluster-randomised trial and a multisite trial, two nested designs in which the treatment varies at different levels.
+---
+
 # Nested designs: cluster-randomised and multisite trials
 
 In a nested design, each unit belongs to one unit of the level above, as each
@@ -31,16 +35,17 @@ def only(results, keep):
 The audits below take the fixed commitment key `key`, so that the guide gives
 the same commitments each time it runs. Anyone who knows a key can test guesses
 about the data against the commitments made under it. This key is public, so a
-real analysis leaves the key to `audit()`, or takes one from
-`new_commitment_key()`, and keeps it private. The helper `only()` keeps the
-findings of interest.
+real analysis keeps its key private and either lets
+[`audit()`][mixedcheck.audit] create it or takes the member `key` of the dict
+that [`new_commitment_key()`][mixedcheck.new_commitment_key] returns. The
+helper `only()` keeps the findings of interest.
 
 ## A cluster-randomised trial
 
 Twelve schools take part in a trial of a tutoring programme, and six of them
 are randomised to tutoring and the others to the control arm. In the layout
 below, the allocation fell on the schools with an odd number. Each school has
-two classes, which its own records label 'a' and 'b', with ten pupils in each.
+two classes, which its own records label 'a' and 'b', with 10 pupils in each.
 Every pupil sits a test before the programme, `pre`, and after it, `post`,
 which is the outcome and is still empty. The pre-test scores are constructed by
 integer arithmetic, so that the R and Python versions of this guide hold the
@@ -64,8 +69,9 @@ print(cluster_trial.head(3))
 ### Labels reused within schools
 
 The formula `post ~ arm + pre + (1 | school/class)` gives a random intercept
-for the schools and one for the classes within schools. `draft_design()`
-drafts the units from the grouping columns.
+for the schools and one for the classes within schools.
+[`draft_design()`][mixedcheck.draft_design] drafts the units from the grouping
+columns.
 
 ```python exec="1" source="block" result="text" session="nested-designs"
 cluster_formula = "post ~ arm + pre + (1 | school/class)"
@@ -94,7 +100,9 @@ cluster_design = mc.declaration(
     ],
     observation=mc.declare_observation(key=["pupil"], unit="pupil"),
     assignment=[
-        mc.declare_assignment("arm", "school", randomised=True, level="between_unit")
+        mc.declare_assignment(
+            "arm", "school", randomised=True, level="between_unit"
+        )
     ],
     variables={
         "post": mc.declare_variable("outcome", measurement="continuous"),
@@ -113,8 +121,8 @@ declaration whatever the goal.
 
 ### The plan
 
-`design_plan()` plans the random effects of the trial from its layout, the
-formula and the declaration.
+[`design_plan()`][mixedcheck.design_plan] plans the random effects of the trial
+from its layout, the formula and the declaration.
 
 ```python exec="1" source="block" result="text" session="nested-designs"
 cluster_plan = mc.design_plan(cluster_trial, cluster_formula, cluster_design)
@@ -159,11 +167,12 @@ print(availability)
 
 If even the protected rung fails, this plan ends in 'no_confirmatory_model'. A
 plan made in R for a design whose grouping factors are nested can instead
-declare the terminal state 'cluster_robust_cr2', which is CR2 cluster-robust
-inference clustered on the grouping factor that holds all the others, here the
-schools. The Python package does not offer this terminal state, and its
-`design_plan()` refuses it with the code E7307. Every other plan has the same
-design section, and so the same design-plan hash, in both packages.
+declare the terminal state 'cluster_robust_cr2'. It stands for cluster-robust
+inference with the CR2 small-sample correction, clustered on the grouping
+factor that holds all the others, here the schools. The Python package does not
+offer this terminal state, and its `design_plan()` refuses it with the code
+E7307. Every other plan has the same design section, and so the same
+design-plan hash, in both packages.
 
 ```python exec="1" source="block" result="text" session="nested-designs"
 try:
@@ -176,13 +185,13 @@ except mc.MixedcheckError as error:
 
 ### The plan in plain language
 
-`describe_plan()` states the plan of the trial in plain words. It names each
-grouping by the variables that form it, so the classes appear as the
-combinations of 'school' and 'class'. Of how the groupings relate, it states
-only what their variables imply, such as that each of these combinations
-belongs to one group of 'school'. It never calls the classes nested in the
-schools, because the plan does not record the nesting that the declaration
-states.
+[`describe_plan()`][mixedcheck.describe_plan] states the plan of the trial in
+plain words. It names each grouping by the variables that form it, so the
+classes appear as the combinations of 'school' and 'class'. It states only what
+the variables of the groupings imply about how they relate, such as that each
+of these combinations belongs to one group of 'school'. It never calls the
+classes nested in the schools, because the plan does not record the nesting
+that the declaration states.
 
 ```python exec="1" source="block" result="text" session="nested-designs"
 print(mc.describe_plan(cluster_plan))
@@ -198,13 +207,17 @@ import io
 import matplotlib
 
 matplotlib.use("Agg")
+# A fixed salt keeps the ids inside the SVG the same from build to build.
+matplotlib.rcParams["svg.hashsalt"] = "mixedcheck"
 import matplotlib.pyplot as plt
 
 
 def show(figure, alt):
     """Returns a figure as an HTML image, an SVG with its alt text."""
     buffer = io.BytesIO()
-    figure.savefig(buffer, format="svg", bbox_inches="tight")
+    figure.savefig(
+        buffer, format="svg", bbox_inches="tight", pad_inches=0.2, metadata={"Date": None}
+    )
     plt.close(figure)
     data = base64.b64encode(buffer.getvalue()).decode("ascii")
     return f'<img src="data:image/svg+xml;base64,{data}" alt="{html.escape(alt)}">'
@@ -236,14 +249,16 @@ degrees of freedom for the effect of the arm. They also find that the random
 part holds an intercept for the schools, the unit of randomisation.
 
 ```python exec="1" source="block" result="text" session="nested-designs"
-cluster_rung_0 = "post ~ 1 + arm + pre + (1 + pre | school) + (1 + pre | school:class)"
+cluster_rung_0 = (
+    "post ~ 1 + arm + pre + (1 + pre | school) + (1 + pre | school:class)"
+)
 results = mc.audit(cluster_trial, cluster_rung_0, cluster_design,
                    plan=cluster_plan, key=key)
 print(only(results, lambda f: f["check"].startswith("assignment.")))
 ```
 
 A formula that gives the classes a factor of their own, `(1 | class)`, pools
-the classes labelled 'a' in all twelve schools into one level, and those
+the classes labelled 'a' in all 12 schools into one level, and those
 labelled 'b' into another. Such a formula is not a rung of the plan, so it is
 audited without the plan, and the audit finds the error.
 
@@ -257,8 +272,9 @@ print(only(pooled,
 ## A multisite trial
 
 In a multisite trial, the arms are assigned within each site. Eight schools take
-part, and within each school half of the 20 pupils are randomised to tutoring,
-in the layout below those with an odd number within their school.
+part, and within each school, half of the 20 pupils are randomised to tutoring.
+In the layout below, they are the pupils with an odd number within their
+school.
 
 ```python exec="1" source="block" result="text" session="nested-designs"
 site_trial = pd.DataFrame(
@@ -297,7 +313,9 @@ site_design = mc.declaration(
     features=["multisite"],
     goal="confirmatory",
 )
-site_plan = mc.design_plan(site_trial, "post ~ arm + pre + (1 | school)", site_design)
+site_plan = mc.design_plan(
+    site_trial, "post ~ arm + pre + (1 | school)", site_design
+)
 print(mc.preregistration_text(site_plan))
 ```
 
@@ -313,7 +331,9 @@ every school all three columns of the random term vary.
 
 ```python exec="1" source="block" result="text" session="nested-designs"
 site_rung_0 = "post ~ 1 + arm + pre + (1 + arm + pre | school)"
-site_results = mc.audit(site_trial, site_rung_0, site_design, plan=site_plan, key=key)
+site_results = mc.audit(
+    site_trial, site_rung_0, site_design, plan=site_plan, key=key
+)
 print(only(site_results, lambda f: f["check"].startswith("identifiability.")))
 ```
 

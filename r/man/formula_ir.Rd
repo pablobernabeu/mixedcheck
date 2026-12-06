@@ -31,26 +31,26 @@ whose labels are used and whose level order and contrasts are ignored)
 or logical values. Only \code{NA} is a missing value, and \code{NaN}, \code{Inf} and
 \code{-Inf} are values, so strings such as \code{""} or 'NA' that a declaration
 lists as missing values must be \code{NA}, as \code{\link[=read_table]{read_table()}} returns them.
-Column names are compared after NFC normalisation and must differ after
-it. A column that the table block declares must hold values of its type,
-unless all its values are missing. Without data, the columns are the
-fields of the table block.}
+Column names are compared after Unicode normalisation to form C (NFC)
+and must differ after it. A column that the table block declares must
+hold values of its type, unless all its values are missing. Without data,
+the columns are the fields of the table block.}
 
 \item{coding}{\code{NULL}, or a named list with one entry for each predictor
-whose coding departs from the defaults, keyed by column name. An entry
-is a named list with any of the members \code{contrast} ('treatment', 'sum'
-or 'simple'), \code{reference} (a level, as a string, a whole number or a
-logical value), \code{frozen} (\code{TRUE} or \code{FALSE}) for a categorical
-predictor and \code{centring} ('none', 'mean' or 'value'),
-\code{significant_digits} (1 to 15, with 'mean', by default 6) and \code{value} (a
-decimal string, with 'value') for a numeric one. Without an entry, a
-categorical predictor has treatment contrasts against its first level
-and is not frozen, and a numeric predictor is not centred. The levels
-are the declared categories in their declared order, \code{FALSE} and \code{TRUE}
-for logical values, and otherwise the distinct values in code-point
-order, in which upper-case letters come before lower-case ones. The
-level order of a factor, its \code{contrasts()} and the ordering of an
-ordered factor are ignored, so a reference level is set here, as in
+whose coding departs from the defaults, keyed by column name. For a
+categorical predictor, an entry is a named list with any of the members
+\code{contrast} ('treatment', 'sum' or 'simple'), \code{reference} (a level, as a
+string, a whole number or a logical value) and \code{frozen} (\code{TRUE} or
+\code{FALSE}). For a numeric predictor, it has any of the members \code{centring}
+('none', 'mean' or 'value'), \code{significant_digits} (1 to 15, with 'mean',
+by default 6) and \code{value} (a decimal string, with 'value'). Without an
+entry, a categorical predictor has treatment contrasts against its first
+level and is not frozen, and a numeric predictor is not centred. The levels
+are the declared categories in their declared order, \code{FALSE} and \code{TRUE} for
+logical values, and otherwise the distinct values in code-point order, in
+which upper-case letters come before lower-case ones. The level order of a
+factor, its \code{contrasts()} and the ordering of an ordered factor are
+ignored, so a reference level is set here, as in
 \code{coding = list(cond = list(reference = "incongruent"))}.}
 
 \item{weights}{\code{NULL}, or the name of a column of precision weights.}
@@ -78,14 +78,18 @@ further sample columns. \code{\link[=canonical_hash]{canonical_hash()}} of the I
 profile gives its IR hash.
 }
 \details{
-The formula grammar is that of lme4 with the differences that the IR
-specification of mixedcheck lists. Terms are expanded and ordered as R
-orders them. Levels come from the declared categories, in their declared
-order, or from all rows of the data, in code-point order after NFC
-normalisation, and never from a sample. The first level is the reference
-unless the coding argument names another. Each categorical variable is
-coded by its contrast or by indicators in each term, as in R, unless the
-coding argument freezes it.
+The formula grammar is that of lme4 with the differences that the
+\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md#differences-from-r-and-lme4}{IR specification}
+of mixedcheck lists. Functions other than log() and offset() are not
+evaluated, and log() is allowed only around the response or the column of
+an offset (E6020), so a transformed predictor, such as scale(x) or
+factor(g), must be added to the data as a column of its own (E6017). Terms
+are expanded and ordered as R orders them. Levels come from the declared
+categories, in their declared order, or from all rows of the data, in
+code-point order after NFC normalisation, and never from a sample. The
+first level is the reference unless the coding argument names another.
+Each categorical variable is coded by its contrast or by indicators in each
+term, as in R, unless the coding argument freezes it.
 }
 \section{Errors}{
  A problem with the formula or its context is signalled as

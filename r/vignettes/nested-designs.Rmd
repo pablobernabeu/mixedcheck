@@ -1,5 +1,8 @@
 ---
 title: "Nested designs: cluster-randomised and multisite trials"
+description: >
+  Plan and audit a cluster-randomised trial and a multisite trial, two nested
+  designs in which the treatment varies at different levels.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Nested designs: cluster-randomised and multisite trials}
@@ -51,16 +54,16 @@ only <- function(results, keep) {
 The audits below take the fixed commitment key `key`, so that the guide gives
 the same commitments each time it runs. Anyone who knows a key can test guesses
 about the data against the commitments made under it. This key is public, so a
-real analysis leaves the key to `audit()`, or takes one from
-`new_commitment_key()`, and keeps it private. The helper `only()` keeps the
-findings of interest.
+real analysis keeps its key private and either lets `audit()` create it or
+takes the member `key` of the list that `new_commitment_key()` returns. The
+helper `only()` keeps the findings of interest.
 
 ## A cluster-randomised trial
 
 Twelve schools take part in a trial of a tutoring programme, and six of them
 are randomised to tutoring and the others to the control arm. In the layout
 below, the allocation fell on the schools with an odd number. Each school has
-two classes, which its own records label 'a' and 'b', with ten pupils in each.
+two classes, which its own records label 'a' and 'b', with 10 pupils in each.
 Every pupil sits a test before the programme, `pre`, and after it, `post`,
 which is the outcome and is still empty. The pre-test scores are constructed by
 integer arithmetic, so that the R and Python versions of this guide hold the
@@ -171,10 +174,11 @@ vapply(binding$rungs, function(rung) rung$availability$value, "")
 
 If even the protected rung fails, this plan ends in 'no_confirmatory_model'. A
 plan for a design whose grouping factors are nested can instead declare the
-terminal state 'cluster_robust_cr2', which is CR2 cluster-robust inference
-clustered on the grouping factor that holds all the others, here the schools.
-The plan labels that state engine-specific. The terminal state is part of the
-design section of the plan, so the two plans have different design-plan hashes.
+terminal state 'cluster_robust_cr2'. It stands for cluster-robust inference
+with the CR2 small-sample correction, clustered on the grouping factor that
+holds all the others, here the schools. The plan labels that state
+engine-specific. The terminal state is part of the design section of the plan,
+so the two plans have different design-plan hashes.
 
 ```{r}
 cr2_plan <- design_plan(cluster_trial, cluster_formula, cluster_design,
@@ -193,8 +197,8 @@ section, and so the same design-plan hash, in both packages.
 
 `describe_plan()` states the plan of the trial in plain words. It names each
 grouping by the variables that form it, so the classes appear as the
-combinations of 'school' and 'class'. Of how the groupings relate, it states
-only what their variables imply, such as that each of these combinations
+combinations of 'school' and 'class'. It states only what the variables of the
+groupings imply about how they relate, such as that each of these combinations
 belongs to one group of 'school'. It never calls the classes nested in the
 schools, because the plan does not record the nesting that the declaration
 states.
@@ -207,7 +211,7 @@ The plot of the random effects shows that rung 0 holds a random intercept and a
 slope of `pre` for both groupings, with the intercepts framed as protected. The
 plan treats the arm as constant within both groupings.
 
-```{r, fig.width = 7, fig.height = 3.5, fig.alt = "Random effects of rung 0 for 'school' and 'school:class'. For both groupings, rung 0 holds the intercept, framed as protected, and the slope of 'pre'. The term 'arm' is constant within both groupings."}
+```{r cluster-plan-rung-0, fig.width = 7, fig.height = 3.5, fig.alt = "Random effects of rung 0 for 'school' and 'school:class'. For both groupings, rung 0 holds the intercept, framed as protected, and the slope of 'pre'. The term 'arm' is constant within both groupings."}
 plot_plan(cluster_plan)
 ```
 
@@ -215,7 +219,7 @@ The ladder plot follows the four steps from rung 0 to the protected rung 4,
 which make the random effects of each grouping uncorrelated and then remove the
 slopes of `pre`.
 
-```{r, fig.width = 7, fig.height = 4.5, fig.alt = "Random effects of rungs 0 to 4 for 'school' and 'school:class'. Rung 0 holds the intercept and the slope of 'pre' of both groupings as correlated. Rung 1 makes those of 'school' uncorrelated, and rung 2 those of 'school:class'. Rungs 3 and 4 leave out the slope of 'pre' for 'school' and then that for 'school:class', whose cells are blank from then on. Both intercepts are framed as protected in every rung. A row for each engine reads 'yes' under every rung."}
+```{r cluster-plan-ladder, fig.width = 7, fig.height = 4.5, fig.alt = "Random effects of rungs 0 to 4 for 'school' and 'school:class'. Rung 0 holds the intercept and the slope of 'pre' of both groupings as correlated. Rung 1 makes those of 'school' uncorrelated, and rung 2 those of 'school:class'. Rungs 3 and 4 leave out the slope of 'pre' for 'school' and then that for 'school:class', whose cells are blank from then on. Both intercepts are framed as protected in every rung. A row for each engine reads 'yes' under every rung."}
 plot_plan(cluster_plan, which = "ladder")
 ```
 
@@ -234,7 +238,7 @@ only(results, function(f) startsWith(f$check, "assignment."))
 ```
 
 A formula that gives the classes a factor of their own, `(1 | class)`, pools
-the classes labelled 'a' in all twelve schools into one level, and those
+the classes labelled 'a' in all 12 schools into one level, and those
 labelled 'b' into another. Such a formula is not a rung of the plan, so it is
 audited without the plan, and the audit finds the error.
 
@@ -247,8 +251,9 @@ only(pooled, function(f) !identical(f$status$finding$value, "consistent"))
 ## A multisite trial
 
 In a multisite trial, the arms are assigned within each site. Eight schools take
-part, and within each school half of the 20 pupils are randomised to tutoring,
-in the layout below those with an odd number within their school.
+part, and within each school, half of the 20 pupils are randomised to tutoring.
+In the layout below, they are the pupils with an odd number within their
+school.
 
 ```{r}
 site_trial <- expand.grid(pupil = 1:20, school = sprintf("sch%02d", 1:8),

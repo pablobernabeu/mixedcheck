@@ -8,7 +8,7 @@
 #' fitted and returns a results object. The checks of tier T0 read the table
 #' and the design sample and never the outcome. The checks of tier T1 read
 #' the outcome marginally or by grouping factor and run only when
-#' `outcome_access` asks for them with a reason, and the exploratory check of
+#' `outcome_access` asks for them with a reason. The exploratory check of
 #' tier T2 relates the outcome to the predictors by linear programs, which the
 #' suggested package lpSolve solves, so that it is not available without
 #' lpSolve. The access log of the results document records every access to
@@ -17,31 +17,42 @@
 #' The check of tier T2, outcome.separation, solves two linear programs over
 #' every observation and, when it finds separation, two more for each kept
 #' fixed-effects column. Limits on the size of these programs, which grows
-#' with the observations and the kept columns, bound its time: beyond the
+#' with the observations and the kept columns, bound its time. Beyond the
 #' parameter max_size of its registry entry, the check is not available,
 #' and beyond max_bound_programs or max_bound_size, its finding leaves out
 #' the bounds of the coefficients and the columns involved.
 #'
-#' A run takes the steps of the execution plan in order and stops at the
-#' first that fails: the arguments, the declaration, the data, the columns
-#' that the declaration names, the IR, the columns that the outcome-blind
-#' checks may read, the family class, the design sample with X and Z, at T1
-#' and T2 the analysis sample with the response, the checks, the order of
-#' the findings, the privacy filter, the access log and the inputs of the
-#' document. The data are converted as [formula_ir()] converts them, after
-#' the missing values that the declaration's table block lists are applied
-#' to a data frame. Every column of the data must hold numbers, strings or
-#' logical values, since the commitment to the analysis table covers every
-#' column.
+#' A run takes these 14 steps in order and stops at the first that fails:
+#'
+#' 1. the arguments
+#' 2. the declaration
+#' 3. the data
+#' 4. the columns that the declaration names
+#' 5. the IR
+#' 6. the columns that the outcome-blind checks may read
+#' 7. the family class
+#' 8. the design sample, with X and Z
+#' 9. at T1 and T2, the analysis sample, with the response
+#' 10. the checks
+#' 11. the order of the findings
+#' 12. the privacy filter
+#' 13. the access log
+#' 14. the inputs of the document.
+#'
+#' The data are converted as [formula_ir()] converts them, after the missing
+#' values that the declaration's table block lists are applied to a data
+#' frame. Every column of the data, the outcome included, must hold numbers,
+#' strings or logical values, since the whole table is converted before any
+#' check runs.
 #'
 #' The family class decides which checks apply. 'gaussian' gives the class
-#' gaussian, 'binomial' the class binomial when the response has a trials
-#' column and bernoulli otherwise, 'poisson' and 'negative_binomial' the
-#' class poisson, and 'beta', 'gamma', 'inverse_gaussian' and 'cumulative'
-#' the class other. Without a family, the class follows the measurement level
-#' that the declaration gives the response: binary gives bernoulli, binomial
-#' gives binomial, count gives poisson, ordinal gives other, and any other
-#' level, or none, gives gaussian.
+#' 'gaussian', 'binomial' the class 'binomial' when the response has a trials
+#' column and 'bernoulli' otherwise, 'poisson' and 'negative_binomial' the
+#' class 'poisson', and 'beta', 'gamma', 'inverse_gaussian' and 'cumulative'
+#' the class 'other'. Without a family, the class follows the measurement
+#' level that the declaration gives the response: 'binary' gives 'bernoulli',
+#' 'binomial' gives 'binomial', 'count' gives 'poisson', 'ordinal' gives
+#' 'other', and any other level, or none, gives 'gaussian'.
 #'
 #' The times of the run are UTC times truncated to whole seconds. When the
 #' environment variable MIXEDCHECK_TIME is set to a whole number of seconds
@@ -53,13 +64,13 @@
 #' filter of the
 #' [privacy specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/privacy.md).
 #' It writes as null, with the reason privacy_suppressed and the rule that
-#' applied, the values that could disclose a person's data: counts of
-#' persons below the minimum count of the registry, values of findings with
-#' too few contributors or dominated by their largest contributors, values
-#' that would give back a suppressed one by a sum, difference or ratio,
-#' minima and maxima, quantiles of too few values and any value from which
-#' a reader could infer a suppressed value that depends on the outcome. The
-#' minimum count of registry 0.1.0 is 10, as
+#' applied, the values that could disclose a person's data. These are counts
+#' of persons below the minimum count of the registry, values of findings
+#' with too few contributors or dominated by their largest contributors,
+#' values that would give back a suppressed one by a sum, difference or
+#' ratio, minima and maxima, and quantiles of too few values. They also
+#' include any value from which a reader could infer a suppressed value that
+#' depends on the outcome. The minimum count of registry 0.1.0 is 10, as
 #' `read_registry()$privacy$min_count` gives. A
 #' finding of an outcome check whose decision rests on a suppressed count is
 #' suppressed as a whole, messages are rendered from the written values and
@@ -104,22 +115,29 @@
 #'   [new_commitment_key()] does, which on Windows needs the package openssl.
 #' @param plan `NULL`, or the frozen plan that the run belongs to, as
 #'   [validate_plan()] accepts it. The run's declaration hash must equal the
-#'   plan's and its IR, with each 'mean' centring as its rule, must be the IR
-#'   of a rung, which the formula of that rung in [preregistration_text()]
-#'   gives. For a plan with weights, the run also needs the argument
-#'   `weights` set to the column that the text names, since no formula writes
-#'   the weights. The run takes the coding of the ceiling of the plan, with the
-#'   members that `coding` gives in place of its own, and without
-#'   `sample_columns` the sample columns of the ceiling, so that its factors
-#'   are frozen and its design sample is the plan's. The access log then
-#'   records the plan and gives accesses at T1 and T2 the mode 'planned'.
+#'   plan's. Its intermediate representation (IR), without the constant of
+#'   each 'mean' centring, must be the IR of a rung, which the formula of that
+#'   rung in [preregistration_text()] gives. For a plan with weights, the run
+#'   also needs the argument `weights` set to the column that the text names,
+#'   since no formula writes the weights. The run takes the coding of the
+#'   ceiling of the plan, with any members that `coding` gives in place of the
+#'   plan's own, so that its factors are frozen. Without `sample_columns`, it
+#'   also takes the sample columns of the ceiling, so that its design sample
+#'   is the plan's. The access log then records the plan and gives accesses
+#'   at T1 and T2 the mode 'planned'.
 #' @return A results object, a list of class 'mixedcheck_results' with the
 #'   elements `document`, the results document in the form that
 #'   [read_json_strict()] returns in the data profile, and `sidecar`, the
 #'   internal sidecar without `results_hash`: its version, the commitment key
-#'   of the run and the pseudonyms. Printing it shows the banner of its
-#'   privacy mode and one line for each finding. [write_results()] writes it
-#'   and [validate_results()] validates it.
+#'   of the run and the pseudonyms. The document has the members
+#'   `results_version`, `created`, `stream`, `versions`, `software`,
+#'   `privacy`, `inputs`, `access_log` and `findings`, as the
+#'   [results specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#results-document)
+#'   defines them. Each finding has the members `check`, `check_version`,
+#'   `tier`, `scope` and `status` and, when it is available, `message`,
+#'   `statistics` and `support`. Printing the results object shows the banner
+#'   of its privacy mode and one line for each finding. [write_results()]
+#'   writes it and [validate_results()] validates it.
 #' @section Status of a finding: Each finding has the element `status`,
 #'   whose fields each hold a `value`. `availability` is 'available' when the
 #'   check ran and 'not_available' when it did not, with a `reason` such as
@@ -134,35 +152,44 @@
 #'   'near_threshold' when a statistic lies within the registry's proximity
 #'   band of a threshold and 'clear' otherwise. `validation` is 'descriptive'
 #'   for every finding of registry 0.1.0, whose thresholds come from the
-#'   literature or from convention and have not been validated. A rule that
-#'   uses such a threshold grades a finding 'detectable_inconsequential' at
-#'   most. A 'consequential' finding of this release therefore rests on a
-#'   rule without a threshold, which states an exact fact of the design, such
-#'   as a design df of 0. Printing a results object shows one line for each
-#'   finding, with its check, its scope and either its finding and message or
-#'   the reason it is not available, and `results$document$findings` holds
-#'   every field.
+#'   literature, from lme4 or from convention and have not been validated. A
+#'   rule that uses such a threshold grades a finding
+#'   'detectable_inconsequential' at most. A 'consequential' finding of this
+#'   release therefore rests on a rule without a threshold, which states an
+#'   exact fact of the design or of the data, such as 0 design degrees of
+#'   freedom. Printing a results object shows one line for each finding, with
+#'   its check, its scope and either its finding and message or the reason it
+#'   is not available, and `results$document$findings` holds every field.
+#'   [The checks of an audit](https://pablobernabeu.github.io/mixedcheck/r/articles/checks.html)
+#'   lists every check of the registry and explains what its findings mean.
 #' @section Errors: A run that cannot proceed gives an error of class
-#'   `mixedcheck_error`, whose element `issues` holds one issue: E7008 for a
-#'   family that is not accepted, E7009 for an access at T1 or T2 without a
-#'   valid reason, at T2 without the exploratory mode or with a formula
-#'   without a response, E1311 for a key of the wrong form, E1312 when no key
-#'   is supplied and none can be created, as on Windows without the package
-#'   openssl, the error of [validate_declaration()] or [read_table()], E5012
-#'   for a value of a data frame that is not one of the declared categories
-#'   of its field, whether or not the formula reads its column, E5011 for a
-#'   column that the declaration names and the data lack, the error of
-#'   [formula_ir()], E6069 for a predictor, grouping variable, offset,
-#'   weights column, sample column, column of the observation key, column of
-#'   a declared unit or assigned column that is the response, holds its
-#'   trials or is declared an outcome or derived from one, E7007 for a design
-#'   sample, or at T1 and T2 an analysis sample, without rows, and the errors
-#'   of [design_matrices()] for the values that the samples read. Arguments
-#'   of the wrong type, a reason at T0, an `outcome_seen` that differs from
-#'   the declaration, columns of other types, such as dates, and an invalid
-#'   MIXEDCHECK_TIME give an ordinary error. A plan that is not valid gives
-#'   the error of [validate_plan()], and a run that does not belong to its
-#'   plan E7310.
+#'   `mixedcheck_error`, whose element `issues` holds one issue, from the
+#'   first step that fails:
+#'
+#'   * E7008 for a family that is not accepted.
+#'   * E7009 for an access at T1 or T2 without a valid reason or with a
+#'     formula without a response, or at T2 without the exploratory mode.
+#'   * E1311 for a key of the wrong form, and E1312 when no key is supplied
+#'     and none can be created, as on Windows without the package openssl.
+#'   * The error of [validate_declaration()] or [read_table()].
+#'   * E5012 for a value of a data frame that is not one of the declared
+#'     categories of its field, whether or not the formula reads its column.
+#'   * E5011 for a column that the declaration names and the data lack.
+#'   * The error of [formula_ir()].
+#'   * E6069 for a predictor, grouping variable, offset, weights column,
+#'     sample column, column of the observation key, column of a declared
+#'     unit or assigned column that is the response, holds its trials or is
+#'     declared an outcome or derived from one.
+#'   * E7007 for a design sample, or at T1 and T2 an analysis sample, without
+#'     rows.
+#'   * The errors of [design_matrices()] for the values that the samples
+#'     read.
+#'
+#'   Arguments of the wrong type, a reason at T0, an `outcome_seen` that
+#'   differs from the declaration, columns of other types, such as dates, and
+#'   an invalid MIXEDCHECK_TIME give an ordinary error. A plan that is not
+#'   valid gives the error of [validate_plan()], and a run that does not
+#'   belong to its plan E7310.
 #' @family results documents
 #' @export
 #' @examples
@@ -180,6 +207,19 @@
 #' problem <- tryCatch(audit(fixture$data, "y ~ arm", family = "logit", privacy = "internal"),
 #'                     mixedcheck_error = function(e) e)
 #' problem$issues[[1]]$message
+#'
+#' # Fixture Z24: a binary accuracy that one condition separates. A run at T2
+#' # relates the outcome to the predictors, so it needs a reason and the
+#' # exploratory mode, and its check outcome.separation needs the suggested
+#' # package lpSolve. The shareable default withholds that finding as a
+#' # whole, and internal mode shows it.
+#' if (requireNamespace("lpSolve", quietly = TRUE)) {
+#'   fixture <- pathology_zoo("Z24")
+#'   audit(fixture$data, fixture$formula, fixture$declaration,
+#'         outcome_access = "T2", exploratory = TRUE,
+#'         reason = "Check whether a condition predicts the accuracy perfectly.",
+#'         privacy = "internal", key = key)
+#' }
 audit <- function(data, formula, declaration = NULL, family = NULL, coding = NULL,
                   weights = NULL, sample_columns = NULL, outcome_access = "T0",
                   reason = NULL, exploratory = FALSE, outcome_seen = NULL,

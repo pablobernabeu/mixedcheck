@@ -70,11 +70,14 @@ typing = [
 # too, and the guides show that binding as the R package's vignettes show the one
 # for lme4. 0.14.6 is the first release of statsmodels that imports beside
 # pandas 3. matplotlib lets the pages draw the plots of a plan with
-# plot_plan().
+# plot_plan(). mkdocstrings-python sets a long signature one parameter a line
+# only when it can import a formatter, so the group holds ruff, and the API
+# page sets its signatures as the usage sections of the R reference are set.
 docs = [
   "mkdocs-material>=9.5",
   "mkdocstrings[python]>=0.30",
   "mkdocstrings-python>=1.17",
+  "ruff>=0.6",
   "markdown-exec>=1.12.3",
   "statsmodels>=0.14.6",
   "matplotlib>=3.10",

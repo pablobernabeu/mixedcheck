@@ -16,6 +16,7 @@ citHeader("To cite mixedcheck in publications, please use:")
 # incoming checks test both.
 bibentry(
   bibtype = "Manual",
+  key     = "mixedcheck",
   title   = "{mixedcheck}: Design audits and random-effects plans for mixed-effects models",
   author  = person("Pablo", "Bernabeu", comment = c(ORCID = "0000-0003-1083-2460")),
   year    = "2026",

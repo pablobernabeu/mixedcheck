@@ -42,6 +42,7 @@
 #'   stages report every problem they find, located by JSON Pointer as
 #'   `pointer`, sorted by pointer, code and message and capped at 100. A
 #'   `minimal` that is not `TRUE` or `FALSE` gives an ordinary error.
+#' @family declarations
 #' @export
 #' @examples
 #' # The declaration of fixture Z19N of the pathology zoo (pathology_zoo()):

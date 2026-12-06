@@ -91,39 +91,50 @@ def audit(
     fitted and returns a results object. The checks of tier T0 read the table
     and the design sample and never the outcome. The checks of tier T1 read
     the outcome marginally or by grouping factor and run only when
-    ``outcome_access`` asks for them with a reason, and the exploratory check
-    of tier T2 relates the outcome to the predictors by linear programs, which
+    ``outcome_access`` asks for them with a reason. The exploratory check of
+    tier T2 relates the outcome to the predictors by linear programs, which
     scipy's HiGHS solves. The access log of the results document records every
     access to the outcome with a keyed commitment to the column read.
 
     The check of tier T2, outcome.separation, solves two linear programs over
     every observation and, when it finds separation, two more for each kept
     fixed-effects column. Limits on the size of these programs, which grows
-    with the observations and the kept columns, bound its time: beyond the
+    with the observations and the kept columns, bound its time. Beyond the
     parameter max_size of its registry entry, the check is not available,
     and beyond max_bound_programs or max_bound_size, its finding leaves out
     the bounds of the coefficients and the columns involved.
 
-    A run takes the steps of the execution plan in order and stops at the
-    first that fails: the arguments, the declaration, the data, the columns
-    that the declaration names, the IR, the columns that the outcome-blind
-    checks may read, the family class, the design sample with X and Z, at T1
-    and T2 the analysis sample with the response, the checks, the order of the
-    findings, the privacy filter, the access log and the inputs of the
-    document. The data are converted as :func:`formula_ir` converts them,
-    after the missing values that the declaration's table block lists are
-    applied to a DataFrame. Every column of the data must hold numbers,
-    strings or booleans, since the commitment to the analysis table covers
-    every column.
+    A run takes these 14 steps in order and stops at the first that fails:
+
+    1. the arguments
+    2. the declaration
+    3. the data
+    4. the columns that the declaration names
+    5. the IR
+    6. the columns that the outcome-blind checks may read
+    7. the family class
+    8. the design sample, with X and Z
+    9. at T1 and T2, the analysis sample, with the response
+    10. the checks
+    11. the order of the findings
+    12. the privacy filter
+    13. the access log
+    14. the inputs of the document.
+
+    The data are converted as :func:`formula_ir` converts them, after the
+    missing values that the declaration's table block lists are applied to a
+    DataFrame. Every column of the data, the outcome included, must hold
+    numbers, strings or booleans, since the whole table is converted before
+    any check runs.
 
     The family class decides which checks apply. 'gaussian' gives the class
-    gaussian, 'binomial' the class binomial when the response has a trials
-    column and bernoulli otherwise, 'poisson' and 'negative_binomial' the
-    class poisson, and 'beta', 'gamma', 'inverse_gaussian' and 'cumulative'
-    the class other. Without a family, the class follows the measurement level
-    that the declaration gives the response: binary gives bernoulli, binomial
-    gives binomial, count gives poisson, ordinal gives other, and any other
-    level, or none, gives gaussian.
+    'gaussian', 'binomial' the class 'binomial' when the response has a trials
+    column and 'bernoulli' otherwise, 'poisson' and 'negative_binomial' the
+    class 'poisson', and 'beta', 'gamma', 'inverse_gaussian' and 'cumulative'
+    the class 'other'. Without a family, the class follows the measurement
+    level that the declaration gives the response: 'binary' gives 'bernoulli',
+    'binomial' gives 'binomial', 'count' gives 'poisson', 'ordinal' gives
+    'other', and any other level, or none, gives 'gaussian'.
 
     The times of the run are UTC times truncated to whole seconds. When the
     environment variable MIXEDCHECK_TIME is set to a whole number of seconds
@@ -135,17 +146,17 @@ def audit(
     filter of the `privacy specification
     <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/privacy.md>`_.
     It writes as null, with the reason privacy_suppressed and the rule that
-    applied, the values that could disclose a person's data: counts of
-    persons below the minimum count of the registry, values of findings with
-    too few contributors or dominated by their largest contributors, values
-    that would give back a suppressed one by a sum, difference or ratio,
-    minima and maxima, quantiles of too few values and any value from which a
-    reader could infer a suppressed value that depends on the outcome. A
-    finding of an outcome check whose decision rests on a suppressed count is
-    suppressed as a whole, messages are rendered from the written values and
-    labels are replaced by pseudonyms, which the sidecar maps back to them.
-    Internal mode writes every value, and its documents must stay on the
-    analyst's machine.
+    applied, the values that could disclose a person's data. These are counts
+    of persons below the minimum count of the registry, values of findings
+    with too few contributors or dominated by their largest contributors,
+    values that would give back a suppressed one by a sum, difference or
+    ratio, minima and maxima, and quantiles of too few values. They also
+    include any value from which a reader could infer a suppressed value that
+    depends on the outcome. A finding of an outcome check whose decision rests
+    on a suppressed count is suppressed as a whole, messages are rendered from
+    the written values and labels are replaced by pseudonyms, which the
+    sidecar maps back to them. Internal mode writes every value, and its
+    documents must stay on the analyst's machine.
 
     Each finding has the member ``status``, whose fields each hold a
     ``value``. ``availability`` is 'available' when the check ran and
@@ -161,14 +172,16 @@ def audit(
     'near_threshold' when a statistic lies within the registry's proximity
     band of a threshold and 'clear' otherwise. ``validation`` is 'descriptive'
     for every finding of registry 0.1.0, whose thresholds come from the
-    literature or from convention and have not been validated. A rule that
-    uses such a threshold grades a finding 'detectable_inconsequential' at
-    most. A 'consequential' finding of this release therefore rests on a rule
-    without a threshold, which states an exact fact of the design, such as a
-    design df of 0. Printing a results object shows one line for each
-    finding, with its check, its scope and either its finding and message or
-    the reason it is not available, and ``results.document["findings"]``
-    holds every field.
+    literature, from lme4 or from convention and have not been validated. A
+    rule that uses such a threshold grades a finding
+    'detectable_inconsequential' at most. A 'consequential' finding of this
+    release therefore rests on a rule without a threshold, which states an
+    exact fact of the design or of the data, such as 0 design degrees of
+    freedom. Printing a results object shows one line for each finding, with
+    its check, its scope and either its finding and message or the reason it
+    is not available, and ``results.document["findings"]`` holds every field.
+    `The checks of an audit <https://pablobernabeu.github.io/mixedcheck/python/checks/>`_
+    lists every check of the registry and explains what its findings mean.
 
     Args:
         data: A pandas DataFrame, whose columns hold numbers, strings or
@@ -189,7 +202,7 @@ def audit(
             characters without control characters, which the access log
             records as given. It is required at T1 and T2 and refused at T0.
         exploratory: Whether the run is exploratory, which T2 requires.
-        outcome_seen: ``None``, True or False: whether the outcome had been
+        outcome_seen: ``None``, ``True`` or ``False``: whether the outcome had been
             seen before the run, as for secondary data. ``None`` takes
             ``/provenance/outcome_seen`` of the declaration, when it has one,
             and a value that differs from it is refused.
@@ -200,16 +213,16 @@ def audit(
             :func:`new_commitment_key` does.
         plan: ``None``, or the frozen plan that the run belongs to, as
             :func:`validate_plan` accepts it. The run's declaration hash must
-            equal the plan's and its IR, with each 'mean' centring as its
-            rule, must be the IR of a rung, which the formula of that rung in
-            :func:`preregistration_text` gives. For a plan with weights, the
+            equal the plan's. Its IR, without the constant of each 'mean'
+            centring, must be the IR of a rung, which the formula of that rung
+            in :func:`preregistration_text` gives. For a plan with weights, the
             run also needs the argument ``weights`` set to the column that the
             text names, since no formula writes the weights. The run takes the
-            coding of the ceiling of the plan, with the members that
-            ``coding`` gives in place of its own, and without
-            ``sample_columns`` the sample columns of the ceiling, so that its
-            factors are frozen and its design sample is the plan's. The access
-            log then records the plan, and accesses at T1 and T2 have the mode
+            coding of the ceiling of the plan, with any members that ``coding``
+            gives in place of the plan's own, so that its factors are frozen.
+            Without ``sample_columns``, it also takes the sample columns of the
+            ceiling, so that its design sample is the plan's. The access log
+            then records the plan, and accesses at T1 and T2 have the mode
             'planned', not 'exploratory'.
 
     Returns:
@@ -217,34 +230,49 @@ def audit(
         results document in the form that :func:`read_json_strict` returns in
         the data profile, and ``sidecar``, the internal sidecar without
         ``results_hash``: its version, the commitment key of the run and the
-        pseudonyms. Printing it shows the banner of its privacy mode and one
-        line for each finding. :func:`write_results` writes it.
+        pseudonyms. The document has the members ``results_version``,
+        ``created``, ``stream``, ``versions``, ``software``, ``privacy``,
+        ``inputs``, ``access_log`` and ``findings``, as the `results
+        specification
+        <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#results-document>`_
+        defines them. Each finding has the members ``check``,
+        ``check_version``, ``tier``, ``scope`` and ``status`` and, when it is
+        available, ``message``, ``statistics`` and ``support``. Printing the
+        object shows the banner of its privacy mode and one line for each
+        finding. :func:`write_results` writes it.
 
     Raises:
         MixedcheckError: A run that cannot proceed, whose ``issues`` hold one
-            issue: E7008 for a family that is not accepted, E7009 for an
-            access at T1 or T2 without a valid reason, at T2 without the
-            exploratory mode or with a formula without a response, E1311 for a
-            key of the wrong form, E1316 when no secure source of random bytes
-            is available to create one, the error of
-            :func:`validate_declaration` or :func:`read_table`, E5012 for a
-            value of a DataFrame that is not one of the declared categories
-            of its field, whether or not the formula reads its column, E5011
-            for a column that the declaration names and the data lack, the
-            error of :func:`formula_ir`, E6069 for a predictor, grouping
-            variable, offset, weights column, sample column, column of the
-            observation key, column of a declared unit or assigned column that
-            is the response, holds its trials or is declared an outcome or
-            derived from one, E7007 for a design sample, or at T1 and T2 an
-            analysis sample, without rows, and the errors of
-            :func:`design_matrices` for the values that the samples read, the
-            error of :func:`validate_plan` for a plan that is not valid and
-            E7310 for a run that does not belong to its plan.
+            issue, from the first step that fails:
+
+            - E7008 for a family that is not accepted.
+            - E7009 for an access at T1 or T2 without a valid reason or with a
+              formula without a response, or at T2 without the exploratory
+              mode.
+            - E1311 for a key of the wrong form, and E1316 when no secure
+              source of random bytes is available to create a key.
+            - The error of :func:`validate_declaration` or :func:`read_table`.
+            - E5012 for a value of a DataFrame that is not one of the declared
+              categories of its field, whether or not the formula reads its
+              column.
+            - E5011 for a column that the declaration names and the data lack.
+            - The error of :func:`formula_ir`.
+            - E6069 for a predictor, grouping variable, offset, weights column,
+              sample column, column of the observation key, column of a
+              declared unit or assigned column that is the response, holds its
+              trials or is declared an outcome or derived from one.
+            - E7007 for a design sample, or at T1 and T2 an analysis sample,
+              without rows.
+            - The errors of :func:`design_matrices` for the values that the
+              samples read.
+
+            A plan that is not valid gives the error of :func:`validate_plan`,
+            and a run that does not belong to its plan gives E7310.
         TypeError: An argument of the wrong type.
         ValueError: An argument with a value that is not accepted, such as a
             reason at T0 or an ``outcome_seen`` that differs from the
             declaration, data whose columns cannot be read, such as datetime
-            columns, and an invalid MIXEDCHECK_TIME.
+            columns, or an invalid MIXEDCHECK_TIME.
 
     Examples:
         >>> # Fixture Z08 of the pathology zoo: classes randomised within
@@ -275,6 +303,21 @@ def audit(
         ... except MixedcheckError as err:
         ...     print(err.issues[0]["code"])
         E7008
+        >>> # Fixture Z24: a binary accuracy that one condition separates. A
+        >>> # run at T2 relates the outcome to the predictors, so it needs a
+        >>> # reason and the exploratory mode. The shareable default withholds
+        >>> # the finding of outcome.separation as a whole, and internal mode
+        >>> # shows it.
+        >>> fixture = pathology_zoo("Z24")
+        >>> results = audit(
+        ...     fixture["data"], fixture["formula"], fixture["declaration"],
+        ...     outcome_access="T2", exploratory=True,
+        ...     reason="Check whether a condition predicts the accuracy perfectly.",
+        ...     privacy="internal", key=key,
+        ... )
+        >>> [f["status"]["finding"]["value"] for f in results.document["findings"]
+        ...  if f["check"] == "outcome.separation"]
+        ['consequential']
     """
     # Step 1: the arguments, with the coding and sample columns of the plan
     # when the caller gives a plan and not them.

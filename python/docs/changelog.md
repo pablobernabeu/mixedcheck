@@ -1,3 +1,7 @@
+---
+description: What changed in each release of the Python package mixedcheck.
+---
+
 <!--
   The package's CHANGELOG.md is included verbatim, so that this page cannot
   drift from the file that records what each release changed. Its own title and

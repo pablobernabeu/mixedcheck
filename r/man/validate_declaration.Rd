@@ -71,3 +71,9 @@ declaration$units[[2]]$nested_in <- "class"
 problem <- tryCatch(validate_declaration(declaration), mixedcheck_error = function(e) e)
 problem$issues[[1]]$message
 }
+\seealso{
+Other declarations: 
+\code{\link{declaration}()},
+\code{\link{draft_design}()}
+}
+\concept{declarations}

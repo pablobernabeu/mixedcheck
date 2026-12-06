@@ -17,14 +17,14 @@ from typing import cast
 def spec_versions() -> dict[str, str]:
     """Return the versions of the shared specification.
 
-    The versions of the check registry, the schemas and the canonicaliser are
-    read from the copy of the shared specification installed with the package.
-    The R package's ``spec_versions()`` returns the same names and values from
-    its own copy.
+    The versions of the registry of checks, the schemas and the canonicaliser
+    are read from the copy of the shared specification installed with the
+    package. The R package's ``spec_versions()`` returns the same names and
+    values from its own copy.
 
     Returns:
-        A dictionary with the keys ``registry``, ``schemas`` and
-        ``canonicaliser``. Each value is a version number held as a string.
+        A dict with the keys ``registry``, ``schemas`` and ``canonicaliser``,
+        whose values are version numbers as str.
 
     Examples:
         >>> sorted(spec_versions())

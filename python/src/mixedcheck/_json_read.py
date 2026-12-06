@@ -97,7 +97,7 @@ def read_json_strict(source: str | os.PathLike[str] | bytes, profile: str = "dat
     Returns:
         The value read: objects as dicts, with members in the order of the
         input, arrays as lists, strings as str, booleans as bool and null as
-        None. A number without a fraction or an exponent whose value lies
+        ``None``. A number without a fraction or an exponent whose value lies
         within +-9007199254740991 is an int, and every other number a float.
 
     Raises:

@@ -10,7 +10,9 @@ draft_design(data, formula, coding = NULL)
 \item{data}{A data frame, whose columns hold numbers (double or integer),
 strings (character, or a factor, whose labels are used) or logical
 values, with \code{NA} for a missing value, or the path of a CSV file, which
-\code{\link[=read_table]{read_table()}} reads with the declaration.}
+\code{\link[=read_table]{read_table()}} reads without a declaration. Only an empty field of such a
+file is missing, so a file that R's \code{write.csv()} wrote with its default
+\code{na = "NA"} holds the label 'NA' where a value is missing.}
 
 \item{formula}{The formula, as a character string, such as
 \code{"rt ~ cond + (1 + cond | subject)"}.}
@@ -19,14 +21,18 @@ values, with \code{NA} for a missing value, or the path of a CSV file, which
 it.}
 }
 \value{
-The draft declaration, as \code{\link[=validate_declaration]{validate_declaration()}} returns it.
+The draft declaration, invisibly, as \code{\link[=validate_declaration]{validate_declaration()}}
+returns it.
 }
 \description{
 Writes a declaration pre-filled from what the data and the formula show,
 with every entry listed in \verb{/provenance/inferred}, so that it is a draft:
 each entry counts as absent for every check until the user accepts it by
-removing its pointer (declarations.md, provenance). The draft reads only
-the grouping columns of the formula and never the outcome, whose column it
+removing its pointer
+(\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md}{declarations.md},
+provenance). To accept every entry at once, delete the member \code{inferred},
+since an empty list is not valid (E1413). The draft reads only the
+grouping columns of the formula and never the outcome, whose column it
 names from the formula alone.
 }
 \details{

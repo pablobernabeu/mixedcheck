@@ -11,8 +11,9 @@
 #' left out of the formula, and has a matched negative, a similar design
 #' without the problem. The expected findings are derived from the design
 #' that generated the data, never from either package. The R and Python
-#' packages install the same files, and fixtures/zoo/README.md in the
-#' repository describes each fixture and the formats.
+#' packages install the same files, and
+#' [fixtures/zoo/README.md](https://github.com/pablobernabeu/mixedcheck/blob/main/fixtures/zoo/README.md)
+#' in the repository describes each fixture and the formats.
 #'
 #' Called without an argument, `pathology_zoo()` lists the fixtures. Called
 #' with an identifier, it returns one fixture, ready to be audited.

@@ -3,12 +3,15 @@
 
 #' Write the preregistration text of a plan
 #'
-#' Writes the text that states a plan in words: its hashes, the outcome
-#' access when it was frozen, the ceiling with its counts, every rung of the
-#' ladder with the step that leads to it, the protected set, the stopping rule
-#' and the terminal state. Both packages write the same text for the same
-#' plan. Plans written by 0.x releases are not for preregistration, and the
-#' text says so.
+#' Writes the text that states a plan in words. The text gives the hashes of
+#' the plan, the outcome access when it was frozen, the family of the model
+#' with its link, any weights and the coding of each categorical predictor.
+#' It then gives the ceiling with its counts, every rung of the ladder with
+#' the step that leads to it, the protected set, the stopping rule, the
+#' terminal state and each execution binding with its hash. Both packages
+#' write the same text for the same plan. Plans written by 0.x releases are
+#' not for preregistration, and the text says so. [describe_plan()] states
+#' the same plan in plain words for a wider readership.
 #'
 #' @param plan A plan, as [validate_plan()] accepts it.
 #' @return The text, a character string of lines that each end with a line
@@ -21,28 +24,28 @@
 #' plan <- design_plan(fixture$data, fixture$formula, fixture$declaration)
 #' cat(preregistration_text(plan))
 preregistration_text <- function(plan) {
-  plan <- validate_plan(plan)
-  plan <- parse_json_bytes(canonical_bytes(mark_input_strings(plan), "hashable"), "hashable")
+  plan <- plan_for_text(plan)
   design <- plan$design
   rungs <- design$rungs
-  quote <- function(x) paste0("'", x, "'")
-  join <- function(items) {
-    if (length(items) <= 1L) {
-      return(paste(items, collapse = ""))
-    }
-    paste(paste(items[-length(items)], collapse = ", "), "and", items[length(items)])
-  }
-  # A count with its noun: the number, 'fewer than k' or, for a count that
-  # the privacy filter suppressed by another rule, a number it withholds.
-  count <- function(value, noun) {
-    if (is.list(value) && !is.null(value$below)) {
-      paste("fewer than", format_integer(value$below), noun)
-    } else if (is.list(value)) {
-      paste0("a number of ", noun, " that the privacy filter withholds (", value$suppressed, ")")
-    } else {
-      paste(format_integer(value), noun)
+  quote <- plan_quote
+  join <- plan_join
+  count <- plan_count_text
+  family <- design$family
+  coding <- character(0)
+  predictors <- rungs[[1L]]$ir$predictors
+  for (i in seq_along(predictors)) {
+    predictor <- predictors[[i]]
+    if (isTRUE(predictor$frozen)) {
+      coding <- c(coding, paste0(
+        "Coding of ", quote(names(predictors)[i]), ": ", predictor$contrast,
+        " contrasts against the reference level ", quote(level_label(predictor$reference)),
+        ", one numeric column for each other level in every formula below."
+      ))
     }
   }
+  # No formula of the text writes the weights, so a line of their own names
+  # them.
+  weights <- rungs[[1L]]$ir$weights
   lines <- c(
     "Analysis plan",
     "",
@@ -65,6 +68,16 @@ preregistration_text <- function(plan) {
     } else {
       paste0("Declaration hash: ", design$declaration_hash)
     },
+    paste0("Family: ", family$name, ", with the link ", family$link, switch(family$source,
+      argument = ".",
+      declaration = ", which the declared measurement of the response implies.",
+      default = ", the default when no family is given."
+    )),
+    if (!is.null(weights)) {
+      paste0("Weights: each observation is weighted by ", quote(weights$variable),
+             ", which no formula below writes.")
+    },
+    coding,
     "",
     "Ceiling",
     "",
@@ -149,11 +162,55 @@ preregistration_text <- function(plan) {
     lines <- c(lines, "", "Execution bindings", "")
     for (entry in plan$bindings) {
       binding <- entry$binding
-      lines <- c(lines, paste0(binding$engine$name, " ", binding$engine$version, " (",
-                               binding$language, "): ", entry$hash))
+      lines <- c(lines, paste0(
+        binding$engine$name, " ", binding$engine$version, " (", binding$language, ")",
+        if (!is.null(binding[["function"]])) paste0(", ", binding[["function"]]),
+        if (!is.null(binding$family_call)) paste0(" with the family ", binding$family_call),
+        if (identical(binding$priors, "engine_defaults")) {
+          paste0(", with the default priors of ", binding$engine$name)
+        },
+        ": ", entry$hash
+      ))
     }
   }
   paste0(paste(lines, collapse = "\n"), "\n")
+}
+
+# --- Phrases that the texts of a plan share ------------------------------------------
+
+# A plan validated as validate_plan() validates it, with its members in
+# canonical order, which the texts of a plan read.
+plan_for_text <- function(plan) {
+  plan <- validate_plan(plan)
+  parse_json_bytes(canonical_bytes(mark_input_strings(plan), "hashable"), "hashable")
+}
+
+# x between single quotation marks.
+plan_quote <- function(x) {
+  paste0("'", x, "'")
+}
+
+# One item as it is, two as 'a and b' and more as 'a, b and c'.
+plan_join <- function(items) {
+  if (length(items) <= 1L) {
+    return(paste(items, collapse = ""))
+  }
+  paste(paste(items[-length(items)], collapse = ", "), "and", items[length(items)])
+}
+
+# A count of a plan with its noun: the number, 'fewer than k' or, for a count
+# that the privacy filter suppressed by another rule, a number that it
+# withholds, followed by the rule between brackets when `rule` is TRUE. The
+# noun `singular` follows a count of 1.
+plan_count_text <- function(value, noun, singular = noun, rule = TRUE) {
+  if (is.list(value) && !is.null(value$below)) {
+    paste("fewer than", format_integer(value$below), noun)
+  } else if (is.list(value)) {
+    paste0("a number of ", noun, " that the privacy filter withholds",
+           if (rule) paste0(" (", value$suppressed, ")") else "")
+  } else {
+    paste(format_integer(value), if (value == 1) singular else noun)
+  }
 }
 
 # The formula of an IR in the grammar of ir.md: the response, the fixed part

@@ -46,9 +46,14 @@ is missing when it equals, after NFC normalisation, one of the field's
 string. Every other value must have the lexical form of its field's type
 and be one of its categories, and after the last record the primary key
 and each unique key of the block are checked. A field without a type is
-read as text. Without a table block, every column has the missing value ''
-and the type number, boolean or string, inferred from its values in that
-order.
+read as text. Without a table block, every column has the missing value
+\code{""} and the type number, boolean or string, inferred from its values in
+that order. R's \code{write.csv()} writes a missing value as 'NA' unless told
+otherwise, and without a table block the reader takes 'NA' as text. A
+numeric column with a missing value then becomes a column of strings and
+enters a model as a categorical predictor. Write such files with
+\code{write.csv(x, path, row.names = FALSE, na = "")}, or list 'NA' among the
+\code{missingValues} of the declaration's table block.
 }
 \section{Errors}{
  A problem is signalled as an error of class

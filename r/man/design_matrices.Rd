@@ -18,8 +18,8 @@ rules of \code{\link[=formula_ir]{formula_ir()}}.}
 A list with these elements:
 \itemize{
 \item \code{design_sample} and \code{analysis_sample}: the rows of \code{data} in each
-sample, as integer row numbers counted from 1. The Python package
-counts them from 0.
+sample, as integer row numbers counted from 1 (from 0 in the Python
+package).
 \item \code{x}: a double matrix with one row for each row of the design sample
 and one column for each column of the fixed part, named as in the IR.
 \item \code{x_columns}: the names of the columns of \code{x}, in order.
@@ -50,7 +50,15 @@ Builds, for the data, the design and analysis samples of an IR that
 \code{\link[=formula_ir]{formula_ir()}} returned and the matrices and vectors of the model: the
 fixed-effects matrix X, with the columns that the sequential rule drops
 named separately, the random-effects matrix Z and the response, trials,
-offset and weight vectors.
+offset and weight vectors. Unlike \code{\link[=audit]{audit()}}, \code{design_matrices()} and
+\code{\link[=design_samples]{design_samples()}} keep no record of reading the outcome. The analysis
+sample depends on which values of the response are missing, and
+\code{design_matrices()} also returns the response and trials vectors. While
+the outcome must stay unread, as before a study is registered, call them
+on data whose response column, and trials column if any, holds only \code{NA}
+of the column's type, such as \code{NA_real_} for numbers. The analysis sample
+is then empty, and the design sample, which depends on neither column, is
+unchanged.
 }
 \details{
 The design sample holds the rows in which no column that the IR reads is

@@ -111,12 +111,13 @@ def formula_ir(
             the table block.
         coding: ``None``, or a dict with one entry for each predictor whose
             coding departs from the defaults, keyed by column name. An entry is
-            a dict with any of the members ``contrast`` ('treatment', 'sum' or
-            'simple'), ``reference`` (a level, as a str, an int or a bool) and
-            ``frozen`` (True or False) for a categorical predictor and
-            ``centring`` ('none', 'mean' or 'value'), ``significant_digits``
-            (1 to 15, with 'mean', by default 6) and ``value`` (a decimal
-            string, with 'value') for a numeric one.
+            a dict with any of the members ``contrast`` ('treatment', the
+            default, 'sum' or 'simple'), ``reference`` (a level, as a str, an
+            int or a bool, by default the first level) and ``frozen`` (True
+            or False) for a categorical predictor and ``centring`` ('none',
+            'mean' or 'value'), ``significant_digits`` (1 to 15, with 'mean',
+            by default 6) and ``value`` (a decimal string, with 'value') for a
+            numeric one.
         weights: ``None``, or the name of a column of precision weights.
         sample_columns: ``None``, or a list of the names of further columns
             whose missing values remove rows from the design sample. Columns
@@ -141,7 +142,8 @@ def formula_ir(
             is not valid gives the error of :func:`validate_declaration`, and
             a string with a surrogate code point gives E1206 at its JSON
             Pointer, such as /formula or /data/<column>/<row>.
-        TypeError: An argument of the wrong type.
+        TypeError: An argument of the wrong type, such as data given as the
+            second argument, which is the declaration.
         ValueError: Data whose columns cannot be read.
 
     Examples:
@@ -183,6 +185,11 @@ def formula_ir(
 
     if data is not None and not isinstance(data, pd.DataFrame):
         raise TypeError("'data' must be None or a pandas DataFrame.")
+    # The declaration comes second, as in R, whereas audit(), design_plan()
+    # and draft_design() take the data first, so data given in its place
+    # get a hint in place of the error of a value without a JSON form.
+    if isinstance(declaration, pd.DataFrame):
+        raise TypeError("'declaration' must be None, a path or a dict. Give the data as data=.")
     if weights is not None and not isinstance(weights, str):
         raise TypeError("'weights' must be None or a column name.")
     if sample_columns is not None and (

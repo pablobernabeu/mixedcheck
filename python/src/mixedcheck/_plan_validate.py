@@ -31,14 +31,21 @@ PLAN_VERSION_PATTERN = re.compile(r"0\.1\.(0|[1-9][0-9]*)")
 def validate_plan(plan: Any) -> Any:
     """Validate a plan.
 
-    Validates a plan in the four stages of the plan specification and stops
-    after the first stage that finds a problem: reading in the hashable
-    profile, the version at ``/plan_version``, the structure against the plan
-    schema, with the IR schema for every IR, and the rules in code: the
-    recorded hashes, the rungs and verdicts of the design and its bindings,
-    the protected set in every rung, a terminal state that this package can
-    run and that suits the design, the unique grouping factors of the ceiling
-    and the rule of ir.md for every IR.
+    Validates a plan in the four stages of the `plan specification
+    <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md>`_
+    and stops after the first stage that finds a problem. The first three
+    stages read the plan in the hashable profile, check the version at
+    ``/plan_version`` and check the structure against the plan schema, with
+    the IR schema for every IR. The fourth applies the rules in code, which
+    check the recorded hashes, the rungs and verdicts of the design and its
+    bindings, and the protected set in every rung. They also check that this
+    package can run the terminal state and that the state suits the design,
+    and that the ceiling lists each grouping factor of its IR once and in IR
+    order. Last, they check that a family taken from the declaration has a
+    response in rung 0 and that every IR has the canonical form that the
+    `IR specification
+    <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md>`_
+    requires of it.
 
     Args:
         plan: A plan: the path of a file or the value that
@@ -50,11 +57,12 @@ def validate_plan(plan: Any) -> Any:
 
     Raises:
         MixedcheckError: A plan that is not valid, with the issues of the first
-            stage that finds any, as :func:`validate_results` reports them:
-            one from reading, E1441 for the version, the structural issues, or
-            the issues of the rules in code, E1321, E6101 and E7301 to E7309,
-            among them E7307 for the terminal state cluster_robust_cr2, which
-            this package cannot run, sorted by pointer, code and message and
+            stage that finds any, as :func:`validate_results` reports them.
+            That stage gives a problem from reading, E1441 for the version,
+            the structural issues or the issues of the rules in code: E1321,
+            E6101, E7301 to E7309, E7318 and E7319. Among them is E7307 for
+            the terminal state cluster_robust_cr2, which this package cannot
+            run. The issues are sorted by pointer, code and message and
             capped at 100.
         TypeError: A plan that is neither a path nor a dict.
 
@@ -155,6 +163,16 @@ def plan_rule_issues(p: Mapping[str, Any]) -> list[dict[str, Any]]:
                 path_pointer("ceiling", "factors", i, "factor"),
                 {"name": p["ceiling"]["factors"][i]["factor"]},
             )
+    # The ceiling lists the grouping factors of the random terms of its IR,
+    # each once and in IR order, as design_plan() writes them (documents.md,
+    # E7318). A repeated factor therefore gives both E7308 and E7318.
+    in_ir = list(dict.fromkeys(comparison_form(t["factor"]) for t in p["ceiling"]["ir"]["random"]))
+    if factors != in_ir:
+        add("E7318", "/ceiling/factors")
+    # A family is taken from the declared measurement of the response only
+    # when there is a response (documents.md, E7319).
+    if design["family"]["source"] == "declaration" and "response" not in rungs[0]["ir"]:
+        add("E7319", "/design/family/source")
     irs = [(p["ceiling"]["ir"], "/ceiling/ir")] + [
         (rung["ir"], path_pointer("design", "rungs", r, "ir")) for r, rung in enumerate(rungs)
     ]

@@ -62,64 +62,99 @@ declare_variable(
 declare_estimand(id, term, kind = NULL, focal = NULL, outcome = NULL)
 }
 \arguments{
-\item{units}{\code{NULL} or a list of units, from \code{declare_unit()}.}
+\item{units}{For \code{declaration()}, \code{NULL} or a list of units, each from
+\code{declare_unit()} or a named list. For \code{declare_crossing()}, the names of
+the two crossed units.}
 
-\item{crossings}{\code{NULL} or a list of crossings, from \code{declare_crossing()}.}
+\item{crossings}{\code{NULL} or a list of crossings, each from
+\code{declare_crossing()} or a named list.}
 
 \item{observation}{\code{NULL} or the observation block, from
-\code{declare_observation()}.}
+\code{declare_observation()} or a named list.}
 
-\item{assignment}{\code{NULL} or a list of assignments, from
-\code{declare_assignment()}.}
+\item{assignment}{\code{NULL} or a list of assignments, each from
+\code{declare_assignment()} or a named list.}
 
 \item{variables}{\code{NULL} or a list of variables named by column, each from
-\code{declare_variable()}.}
+\code{declare_variable()} or a named list.}
 
-\item{estimands}{\code{NULL} or a list of estimands, from \code{declare_estimand()}.}
+\item{estimands}{\code{NULL} or a list of estimands, each from
+\code{declare_estimand()} or a named list.}
 
 \item{table}{\code{NULL} or the table block, a named list in the form of
-declarations.md (table).}
+\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md}{declarations.md}
+(table).}
 
-\item{title, goal, disclosure_unit}{\code{NULL} or a string.}
+\item{title, goal, disclosure_unit}{\code{NULL} or a string. \code{title} is the title
+of the study, \code{goal} is 'confirmatory' or 'exploratory', and
+\code{disclosure_unit} names the declared unit whose distinct members the
+privacy rules count.}
 
-\item{features}{\code{NULL} or a character vector of features.}
+\item{features}{\code{NULL} or a character vector of features, any of
+'cluster_randomised', 'multisite', 'stepped_wedge', 'partially_nested',
+'longitudinal', 'intensive_longitudinal', 'family', 'crossed_experiment',
+'counterbalanced', 'trial_level', 'corpus' and 'observational'.}
 
 \item{provenance}{\code{NULL} or the provenance block as a named list.}
 
 \item{vocabulary}{The vocabulary version.}
 
-\item{minimal}{Whether the declaration must be a minimal declaration.}
+\item{minimal}{Whether the declaration must be a minimal declaration, as
+\code{\link[=validate_declaration]{validate_declaration()}} defines it.}
 
-\item{name}{The name of the unit.}
+\item{name}{The name of the unit, unique among the units.}
 
-\item{columns}{The columns that label a member of the unit.}
+\item{columns}{The columns whose values together label a member of the
+unit.}
 
 \item{nested_in, id_scope, membership}{\code{NULL} or a string, as
-declarations.md (units) defines them.}
+\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md}{declarations.md}
+(units) defines them. \code{nested_in} names the declared unit whose members
+contain the members of this unit. \code{id_scope} is 'global', when a label
+denotes the same member wherever it appears, or 'within_parent', when
+labels are unique only within a member of the parent unit. It is
+required with \code{nested_in} and allowed only with it. \code{membership}, allowed
+only with \code{nested_in}, is 'fixed', the default, when each member stays in
+one member of the parent unit, 'may_change_over_time' or 'multiple'.}
 
 \item{role}{For \code{declare_unit()}, \code{NULL} or the role of the members of
-the unit, and for \code{declare_variable()}, the role of the column.}
+the unit, one of 'participant', 'item', 'cluster', 'site', 'family',
+'dyad', 'rater', 'session', 'trial', 'channel' and 'other'. For
+\code{declare_variable()}, the role of the column, one of 'outcome',
+'assigned', 'baseline_covariate', 'time_varying_covariate',
+'post_assignment_covariate', 'mediator', 'outcome_derived', 'time',
+'block', 'weight', 'offset', 'exclusion_flag', 'id' and 'auxiliary'.}
 
 \item{list_column}{\code{NULL} or the column that holds the counterbalancing
 list, the member \code{list} of a crossing.}
 
-\item{key}{\code{NULL} or the columns that identify a row.}
+\item{key}{\code{NULL} or the columns whose values together identify a row.}
 
-\item{unit}{\code{NULL} or the unit of which each row is one member, or, for
-\code{declare_assignment()}, the unit whose members were assigned.}
+\item{unit}{For \code{declare_observation()}, \code{NULL} or the declared unit of
+which each row is one member. For \code{declare_assignment()}, the declared
+unit whose members were assigned.}
 
-\item{time_column, time_kind, time_within}{\code{NULL} or the column, kind and
-unit of the time of a row, the members of \code{time}.}
+\item{time_column, time_kind, time_within}{\code{NULL} or a string, the members
+of \code{time}. \code{time_column} is the column that places a row in time,
+\code{time_kind} is 'occasion', 'timestamp', 'trial_index' or
+'duration_since_start', and \code{time_within} names the declared unit within
+whose members time runs.}
 
 \item{column}{The assigned column.}
 
 \item{randomised}{Whether the assignment was randomised.}
 
-\item{level}{\code{NULL}, 'between_unit' or 'within_unit'.}
+\item{level}{\code{NULL}, 'between_unit' or 'within_unit'. Without it, the
+level is inferred from the data.}
 
-\item{blocks}{\code{NULL} or the units within whose members assignment was made.}
+\item{blocks}{\code{NULL} or the declared units within whose members the
+assignment was made.}
 
-\item{measurement}{\code{NULL} or the measurement level.}
+\item{measurement}{\code{NULL} or the measurement level, one of 'continuous',
+'binary', 'binomial', 'count', 'bounded_score', 'ordinal' and
+'positive_duration'. Without a \code{family} argument, the measurement that
+the declaration gives the response sets the family class of \code{\link[=audit]{audit()}}
+and the family that \code{\link[=design_plan]{design_plan()}} records in a plan.}
 
 \item{derived_from}{\code{NULL} or the columns the column was computed from.}
 
@@ -139,12 +174,19 @@ or 'log', of the exposure, the members of \code{exposure}.}
 
 \item{kind}{\code{NULL}, 'total_effect', 'direct_effect' or 'association'.}
 
-\item{focal}{\code{NULL}, \code{TRUE} or \code{FALSE}. Absent, an estimand is focal.}
+\item{focal}{\code{NULL}, \code{TRUE} or \code{FALSE}. Absent, an estimand is focal, and
+for each grouping factor that is a declared unit, \code{\link[=design_plan]{design_plan()}}
+protects the slope of the variables of its term that vary within the
+factor.}
 
 \item{outcome}{\code{NULL} or the outcome column of the estimand.}
 }
 \value{
-The declaration, as \code{\link[=validate_declaration]{validate_declaration()}} returns it.
+\code{declaration()} returns the declaration, invisibly, as
+\code{\link[=validate_declaration]{validate_declaration()}} returns it. Each \verb{declare_*()} helper returns a
+named list of the members that its arguments give, without those left
+\code{NULL}, which is one entry of its block of \code{declaration()} or, for
+\code{declare_observation()}, the observation block itself.
 }
 \description{
 Assembles a declaration of vocabulary 0.1 from its blocks and validates it
@@ -153,6 +195,21 @@ with \code{\link[=validate_declaration]{validate_declaration()}}. The entries of
 \code{declare_assignment()}, \code{declare_variable()} and \code{declare_estimand()}, or
 are written as named lists. A block left \code{NULL} is absent. The result is
 the declaration that the same JSON file gives, with the same hash.
+}
+\details{
+\code{declare_unit()} describes one kind of unit of the design, such as the
+pupils or the schools. \code{declare_crossing()} declares two units whose
+members are crossed, as subjects with items, so that a member of each
+meets several members of the other. \code{declare_observation()} says what a
+row of the data is and, with the members of \code{time}, when it was observed.
+\code{declare_assignment()} declares a column whose values were assigned to the
+members of a unit, such as the arm of a trial. \code{declare_variable()}
+declares the role of a column and, for a response, how it was measured.
+\code{declare_estimand()} names an effect that the study sets out to estimate.
+
+Each \verb{declare_*()} helper checks the types of its arguments, and
+\code{declaration()} checks their values when it validates the declaration
+that holds the entry.
 }
 \section{Errors}{
  Arguments of the wrong type give an ordinary error, and

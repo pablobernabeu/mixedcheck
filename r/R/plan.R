@@ -1,7 +1,7 @@
 # The Stream B plan (02-decisions.md, Q3, and docs/spec/documents.md, Plan,
 # version 0.1): design_plan() derives the design-implied ceiling, restricts
 # it to identifiable terms, builds the outcome-free ladder with its protected
-# set and writes the plan with its design-plan hash and an execution binding.
+# set and writes the plan with its design-plan hash and execution bindings.
 
 # The stopping rules of the first 0.x release, with their versions and
 # parameters as decimal strings (documents.md, The design section).
@@ -23,11 +23,12 @@ plan_key <- strrep("00", 32L)
 
 #' Build the plan of a design
 #'
-#' Builds the plan of a design without reading the outcome: the
-#' design-implied ceiling of each grouping factor, its identifiability
-#' verdict, an outcome-free ladder of nested rungs with its protected set, the
-#' stopping rule, the terminal state, the design-plan hash and, when lme4 is
-#' installed, an execution binding for lme4.
+#' Builds the plan of a design without reading the outcome: the family of
+#' the model, the design-implied ceiling of each grouping factor, its
+#' identifiability verdict, an outcome-free ladder of nested rungs with its
+#' protected set, the stopping rule, the terminal state, the design-plan hash
+#' and an execution binding for lme4 and one for brms, each when its engine
+#' is installed.
 #'
 #' The formula gives the fixed part and the grouping factors. The random
 #' slopes it writes are ignored, since the ceiling of each grouping factor is
@@ -55,41 +56,94 @@ plan_key <- strrep("00", 32L)
 #' for each rung. A rung that is not identified is left out. The last rung is
 #' the protected rung.
 #'
-#' The protected set comes from the declaration: the random intercept of
-#' every grouping factor whose columns are the label columns of a declared
+#' The protected set comes from the declaration. It holds the random intercept
+#' of every grouping factor whose columns are the label columns of a declared
 #' unit, with the reason randomisation_unit for the unit of a randomised
-#' assignment and replication_unit otherwise, and for each focal estimand and
-#' each grouping factor, the slope of the variables of its term that vary
-#' within the factor: focal_slope for a main effect, focal_interaction_slope
-#' for an interaction all of whose variables vary within the factor and
+#' assignment and replication_unit otherwise. For each focal estimand and each
+#' grouping factor that is a declared unit, it also holds the slope of the
+#' variables of the estimand's term that vary within the factor. The reason
+#' is focal_slope for a main effect, focal_interaction_slope for an
+#' interaction all of whose variables vary within the factor and
 #' cross_level_interaction_slope for the lower-level part of an interaction
-#' that some variable crosses levels in. Without a focal estimand, the ladder
-#' is exploratory: it has no protected set, rule or terminal state and drops
+#' that some variable crosses levels in. Nothing is protected for a grouping
+#' factor that is not a declared unit. Without a focal estimand, the ladder
+#' is exploratory. It has no protected set, rule or terminal state and drops
 #' slopes only. A declaration with focal estimands must be a minimal
-#' declaration (declarations.md).
+#' declaration
+#' ([declarations.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md)).
 #'
 #' The design section of the plan, which the design-plan hash covers, holds
-#' every IR with each 'mean' centring as its rule and significant digits, as
-#' before the data are seen, since a plan is a document to share
-#' (documents.md, inputs). The counts of the ceiling are those that a
-#' shareable audit of the ceiling writes, a count that the privacy filter
-#' suppresses written as `{"below": k}` or `{"suppressed": detail}`.
+#' the family of the model with its default link and its source: `family`
+#' when it is given, otherwise the family that the declared measurement of
+#' the response implies, binomial for 'binary' and 'binomial', poisson for
+#' 'count' and cumulative for 'ordinal', and otherwise gaussian. It also
+#' holds every IR with each 'mean' centring as its rule and significant
+#' digits, as before the data are seen, since a plan is a document to share
+#' ([documents.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md),
+#' inputs). The counts of the ceiling are those that a shareable audit of
+#' the ceiling writes, a count that the privacy filter suppresses written as
+#' `{"below": k}` or `{"suppressed": detail}`.
+#'
+#' The binding for lme4 names the function that fits the family: lmer for
+#' gaussian, glmer for binomial, poisson, gamma and inverse_gaussian, with
+#' the family argument it takes, such as `binomial(link = "logit")`, and
+#' glmer.nb for negative_binomial. Each rung is encoded as an lme4 formula,
+#' whose left-hand side is `log(y)` for a response written with log(),
+#' `cbind(y, n - y)` for a response with trials and `I(y == level)` for one
+#' with an event level. The lme4 formula does not write the weights of a
+#' plan with weights, which lme4 takes as the argument `weights` of the
+#' function that the binding names. lme4 fits neither the beta nor the
+#' cumulative family, so for these no rung is available to it.
+#'
+#' The binding for brms follows the one for lme4. It names the function brm
+#' with the brms family of the plan's family and its link, such as
+#' `bernoulli(link = "logit")` for a binomial response without trials.
+#' Since the plan records no priors, the binding states that brms keeps its
+#' default priors, and its sampler, NUTS, keeps its default settings. Each
+#' rung is encoded as a brms formula, written as the lme4 formula is, except
+#' that the trials and the weights follow the response after '|', as in
+#' `y | trials(n) + weights(w)`. Since brms accepts only names that
+#' `make.names()` leaves unchanged, the formula renames every other name,
+#' writing the column `cond[b]` as `cond.b.`, for example. The binding's
+#' member `names` records each new name, under which the column is given
+#' to `brm()`.
 #'
 #' @inheritParams audit
 #' @param data A data frame or the path of a CSV file. It must hold the
 #'   columns that the formula reads, but the outcome is never read, so a plan
 #'   made before the data are collected can use a column of missing values.
-#' @param rule The stopping rule: 'localised_backoff', the default,
-#'   'protected_lrt', with alpha 0.2, or 'no_reduction'.
+#'   R's `write.csv()` writes a missing value as 'NA' unless told otherwise,
+#'   and without a table block the reader takes 'NA' as text. A numeric
+#'   column with a missing value then becomes a column of strings and enters
+#'   the model as a categorical predictor. Write such files with
+#'   `write.csv(x, path, row.names = FALSE, na = "")`, or list 'NA' among the
+#'   `missingValues` of the declaration's table block.
+#' @param family `NULL`, or the name of the family of the model that will be
+#'   fitted: 'gaussian', 'binomial', 'poisson', 'negative_binomial', 'beta',
+#'   'gamma', 'inverse_gaussian' or 'cumulative'. `NULL` takes the family
+#'   that the declared measurement of the response implies, or gaussian.
+#' @param rule The stopping rule that will choose the confirmatory rung
+#'   among the fitted rungs, recorded in the plan with its version. This
+#'   release records the rule and fits no model. 'localised_backoff', the
+#'   default, steps to the next rung when a rung does not converge. When a
+#'   zero-variance direction of a rung's random effects involves unprotected
+#'   terms alone, it steps to the next rung that drops those terms, and
+#'   otherwise it keeps the rung. 'protected_lrt' steps to the next rung for
+#'   as long as the likelihood-ratio test of a rung against the next is not
+#'   significant at alpha 0.2 (Matuschek et al., 2017), and 'no_reduction'
+#'   keeps rung 0. No rule goes past the protected rung. Without a focal
+#'   estimand, the plan has no rule, and the argument is ignored.
 #' @param terminal The terminal state for when the protected rung fails:
 #'   'no_confirmatory_model' or 'cluster_robust_cr2', which needs nested
-#'   grouping factors.
+#'   grouping factors. Without a focal estimand, the plan has no terminal
+#'   state, and the argument is ignored.
 #' @param outcome_access The highest tier at which the outcome had been read
 #'   when the plan is made: 'T0' for a plan made outcome-blind, and 'T1' or
 #'   'T2' for one made after outcome inspection, which the plan records.
-#' @return The plan, a named list in the form that [read_json_strict()]
-#'   returns in the hashable profile, which [validate_plan()] accepts. Write
-#'   it with `writeBin(canonical_bytes(plan, "hashable"), path)`.
+#' @return The plan, invisibly, a named list in the form that
+#'   [read_json_strict()] returns in the hashable profile, which
+#'   [validate_plan()] accepts. Write it with
+#'   `writeBin(canonical_bytes(plan, "hashable"), path)`.
 #' @section Errors: A plan that cannot be built gives an error of class
 #'   `mixedcheck_error` with one issue: the errors of [audit()] for its
 #'   inputs, the issues of a declaration with focal estimands that is not a
@@ -104,14 +158,20 @@ plan_key <- strrep("00", 32L)
 #'   Random effects structure for confirmatory hypothesis testing: Keep it
 #'   maximal. *Journal of Memory and Language, 68*(3), 255-278.
 #'   \doi{10.1016/j.jml.2012.11.001}
+#'
+#'   Matuschek, H., Kliegl, R., Vasishth, S., Baayen, H., & Bates, D.
+#'   (2017). Balancing Type I error and power in linear mixed models.
+#'   *Journal of Memory and Language, 94*, 305-315.
+#'   \doi{10.1016/j.jml.2017.01.001}
 #' @family plans
 #' @export
 #' @examples
 #' # Fixture Z05N of the pathology zoo: a slope of a predictor that varies
-#' # within pupils.
+#' # within subjects.
 #' fixture <- pathology_zoo("Z05N")
 #' plan <- design_plan(fixture$data, fixture$formula, fixture$declaration)
 #' plan$design_plan_hash
+#' plan$design$family
 #' cat(preregistration_text(plan))
 design_plan <- function(data, formula, declaration = NULL, family = NULL, coding = NULL,
                         weights = NULL, sample_columns = NULL, rule = "localised_backoff",
@@ -143,6 +203,7 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
     raise_issue("E7315")
   }
   family_class <- audit_family_class(arguments$family, base, declaration)
+  family <- plan_family(arguments$family, base, declaration)
   # The coding with every categorical predictor frozen, and the IR of the
   # formula under it, whose fixed part every rung shares.
   coding <- frozen_coding(coding, base)
@@ -174,6 +235,7 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
   if (!is.null(declaration)) {
     design$declaration_hash <- canonical_hash(declaration, "hashable")
   }
+  design$family <- family
   design$ladder <- if (length(focal)) "protected" else "exploratory"
   design$rungs <- lapply(seq_along(rung_irs), function(i) {
     rung <- list(ir = ir_without_means(rung_irs[[i]]))
@@ -211,8 +273,7 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
   plan$ceiling <- ceiling_section(data, ceiling_state, ceiling_ir, restricted, setting,
                                   arguments)
   plan$verdicts <- lapply(ladder$verdicts, function(verdict) list(value = verdict))
-  binding <- lme4_binding(design, design_hash)
-  plan$bindings <- if (is.null(binding)) list() else list(binding)
+  plan$bindings <- plan_bindings(design, design_hash)
   plan <- parse_json_bytes(canonical_bytes(plan, "hashable"), "hashable")
   validate_plan(plan)
 }
@@ -240,6 +301,33 @@ focal_estimands <- function(declaration) {
     )
   }
   found
+}
+
+# The default link of each family (documents.md, The design section).
+family_links <- c(gaussian = "identity", binomial = "logit", poisson = "log",
+                  negative_binomial = "log", beta = "logit", gamma = "inverse",
+                  inverse_gaussian = "1/mu^2", cumulative = "logit")
+
+# The family of a plan with its default link and its source: the family
+# argument, with the source 'argument', or else the family that the declared
+# measurement of the response implies, as the family class reads it
+# (registry.md, Family classes), with the source 'declaration', or else
+# gaussian, with the source 'default'.
+plan_family <- function(family, ir, declaration) {
+  source <- "argument"
+  if (is.null(family)) {
+    family <- switch(declared_measurement(ir, declaration) %||% "",
+      binary = , binomial = "binomial",
+      count = "poisson",
+      ordinal = "cumulative",
+      ""
+    )
+    source <- if (nzchar(family)) "declaration" else "default"
+    if (!nzchar(family)) {
+      family <- "gaussian"
+    }
+  }
+  list(name = family, link = family_links[[family]], source = source)
 }
 
 # The coding argument, as the caller gives it, with frozen set to TRUE for
@@ -905,67 +993,312 @@ plan_count <- function(finding, name, min_count) {
   list(suppressed = detail)
 }
 
-# --- The execution binding ---------------------------------------------------------------
+# --- The execution bindings ---------------------------------------------------------------
 
-# The execution binding of the plan for lme4 (documents.md, Execution
-# bindings), when lme4 is installed: its version, the optimisers in order of
-# use, the second serving as the restart, and the formula of each rung over
-# columns named as the IR names the columns of X, which hold the values of X,
-# so that frozen factors and centred predictors enter as the plan codes them.
-lme4_binding <- function(design, design_hash) {
-  if (!package_installed("lme4")) {
-    return(NULL)
+# The execution bindings of a plan in R (documents.md, The plan builder): the
+# binding for lme4 and then the one for brms, each when its engine is
+# installed.
+plan_bindings <- function(design, design_hash) {
+  bindings <- list()
+  if (engine_installed("lme4")) {
+    bindings[[length(bindings) + 1L]] <- lme4_binding(design, design_hash,
+                                                      engine_version("lme4"))
   }
-  binding <- list(
-    design_plan_hash = design_hash,
-    language = "R",
-    engine = list(name = "lme4", version = utils::packageDescription("lme4")[["Version"]]),
-    optimisers = list(list(name = "nloptwrap", settings = empty_object()),
-                      list(name = "Nelder_Mead", settings = empty_object())),
-    rungs = lapply(design$rungs, function(rung) {
-      list(availability = list(value = "available"), encoding = lme4_encoding(rung$ir))
-    })
-  )
+  if (engine_installed("brms")) {
+    bindings[[length(bindings) + 1L]] <- brms_binding(design, design_hash,
+                                                      engine_version("brms"))
+  }
+  bindings
+}
+
+# Whether an engine is installed, found without loading its namespace: a
+# binding needs only the engine's version, and loading brms would load Stan,
+# which takes seconds and much memory. A function of its own so that the
+# tests can take either branch.
+engine_installed <- function(package) {
+  nzchar(system.file(package = package))
+}
+
+# The version of an installed engine, a function of its own so that the
+# tests can give an engine that is not installed a version.
+engine_version <- function(package) {
+  utils::packageDescription(package)[["Version"]]
+}
+
+# A binding with its hash, the binding read back in the hashable profile.
+hashed_binding <- function(binding) {
   binding <- parse_json_bytes(canonical_bytes(binding, "hashable"), "hashable")
   list(binding = binding, hash = canonical_hash(binding, "hashable"))
 }
 
+# The lme4 function that fits each family that lme4 fits (documents.md, The
+# plan builder), and the R family that glmer is called with, with the plan's
+# link. lmer and glmer.nb take no family argument.
+lme4_functions <- c(gaussian = "lmer", binomial = "glmer", poisson = "glmer", gamma = "glmer",
+                    inverse_gaussian = "glmer", negative_binomial = "glmer.nb")
+lme4_families <- c(binomial = "binomial", poisson = "poisson", gamma = "Gamma",
+                   inverse_gaussian = "inverse.gaussian")
+
+# The execution binding of the plan for lme4 (documents.md, Execution
+# bindings), with the version of lme4: the function that fits the family
+# with its family argument, the optimisers in order of use, the second
+# serving as the restart, and the formula of each rung over columns named
+# as the IR names the columns of X, which hold the values of X, so that
+# frozen factors and centred predictors enter as the plan codes them. lme4
+# fits neither the beta nor the cumulative family, so for these the binding
+# has no function and every rung is not available.
+lme4_binding <- function(design, design_hash, version) {
+  fit <- lme4_functions[design$family$name]
+  family_name <- lme4_families[design$family$name]
+  binding <- list(
+    design_plan_hash = design_hash,
+    language = "R",
+    engine = list(name = "lme4", version = version),
+    optimisers = list(list(name = "nloptwrap", settings = empty_object()),
+                      list(name = "Nelder_Mead", settings = empty_object())),
+    rungs = lapply(design$rungs, function(rung) {
+      if (is.na(fit)) {
+        list(availability = list(value = "not_available", reason = "not_expressible",
+                                 detail = "lme4"))
+      } else {
+        list(availability = list(value = "available"), encoding = lme4_encoding(rung$ir))
+      }
+    })
+  )
+  if (!is.na(fit)) {
+    binding[["function"]] <- unname(fit)
+  }
+  if (!is.na(family_name)) {
+    binding$family_call <- paste0(family_name, "(link = \"", design$family$link, "\")")
+  }
+  hashed_binding(binding)
+}
+
 # The lme4 formula of an IR over columns named as its columns: the response,
-# the columns of X, the offsets and each random term with its columns.
+# the columns of X, the offsets and each random term with its columns. The
+# left-hand side is the response, its logarithm for the transform 'log', the
+# events and the failures for a response with trials and the indicator of
+# the event for a response with an event level. The weights are not written,
+# since lme4 takes them as the argument weights of the function that the
+# binding names.
 lme4_encoding <- function(ir) {
-  quote <- function(name) {
-    if (identical(name, "(Intercept)")) "1" else lme4_name(name)
-  }
-  columns <- vapply(ir$fixed$columns, function(c) c$name, "")
-  fixed <- if (length(columns) && columns[1L] == "(Intercept)") {
-    c("1", vapply(columns[-1L], quote, ""))
-  } else {
-    c("0", vapply(columns, quote, ""))
-  }
-  offsets <- vapply(ir$offsets, function(o) {
-    column <- lme4_name(o$variable)
-    paste0("offset(", if (o$transform == "log") paste0("log(", column, ")") else column, ")")
-  }, "")
-  random <- vapply(ir$random, function(term) {
-    columns <- vapply(term$columns, function(c) c$name, "")
-    lhs <- if (length(columns) && columns[1L] == "(Intercept)") {
-      c("1", vapply(columns[-1L], quote, ""))
-    } else {
-      c("0", vapply(columns, quote, ""))
-    }
-    grouping <- paste(vapply(unlist(term$grouping), lme4_name, ""), collapse = ":")
-    paste0("(", paste(lhs, collapse = " + "), " | ", grouping, ")")
-  }, "")
   response <- ir$response
   lhs <- if (is.null(response)) "" else {
     column <- lme4_name(response$variable)
-    if (response$transform == "log") paste0("log(", column, ") ") else paste0(column, " ")
+    if (response$transform == "log") {
+      paste0("log(", column, ") ")
+    } else if (!is.null(response$trials)) {
+      paste0("cbind(", column, ", ", lme4_name(response$trials), " - ", column, ") ")
+    } else if (!is.null(response$event_level)) {
+      paste0("I(", column, " == ", r_literal(response$event_level), ") ")
+    } else {
+      paste0(column, " ")
+    }
   }
-  paste0(lhs, "~ ", paste(c(fixed, offsets, random), collapse = " + "))
+  paste0(lhs, "~ ", encoding_terms(ir, lme4_name))
+}
+
+# The right-hand side of the formula of an IR for an engine, each name
+# written by `write`: the columns of X, the offsets and each random term
+# with its columns and its grouping variables.
+encoding_terms <- function(ir, write) {
+  columns_text <- function(columns) {
+    if (length(columns) && columns[1L] == "(Intercept)") {
+      c("1", vapply(columns[-1L], write, "", USE.NAMES = FALSE))
+    } else {
+      c("0", vapply(columns, write, "", USE.NAMES = FALSE))
+    }
+  }
+  fixed <- columns_text(vapply(ir$fixed$columns, function(c) c$name, ""))
+  offsets <- vapply(ir$offsets, function(o) {
+    column <- write(o$variable)
+    paste0("offset(", if (o$transform == "log") paste0("log(", column, ")") else column, ")")
+  }, "")
+  random <- vapply(ir$random, function(term) {
+    lhs <- columns_text(vapply(term$columns, function(c) c$name, ""))
+    grouping <- paste(vapply(unlist(term$grouping), write, "", USE.NAMES = FALSE),
+                      collapse = ":")
+    paste0("(", paste(lhs, collapse = " + "), " | ", grouping, ")")
+  }, "")
+  paste(c(fixed, offsets, random), collapse = " + ")
+}
+
+# The brms family of each family of a plan, called with the plan's link, a
+# binomial response without trials taking bernoulli (documents.md, The plan
+# builder).
+brms_families <- c(gaussian = "gaussian", binomial = "binomial", poisson = "poisson",
+                   negative_binomial = "negbinomial", beta = "Beta", gamma = "Gamma",
+                   inverse_gaussian = "inverse.gaussian", cumulative = "cumulative")
+
+# The execution binding of the plan for brms (documents.md, Execution
+# bindings), with the version of brms: the function brm with the brms family
+# of the plan's family, the default priors of brms, since the plan records
+# none, NUTS, the sampler of Stan, with brms's default settings, the names
+# that the encoding renames and the brms formula of each rung. brms can
+# express every rung.
+brms_binding <- function(design, design_hash, version) {
+  family <- design$family$name
+  if (family == "binomial" && is.null(design$rungs[[1L]]$ir$response$trials)) {
+    family <- "bernoulli"
+  } else {
+    family <- brms_families[[family]]
+  }
+  renamed <- brms_names(design$rungs)
+  binding <- list(
+    design_plan_hash = design_hash,
+    language = "R",
+    engine = list(name = "brms", version = version),
+    family_call = paste0(family, "(link = \"", design$family$link, "\")"),
+    priors = "engine_defaults",
+    optimisers = list(list(name = "NUTS", settings = empty_object())),
+    rungs = lapply(design$rungs, function(rung) {
+      list(availability = list(value = "available"), encoding = brms_encoding(rung$ir, renamed))
+    })
+  )
+  binding[["function"]] <- "brm"
+  if (length(renamed)) {
+    binding$names <- as.list(renamed)
+  }
+  hashed_binding(binding)
+}
+
+# The brms formula of an IR, written as lme4_encoding() writes it under the
+# names of the encoding, except that the trials of a response and the
+# weights are terms after '|', trials() first, joined by ' + ' when both are
+# present. A formula without a response has no left-hand side, so its
+# weights are not written.
+brms_encoding <- function(ir, renamed) {
+  write <- function(name) {
+    k <- match(name, names(renamed))
+    lme4_name(if (is.na(k)) name else renamed[[k]])
+  }
+  response <- ir$response
+  lhs <- if (is.null(response)) "" else {
+    column <- write(response$variable)
+    value <- if (response$transform == "log") {
+      paste0("log(", column, ")")
+    } else if (is.null(response$trials) && !is.null(response$event_level)) {
+      paste0("I(", column, " == ", r_literal(response$event_level), ")")
+    } else {
+      column
+    }
+    terms <- c(if (!is.null(response$trials)) paste0("trials(", write(response$trials), ")"),
+               if (!is.null(ir$weights)) paste0("weights(", write(ir$weights$variable), ")"))
+    paste0(value, if (length(terms)) paste0(" | ", paste(terms, collapse = " + ")), " ")
+  }
+  paste0(lhs, "~ ", encoding_terms(ir, write))
+}
+
+# The names that the brms encodings of the rungs write, in the order of
+# their first appearance in the encodings, rung by rung: the response, its
+# trials and the weights, the columns of X, the offsets, and the columns and
+# grouping variables of each random term. The intercept is written as 1.
+brms_written_names <- function(rungs) {
+  found <- character(0)
+  for (rung in rungs) {
+    ir <- rung$ir
+    response <- ir$response
+    found <- c(
+      found,
+      if (!is.null(response)) c(response$variable, response$trials, ir$weights$variable),
+      vapply(ir$fixed$columns, function(c) c$name, ""),
+      vapply(ir$offsets, function(o) o$variable, ""),
+      unlist(lapply(ir$random, function(term) {
+        c(vapply(term$columns, function(c) c$name, ""), as.character(unlist(term$grouping)))
+      }))
+    )
+  }
+  found <- unique(found)
+  found[found != "(Intercept)"]
+}
+
+# The names that the brms encoding renames, as a character vector of new
+# names named by the names of the IR. brms accepts only names that R's
+# make.names() leaves unchanged, without two underscores in a row or an
+# underscore at the end, and other than 'Intercept', so every other name is
+# renamed in the order of first appearance (documents.md, The plan builder):
+# each character other than an ASCII letter, an ASCII digit, '.' or '_'
+# becomes '.', each '_' followed by another '_' or at the end becomes '.',
+# 'X' is prefixed when the result starts with neither an ASCII letter nor a
+# '.' that is not followed by a digit, '.' is appended to a reserved word
+# and to 'Intercept', and '.1', '.2' and so on to a result that equals a
+# name of the encodings or an earlier new name, the first that makes it
+# differ from them all.
+brms_names <- function(rungs) {
+  written <- brms_written_names(rungs)
+  renamed <- character(0)
+  for (name in written) {
+    if (brms_accepts(name)) {
+      next
+    }
+    codepoints <- utf8ToInt(enc2utf8(name))
+    kept <- (codepoints >= 0x41L & codepoints <= 0x5AL) |
+      (codepoints >= 0x61L & codepoints <= 0x7AL) |
+      (codepoints >= 0x30L & codepoints <= 0x39L) | codepoints == 0x2EL | codepoints == 0x5FL
+    codepoints[!kept] <- 0x2EL
+    doubled <- codepoints == 0x5FL & c(codepoints[-1L] == 0x5FL, TRUE)
+    codepoints[doubled] <- 0x2EL
+    new <- intToUtf8(codepoints)
+    if (!grepl("^([A-Za-z]|[.](?![0-9]))", new, perl = TRUE)) {
+      new <- paste0("X", new)
+    }
+    if (r_reserved_word(new) || identical(new, "Intercept")) {
+      new <- paste0(new, ".")
+    }
+    candidate <- new
+    k <- 0L
+    while (candidate %in% c(written, renamed)) {
+      k <- k + 1L
+      candidate <- paste0(new, ".", k)
+    }
+    renamed[name] <- candidate
+  }
+  renamed
+}
+
+# Whether brms accepts a name as it is: a syntactic name of ASCII characters
+# that is not a reserved word, without two underscores in a row or an
+# underscore at the end, and other than 'Intercept'.
+brms_accepts <- function(name) {
+  r_syntactic(name) && !grepl("__|_$", name, perl = TRUE) && !identical(name, "Intercept")
+}
+
+# Whether a name is a syntactic name of ASCII characters that is not a
+# reserved word of R, which make.names() leaves unchanged in every locale.
+r_syntactic <- function(name) {
+  grepl("^([A-Za-z]|[.](?![0-9]))[A-Za-z0-9._]*$", name, perl = TRUE) && !r_reserved_word(name)
+}
+
+# Whether a name is a reserved word of R (?Reserved).
+r_reserved_word <- function(name) {
+  name %in% c("if", "else", "repeat", "while", "function", "for", "in", "next", "break",
+              "TRUE", "FALSE", "NULL", "Inf", "NaN", "NA", "NA_integer_", "NA_real_",
+              "NA_character_", "NA_complex_", "...") ||
+    grepl("^[.][.][0-9]+$", name, perl = TRUE)
 }
 
 # A name between backquotes as R parses it, with each backslash and backquote
 # escaped by a backslash.
 lme4_name <- function(name) {
   paste0("`", gsub("`", "\\`", gsub("\\", "\\\\", name, fixed = TRUE), fixed = TRUE), "`")
+}
+
+# A category value as an R literal: a string between double quotes, with
+# each backslash and double quote escaped by a backslash and each control
+# character written as \u and four hexadecimal digits, which an encoding
+# cannot hold as it is, and an integer in decimal digits, which R reads as a
+# double that holds it exactly.
+r_literal <- function(value) {
+  if (!is.character(value)) {
+    return(format_integer(value))
+  }
+  text <- gsub("\"", "\\\"", gsub("\\", "\\\\", value, fixed = TRUE), fixed = TRUE)
+  codepoints <- utf8ToInt(text)
+  control <- codepoints <= 0x1FL | (codepoints >= 0x7FL & codepoints <= 0x9FL)
+  if (any(control)) {
+    pieces <- as.list(codepoints)
+    pieces[control] <- lapply(sprintf("\\u%04x", codepoints[control]), utf8ToInt)
+    text <- intToUtf8(unlist(pieces, use.names = FALSE))
+  }
+  paste0("\"", text, "\"")
 }

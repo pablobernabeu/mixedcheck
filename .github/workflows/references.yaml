@@ -1,8 +1,8 @@
 # Checks the title, year, journal, volume, issue, pages and authors of every
 # reference with a DOI in docs/ against its Crossref record
 # (.github/scripts/check_references.py). It runs when started by hand or when
-# the label 'references' is added to a pull request, because the cloud
-# sessions cannot reach Crossref.
+# the label 'references' is added to a pull request, because some
+# development environments cannot reach Crossref.
 name: references
 
 on:

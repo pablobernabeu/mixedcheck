@@ -12,23 +12,53 @@
 #' are written as named lists. A block left `NULL` is absent. The result is
 #' the declaration that the same JSON file gives, with the same hash.
 #'
-#' @param units `NULL` or a list of units, from `declare_unit()`.
-#' @param crossings `NULL` or a list of crossings, from `declare_crossing()`.
+#' `declare_unit()` describes one kind of unit of the design, such as the
+#' pupils or the schools. `declare_crossing()` declares two units whose
+#' members are crossed, as subjects with items, so that a member of each
+#' meets several members of the other. `declare_observation()` says what a
+#' row of the data is and, with the members of `time`, when it was observed.
+#' `declare_assignment()` declares a column whose values were assigned to the
+#' members of a unit, such as the arm of a trial. `declare_variable()`
+#' declares the role of a column and, for a response, how it was measured.
+#' `declare_estimand()` names an effect that the study sets out to estimate.
+#'
+#' Each `declare_*()` helper checks the types of its arguments, and
+#' `declaration()` checks their values when it validates the declaration
+#' that holds the entry.
+#'
+#' @param units For `declaration()`, `NULL` or a list of units, each from
+#'   `declare_unit()` or a named list. For `declare_crossing()`, the names of
+#'   the two crossed units.
+#' @param crossings `NULL` or a list of crossings, each from
+#'   `declare_crossing()` or a named list.
 #' @param observation `NULL` or the observation block, from
-#'   `declare_observation()`.
-#' @param assignment `NULL` or a list of assignments, from
-#'   `declare_assignment()`.
+#'   `declare_observation()` or a named list.
+#' @param assignment `NULL` or a list of assignments, each from
+#'   `declare_assignment()` or a named list.
 #' @param variables `NULL` or a list of variables named by column, each from
-#'   `declare_variable()`.
-#' @param estimands `NULL` or a list of estimands, from `declare_estimand()`.
+#'   `declare_variable()` or a named list.
+#' @param estimands `NULL` or a list of estimands, each from
+#'   `declare_estimand()` or a named list.
 #' @param table `NULL` or the table block, a named list in the form of
-#'   declarations.md (table).
-#' @param title,goal,disclosure_unit `NULL` or a string.
-#' @param features `NULL` or a character vector of features.
+#'   [declarations.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md)
+#'   (table).
+#' @param title,goal,disclosure_unit `NULL` or a string. `title` is the title
+#'   of the study, `goal` is 'confirmatory' or 'exploratory', and
+#'   `disclosure_unit` names the declared unit whose distinct members the
+#'   privacy rules count.
+#' @param features `NULL` or a character vector of features, any of
+#'   'cluster_randomised', 'multisite', 'stepped_wedge', 'partially_nested',
+#'   'longitudinal', 'intensive_longitudinal', 'family', 'crossed_experiment',
+#'   'counterbalanced', 'trial_level', 'corpus' and 'observational'.
 #' @param provenance `NULL` or the provenance block as a named list.
 #' @param vocabulary The vocabulary version.
-#' @param minimal Whether the declaration must be a minimal declaration.
-#' @return The declaration, as [validate_declaration()] returns it.
+#' @param minimal Whether the declaration must be a minimal declaration, as
+#'   [validate_declaration()] defines it.
+#' @return `declaration()` returns the declaration, invisibly, as
+#'   [validate_declaration()] returns it. Each `declare_*()` helper returns a
+#'   named list of the members that its arguments give, without those left
+#'   `NULL`, which is one entry of its block of `declaration()` or, for
+#'   `declare_observation()`, the observation block itself.
 #' @section Errors: Arguments of the wrong type give an ordinary error, and
 #'   a declaration that is not valid the error of [validate_declaration()].
 #' @family declarations
@@ -78,10 +108,18 @@ declaration <- function(units = NULL, crossings = NULL, observation = NULL, assi
 }
 
 #' @rdname declaration
-#' @param name The name of the unit.
-#' @param columns The columns that label a member of the unit.
+#' @param name The name of the unit, unique among the units.
+#' @param columns The columns whose values together label a member of the
+#'   unit.
 #' @param nested_in,id_scope,membership `NULL` or a string, as
-#'   declarations.md (units) defines them.
+#'   [declarations.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md)
+#'   (units) defines them. `nested_in` names the declared unit whose members
+#'   contain the members of this unit. `id_scope` is 'global', when a label
+#'   denotes the same member wherever it appears, or 'within_parent', when
+#'   labels are unique only within a member of the parent unit. It is
+#'   required with `nested_in` and allowed only with it. `membership`, allowed
+#'   only with `nested_in`, is 'fixed', the default, when each member stays in
+#'   one member of the parent unit, 'may_change_over_time' or 'multiple'.
 #' @export
 declare_unit <- function(name, columns, nested_in = NULL, id_scope = NULL, membership = NULL,
                          role = NULL) {
@@ -103,11 +141,15 @@ declare_crossing <- function(units, list_column = NULL) {
 }
 
 #' @rdname declaration
-#' @param key `NULL` or the columns that identify a row.
-#' @param unit `NULL` or the unit of which each row is one member, or, for
-#'   `declare_assignment()`, the unit whose members were assigned.
-#' @param time_column,time_kind,time_within `NULL` or the column, kind and
-#'   unit of the time of a row, the members of `time`.
+#' @param key `NULL` or the columns whose values together identify a row.
+#' @param unit For `declare_observation()`, `NULL` or the declared unit of
+#'   which each row is one member. For `declare_assignment()`, the declared
+#'   unit whose members were assigned.
+#' @param time_column,time_kind,time_within `NULL` or a string, the members
+#'   of `time`. `time_column` is the column that places a row in time,
+#'   `time_kind` is 'occasion', 'timestamp', 'trial_index' or
+#'   'duration_since_start', and `time_within` names the declared unit within
+#'   whose members time runs.
 #' @export
 declare_observation <- function(key = NULL, unit = NULL, time_column = NULL, time_kind = NULL,
                                 time_within = NULL) {
@@ -121,8 +163,10 @@ declare_observation <- function(key = NULL, unit = NULL, time_column = NULL, tim
 #' @rdname declaration
 #' @param column The assigned column.
 #' @param randomised Whether the assignment was randomised.
-#' @param level `NULL`, 'between_unit' or 'within_unit'.
-#' @param blocks `NULL` or the units within whose members assignment was made.
+#' @param level `NULL`, 'between_unit' or 'within_unit'. Without it, the
+#'   level is inferred from the data.
+#' @param blocks `NULL` or the declared units within whose members the
+#'   assignment was made.
 #' @export
 declare_assignment <- function(column, unit, randomised, level = NULL, blocks = NULL) {
   if (!is_flag(randomised)) {
@@ -135,8 +179,17 @@ declare_assignment <- function(column, unit, randomised, level = NULL, blocks = 
 
 #' @rdname declaration
 #' @param role For `declare_unit()`, `NULL` or the role of the members of
-#'   the unit, and for `declare_variable()`, the role of the column.
-#' @param measurement `NULL` or the measurement level.
+#'   the unit, one of 'participant', 'item', 'cluster', 'site', 'family',
+#'   'dyad', 'rater', 'session', 'trial', 'channel' and 'other'. For
+#'   `declare_variable()`, the role of the column, one of 'outcome',
+#'   'assigned', 'baseline_covariate', 'time_varying_covariate',
+#'   'post_assignment_covariate', 'mediator', 'outcome_derived', 'time',
+#'   'block', 'weight', 'offset', 'exclusion_flag', 'id' and 'auxiliary'.
+#' @param measurement `NULL` or the measurement level, one of 'continuous',
+#'   'binary', 'binomial', 'count', 'bounded_score', 'ordinal' and
+#'   'positive_duration'. Without a `family` argument, the measurement that
+#'   the declaration gives the response sets the family class of [audit()]
+#'   and the family that [design_plan()] records in a plan.
 #' @param derived_from `NULL` or the columns the column was computed from.
 #' @param bounds `NULL` or the lowest and highest possible values.
 #' @param event_level `NULL` or the value of a binary outcome that counts as
@@ -171,7 +224,10 @@ declare_variable <- function(role, measurement = NULL, derived_from = NULL, boun
 #' @param id The identifier of the estimand.
 #' @param term The fixed-effect term, its variables joined by ':'.
 #' @param kind `NULL`, 'total_effect', 'direct_effect' or 'association'.
-#' @param focal `NULL`, `TRUE` or `FALSE`. Absent, an estimand is focal.
+#' @param focal `NULL`, `TRUE` or `FALSE`. Absent, an estimand is focal, and
+#'   for each grouping factor that is a declared unit, [design_plan()]
+#'   protects the slope of the variables of its term that vary within the
+#'   factor.
 #' @param outcome `NULL` or the outcome column of the estimand.
 #' @export
 declare_estimand <- function(id, term, kind = NULL, focal = NULL, outcome = NULL) {
@@ -226,8 +282,11 @@ builder_entries <- function(x, name) {
 #' Writes a declaration pre-filled from what the data and the formula show,
 #' with every entry listed in `/provenance/inferred`, so that it is a draft:
 #' each entry counts as absent for every check until the user accepts it by
-#' removing its pointer (declarations.md, provenance). The draft reads only
-#' the grouping columns of the formula and never the outcome, whose column it
+#' removing its pointer
+#' ([declarations.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md),
+#' provenance). To accept every entry at once, delete the member `inferred`,
+#' since an empty list is not valid (E1413). The draft reads only the
+#' grouping columns of the formula and never the outcome, whose column it
 #' names from the formula alone.
 #'
 #' The draft holds a unit for each grouping column that is not a predictor,
@@ -248,9 +307,16 @@ builder_entries <- function(x, name) {
 #' left to the user.
 #'
 #' @inheritParams audit
+#' @param data A data frame, whose columns hold numbers (double or integer),
+#'   strings (character, or a factor, whose labels are used) or logical
+#'   values, with `NA` for a missing value, or the path of a CSV file, which
+#'   [read_table()] reads without a declaration. Only an empty field of such a
+#'   file is missing, so a file that R's `write.csv()` wrote with its default
+#'   `na = "NA"` holds the label 'NA' where a value is missing.
 #' @param coding `NULL`, or the coding of the model, as [formula_ir()] takes
 #'   it.
-#' @return The draft declaration, as [validate_declaration()] returns it.
+#' @return The draft declaration, invisibly, as [validate_declaration()]
+#'   returns it.
 #' @section Errors: The errors of [audit()] for the data, the formula and
 #'   the coding.
 #' @family declarations

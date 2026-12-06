@@ -16,11 +16,12 @@
 #'
 #' The formula grammar is that of lme4 with the differences that the IR
 #' specification of mixedcheck lists. Terms are expanded and ordered as R
-#' orders them. Levels come from the declared categories or from all rows of
-#' the data, in code-point order after NFC normalisation, never from a
-#' sample, and the first level is the reference unless the coding argument
-#' names another. Each categorical variable is coded by its contrast or by
-#' indicators in each term, as in R, unless the coding argument freezes it.
+#' orders them. Levels come from the declared categories, in their declared
+#' order, or from all rows of the data, in code-point order after NFC
+#' normalisation, and never from a sample. The first level is the reference
+#' unless the coding argument names another. Each categorical variable is
+#' coded by its contrast or by indicators in each term, as in R, unless the
+#' coding argument freezes it.
 #'
 #' @param formula The formula, as a character string of at most 10,000
 #'   characters, such as `"rt ~ cond + (1 + cond | subject)"`.
@@ -33,14 +34,14 @@
 #'   columns that identify persons, which cannot be predictors.
 #' @param data `NULL`, or a data frame, such as [read_table()] returns. Its
 #'   columns are numbers (double or integer), strings (character, or a factor,
-#'   whose labels are used and whose level order is ignored) or logical
-#'   values. Only `NA` is a missing value, and `NaN`, `Inf` and `-Inf` are
-#'   values, so strings such as '' or 'NA' that a declaration lists as missing
-#'   values must be `NA`, as [read_table()] returns them. Column names are
-#'   compared after NFC normalisation and must differ after it. A column that
-#'   the table block declares must hold values of its type, unless all its
-#'   values are missing. Without data, the columns are the fields of the
-#'   table block.
+#'   whose labels are used and whose level order and contrasts are ignored)
+#'   or logical values. Only `NA` is a missing value, and `NaN`, `Inf` and
+#'   `-Inf` are values, so strings such as `""` or 'NA' that a declaration
+#'   lists as missing values must be `NA`, as [read_table()] returns them.
+#'   Column names are compared after NFC normalisation and must differ after
+#'   it. A column that the table block declares must hold values of its type,
+#'   unless all its values are missing. Without data, the columns are the
+#'   fields of the table block.
 #' @param coding `NULL`, or a named list with one entry for each predictor
 #'   whose coding departs from the defaults, keyed by column name. An entry
 #'   is a named list with any of the members `contrast` ('treatment', 'sum'
@@ -48,7 +49,15 @@
 #'   logical value), `frozen` (`TRUE` or `FALSE`) for a categorical
 #'   predictor and `centring` ('none', 'mean' or 'value'),
 #'   `significant_digits` (1 to 15, with 'mean', by default 6) and `value` (a
-#'   decimal string, with 'value') for a numeric one.
+#'   decimal string, with 'value') for a numeric one. Without an entry, a
+#'   categorical predictor has treatment contrasts against its first level
+#'   and is not frozen, and a numeric predictor is not centred. The levels
+#'   are the declared categories in their declared order, `FALSE` and `TRUE`
+#'   for logical values, and otherwise the distinct values in code-point
+#'   order, in which upper-case letters come before lower-case ones. The
+#'   level order of a factor, its `contrasts()` and the ordering of an
+#'   ordered factor are ignored, so a reference level is set here, as in
+#'   `coding = list(cond = list(reference = "incongruent"))`.
 #' @param weights `NULL`, or the name of a column of precision weights.
 #' @param sample_columns `NULL`, or a character vector of further columns
 #'   whose missing values remove rows from the design sample. Columns that the

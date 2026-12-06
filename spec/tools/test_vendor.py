@@ -31,10 +31,13 @@ CRLF_BOM = b"\xef\xbb\xbfid,y\r\n1,2\r\n"
 
 
 def run(root: Path, mode: str) -> subprocess.CompletedProcess[str]:
+    # UTF-8 mode in the child and UTF-8 decoding here keep non-ASCII paths in
+    # the messages readable on Windows, whose console code page is not UTF-8.
     return subprocess.run(
-        [sys.executable, str(SCRIPT), mode, "--root", str(root)],
+        [sys.executable, "-X", "utf8", str(SCRIPT), mode, "--root", str(root)],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=False,
     )
 

@@ -9,7 +9,15 @@
 #' [formula_ir()] returned and the matrices and vectors of the model: the
 #' fixed-effects matrix X, with the columns that the sequential rule drops
 #' named separately, the random-effects matrix Z and the response, trials,
-#' offset and weight vectors.
+#' offset and weight vectors. Unlike [audit()], `design_matrices()` and
+#' [design_samples()] keep no record of reading the outcome. The analysis
+#' sample depends on which values of the response are missing, and
+#' `design_matrices()` also returns the response and trials vectors. While
+#' the outcome must stay unread, as before a study is registered, call them
+#' on data whose response column, and trials column if any, holds only `NA`
+#' of the column's type, such as `NA_real_` for numbers. The analysis sample
+#' is then empty, and the design sample, which depends on neither column, is
+#' unchanged.
 #'
 #' The design sample holds the rows in which no column that the IR reads is
 #' missing, other than the response and the trials column, and no sample
@@ -34,8 +42,8 @@
 #'   rules of [formula_ir()].
 #' @return A list with these elements:
 #'   * `design_sample` and `analysis_sample`: the rows of `data` in each
-#'     sample, as integer row numbers counted from 1. The Python package
-#'     counts them from 0.
+#'     sample, as integer row numbers counted from 1 (from 0 in the Python
+#'     package).
 #'   * `x`: a double matrix with one row for each row of the design sample
 #'     and one column for each column of the fixed part, named as in the IR.
 #'   * `x_columns`: the names of the columns of `x`, in order.
@@ -173,7 +181,15 @@ design_build <- function(ir, model, table) {
 #' [formula_ir()] returned, without building the design matrices. The samples
 #' are determined before X, Z and the vectors, so this function reports them
 #' even when [design_matrices()] would signal E6071, E6072, E6073 or E6077
-#' for the values of the rows.
+#' for the values of the rows. Unlike [audit()], `design_samples()` and
+#' [design_matrices()] keep no record of reading the outcome. The analysis
+#' sample depends on which values of the response are missing, and
+#' [design_matrices()] also returns the response and trials vectors. While
+#' the outcome must stay unread, as before a study is registered, call them
+#' on data whose response column, and trials column if any, holds only `NA`
+#' of the column's type, such as `NA_real_` for numbers. The analysis sample
+#' is then empty, and the design sample, which depends on neither column, is
+#' unchanged.
 #'
 #' The design sample holds the rows in which no column that the IR reads is
 #' missing, other than the response and the trials column, and no sample
@@ -183,8 +199,8 @@ design_build <- function(ir, model, table) {
 #'
 #' @inheritParams design_matrices
 #' @return A list with the elements `design_sample` and `analysis_sample`:
-#'   the rows of `data` in each sample, as integer row numbers counted from
-#'   1. The Python package counts them from 0.
+#'   the rows of `data` in each sample, as integer row numbers counted from 1
+#'   (from 0 in the Python package).
 #' @section Errors: An IR that is not valid gives the codes of the schema
 #'   area. Data that do not hold the columns or levels of the IR give an
 #'   ordinary error.

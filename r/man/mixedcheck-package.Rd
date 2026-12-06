@@ -4,13 +4,16 @@
 \name{mixedcheck-package}
 \alias{mixedcheck}
 \alias{mixedcheck-package}
-\title{mixedcheck: Design Audits and Diagnostics for Mixed-Effects Models}
+\title{mixedcheck: Design Audits and Random-Effects Plans for Mixed-Effects Models}
 \description{
-Audits the design of a study before a mixed-effects model is fitted to its data, plans the random effects of the model without reading the outcome and writes results documents that record each access to the outcome made in producing them. The registry of checks, the schemas and the test fixtures are shared with the 'Python' package of the same name.
+\if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
+
+Audits the design of a study before a mixed-effects model is fitted to its data, plans the random effects of the model without reading the outcome and writes results documents that record each access to the outcome made in producing them. The most complex random effects that a design allows follow Barr et al. (2013) \doi{10.1016/j.jml.2012.11.001}, and one of the rules that decide how far to simplify them follows Matuschek et al. (2017) \doi{10.1016/j.jml.2017.01.001}. The registry of checks, the schemas and the test fixtures are shared with the 'Python' package of the same name.
 }
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://pablobernabeu.github.io/mixedcheck/r/}
   \item \url{https://github.com/pablobernabeu/mixedcheck}
   \item Report bugs at \url{https://github.com/pablobernabeu/mixedcheck/issues}
 }

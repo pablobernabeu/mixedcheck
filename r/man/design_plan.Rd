@@ -20,7 +20,13 @@ design_plan(
 \arguments{
 \item{data}{A data frame or the path of a CSV file. It must hold the
 columns that the formula reads, but the outcome is never read, so a plan
-made before the data are collected can use a column of missing values.}
+made before the data are collected can use a column of missing values.
+R's \code{write.csv()} writes a missing value as 'NA' unless told otherwise,
+and without a table block the reader takes 'NA' as text. A numeric
+column with a missing value then becomes a column of strings and enters
+the model as a categorical predictor. Write such files with
+\code{write.csv(x, path, row.names = FALSE, na = "")}, or list 'NA' among the
+\code{missingValues} of the declaration's table block.}
 
 \item{formula}{The formula, as a character string, such as
 \code{"rt ~ cond + (1 + cond | subject)"}.}
@@ -30,33 +36,46 @@ accepts it: the path of a JSON or YAML file or a named list.}
 
 \item{family}{\code{NULL}, or the name of the family of the model that will be
 fitted: 'gaussian', 'binomial', 'poisson', 'negative_binomial', 'beta',
-'gamma', 'inverse_gaussian' or 'cumulative'.}
+'gamma', 'inverse_gaussian' or 'cumulative'. \code{NULL} takes the family
+that the declared measurement of the response implies, or gaussian.}
 
 \item{coding, weights, sample_columns}{The coding, weights and sample
 columns of the model, as \code{\link[=formula_ir]{formula_ir()}} takes them.}
 
-\item{rule}{The stopping rule: 'localised_backoff', the default,
-'protected_lrt', with alpha 0.2, or 'no_reduction'.}
+\item{rule}{The stopping rule that will choose the confirmatory rung
+among the fitted rungs, recorded in the plan with its version. This
+release records the rule and fits no model. 'localised_backoff', the
+default, steps to the next rung when a rung does not converge. When a
+zero-variance direction of a rung's random effects involves unprotected
+terms alone, it steps to the next rung that drops those terms, and
+otherwise it keeps the rung. 'protected_lrt' steps to the next rung for
+as long as the likelihood-ratio test of a rung against the next is not
+significant at alpha 0.2 (Matuschek et al., 2017), and 'no_reduction'
+keeps rung 0. No rule goes past the protected rung. Without a focal
+estimand, the plan has no rule, and the argument is ignored.}
 
 \item{terminal}{The terminal state for when the protected rung fails:
 'no_confirmatory_model' or 'cluster_robust_cr2', which needs nested
-grouping factors.}
+grouping factors. Without a focal estimand, the plan has no terminal
+state, and the argument is ignored.}
 
 \item{outcome_access}{The highest tier at which the outcome had been read
 when the plan is made: 'T0' for a plan made outcome-blind, and 'T1' or
 'T2' for one made after outcome inspection, which the plan records.}
 }
 \value{
-The plan, a named list in the form that \code{\link[=read_json_strict]{read_json_strict()}}
-returns in the hashable profile, which \code{\link[=validate_plan]{validate_plan()}} accepts. Write
-it with \code{writeBin(canonical_bytes(plan, "hashable"), path)}.
+The plan, invisibly, a named list in the form that
+\code{\link[=read_json_strict]{read_json_strict()}} returns in the hashable profile, which
+\code{\link[=validate_plan]{validate_plan()}} accepts. Write it with
+\code{writeBin(canonical_bytes(plan, "hashable"), path)}.
 }
 \description{
-Builds the plan of a design without reading the outcome: the
-design-implied ceiling of each grouping factor, its identifiability
-verdict, an outcome-free ladder of nested rungs with its protected set, the
-stopping rule, the terminal state, the design-plan hash and, when lme4 is
-installed, an execution binding for lme4.
+Builds the plan of a design without reading the outcome: the family of
+the model, the design-implied ceiling of each grouping factor, its
+identifiability verdict, an outcome-free ladder of nested rungs with its
+protected set, the stopping rule, the terminal state, the design-plan hash
+and an execution binding for lme4 and one for brms, each when its engine
+is installed.
 }
 \details{
 The formula gives the fixed part and the grouping factors. The random
@@ -85,25 +104,57 @@ unprotected random intercepts of factors that have no slope left, one step
 for each rung. A rung that is not identified is left out. The last rung is
 the protected rung.
 
-The protected set comes from the declaration: the random intercept of
-every grouping factor whose columns are the label columns of a declared
+The protected set comes from the declaration. It holds the random intercept
+of every grouping factor whose columns are the label columns of a declared
 unit, with the reason randomisation_unit for the unit of a randomised
-assignment and replication_unit otherwise, and for each focal estimand and
-each grouping factor, the slope of the variables of its term that vary
-within the factor: focal_slope for a main effect, focal_interaction_slope
-for an interaction all of whose variables vary within the factor and
+assignment and replication_unit otherwise. For each focal estimand and each
+grouping factor that is a declared unit, it also holds the slope of the
+variables of the estimand's term that vary within the factor. The reason
+is focal_slope for a main effect, focal_interaction_slope for an
+interaction all of whose variables vary within the factor and
 cross_level_interaction_slope for the lower-level part of an interaction
-that some variable crosses levels in. Without a focal estimand, the ladder
-is exploratory: it has no protected set, rule or terminal state and drops
+that some variable crosses levels in. Nothing is protected for a grouping
+factor that is not a declared unit. Without a focal estimand, the ladder
+is exploratory. It has no protected set, rule or terminal state and drops
 slopes only. A declaration with focal estimands must be a minimal
-declaration (declarations.md).
+declaration
+(\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md}{declarations.md}).
 
 The design section of the plan, which the design-plan hash covers, holds
-every IR with each 'mean' centring as its rule and significant digits, as
-before the data are seen, since a plan is a document to share
-(documents.md, inputs). The counts of the ceiling are those that a
-shareable audit of the ceiling writes, a count that the privacy filter
-suppresses written as \code{{"below": k}} or \code{{"suppressed": detail}}.
+the family of the model with its default link and its source: \code{family}
+when it is given, otherwise the family that the declared measurement of
+the response implies, binomial for 'binary' and 'binomial', poisson for
+'count' and cumulative for 'ordinal', and otherwise gaussian. It also
+holds every IR with each 'mean' centring as its rule and significant
+digits, as before the data are seen, since a plan is a document to share
+(\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md}{documents.md},
+inputs). The counts of the ceiling are those that a shareable audit of
+the ceiling writes, a count that the privacy filter suppresses written as
+\code{{"below": k}} or \code{{"suppressed": detail}}.
+
+The binding for lme4 names the function that fits the family: lmer for
+gaussian, glmer for binomial, poisson, gamma and inverse_gaussian, with
+the family argument it takes, such as \code{binomial(link = "logit")}, and
+glmer.nb for negative_binomial. Each rung is encoded as an lme4 formula,
+whose left-hand side is \code{log(y)} for a response written with log(),
+\code{cbind(y, n - y)} for a response with trials and \code{I(y == level)} for one
+with an event level. The lme4 formula does not write the weights of a
+plan with weights, which lme4 takes as the argument \code{weights} of the
+function that the binding names. lme4 fits neither the beta nor the
+cumulative family, so for these no rung is available to it.
+
+The binding for brms follows the one for lme4. It names the function brm
+with the brms family of the plan's family and its link, such as
+\code{bernoulli(link = "logit")} for a binomial response without trials.
+Since the plan records no priors, the binding states that brms keeps its
+default priors, and its sampler, NUTS, keeps its default settings. Each
+rung is encoded as a brms formula, written as the lme4 formula is, except
+that the trials and the weights follow the response after '|', as in
+\code{y | trials(n) + weights(w)}. Since brms accepts only names that
+\code{make.names()} leaves unchanged, the formula renames every other name,
+writing the column \code{cond[b]} as \code{cond.b.}, for example. The binding's
+member \code{names} records each new name, under which the column is given
+to \code{brm()}.
 }
 \section{Errors}{
  A plan that cannot be built gives an error of class
@@ -120,10 +171,11 @@ E7309 for cluster_robust_cr2 without nested grouping factors.
 
 \examples{
 # Fixture Z05N of the pathology zoo: a slope of a predictor that varies
-# within pupils.
+# within subjects.
 fixture <- pathology_zoo("Z05N")
 plan <- design_plan(fixture$data, fixture$formula, fixture$declaration)
 plan$design_plan_hash
+plan$design$family
 cat(preregistration_text(plan))
 }
 \references{
@@ -131,9 +183,16 @@ Barr, D. J., Levy, R., Scheepers, C., & Tily, H. J. (2013).
 Random effects structure for confirmatory hypothesis testing: Keep it
 maximal. \emph{Journal of Memory and Language, 68}(3), 255-278.
 \doi{10.1016/j.jml.2012.11.001}
+
+Matuschek, H., Kliegl, R., Vasishth, S., Baayen, H., & Bates, D.
+(2017). Balancing Type I error and power in linear mixed models.
+\emph{Journal of Memory and Language, 94}, 305-315.
+\doi{10.1016/j.jml.2017.01.001}
 }
 \seealso{
 Other plans: 
+\code{\link{describe_plan}()},
+\code{\link{plot_plan}()},
 \code{\link{preregistration_text}()},
 \code{\link{validate_plan}()}
 }

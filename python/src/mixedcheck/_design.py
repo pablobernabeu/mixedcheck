@@ -46,6 +46,13 @@ def design_matrices(ir: Mapping[str, Any], data: pandas.DataFrame) -> dict[str, 
     named separately, the random-effects matrix Z and the response, trials,
     offset and weight vectors.
 
+    This function reads the outcome: the analysis sample depends on which rows
+    have a response, and the result holds the response vector. Nothing records
+    the read in an access log, as :func:`audit` does. Before the outcome may be
+    inspected, pass the data with the outcome column left empty, as the guides
+    build their layouts, or read the outcome through :func:`audit` at T1 or
+    T2, which logs each access.
+
     The design sample holds the rows in which no column that the IR reads is
     missing, other than the response and the trials column, and no sample
     column of the IR is missing. The analysis sample holds the rows of the
@@ -57,8 +64,9 @@ def design_matrices(ir: Mapping[str, Any], data: pandas.DataFrame) -> dict[str, 
     the IR specification fixes, and the sequential rule drops each column
     whose values are all 0 or whose residual after projection onto the
     columns kept before it is at most 1e-7 times its norm, once the column is
-    divided by its largest absolute value. Z has, for each random term in IR order, one
-    column for each level of its grouping factor in the design sample and
+    divided by its largest absolute value. Z has, for each random term in IR
+    order, one column for each level of its grouping factor in the design
+    sample and
     each column of the term, the columns of one level together, with one
     stored entry for each row and column of the term, zero or not.
 
@@ -240,7 +248,9 @@ def design_samples(ir: Mapping[str, Any], data: pandas.DataFrame) -> dict[str, A
     :func:`formula_ir` returned, without building the design matrices. The
     samples are determined before X, Z and the vectors, so this function
     reports them even when :func:`design_matrices` would raise E6071, E6072,
-    E6073 or E6077 for the values of the rows.
+    E6073 or E6077 for the values of the rows. The analysis sample shows which
+    rows have a response, so it reveals the missingness of the outcome, and
+    nothing records that read in an access log, as :func:`audit` does.
 
     The design sample holds the rows in which no column that the IR reads is
     missing, other than the response and the trials column, and no sample

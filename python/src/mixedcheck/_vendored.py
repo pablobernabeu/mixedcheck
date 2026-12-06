@@ -25,6 +25,10 @@ def spec_versions() -> dict[str, str]:
     Returns:
         A dictionary with the keys ``registry``, ``schemas`` and
         ``canonicaliser``. Each value is a version number held as a string.
+
+    Examples:
+        >>> sorted(spec_versions())
+        ['canonicaliser', 'registry', 'schemas']
     """
     path = files("mixedcheck") / "_spec" / "versions.json"
     return _read_versions(path.read_text(encoding="utf-8"), "_spec/versions.json")

@@ -58,7 +58,9 @@
 #' too few contributors or dominated by their largest contributors, values
 #' that would give back a suppressed one by a sum, difference or ratio,
 #' minima and maxima, quantiles of too few values and any value from which
-#' a reader could infer a suppressed value that depends on the outcome. A
+#' a reader could infer a suppressed value that depends on the outcome. The
+#' minimum count of registry 0.1.0 is 10, as
+#' `read_registry()$privacy$min_count` gives. A
 #' finding of an outcome check whose decision rests on a suppressed count is
 #' suppressed as a whole, messages are rendered from the written values and
 #' labels are replaced by pseudonyms, which the sidecar maps back to them.
@@ -66,9 +68,16 @@
 #' analyst's machine.
 #'
 #' @param data A data frame, whose columns hold numbers (double or integer),
-#'   strings (character, or a factor, whose labels are used) or logical
-#'   values, with `NA` for a missing value, or the path of a CSV file, which
-#'   [read_table()] reads with the declaration.
+#'   strings (character, or a factor, whose labels are used and whose level
+#'   order and contrasts are ignored, as `coding` in [formula_ir()] explains)
+#'   or logical values, with `NA` for a missing value, or the path of a CSV
+#'   file, which [read_table()] reads with the declaration. R's `write.csv()`
+#'   writes a missing value as 'NA' unless told otherwise, and without a
+#'   table block the reader takes 'NA' as text. A numeric column with a
+#'   missing value then becomes a column of strings and enters the model as a
+#'   categorical predictor. Write such files with
+#'   `write.csv(x, path, row.names = FALSE, na = "")`, or list 'NA' among the
+#'   `missingValues` of the declaration's table block.
 #' @param formula The formula, as a character string, such as
 #'   `"rt ~ cond + (1 + cond | subject)"`.
 #' @param declaration `NULL`, or a declaration as [validate_declaration()]
@@ -92,16 +101,18 @@
 #'   skips the privacy filter.
 #' @param key `NULL`, or the commitment key of the run as 64 lower-case
 #'   hexadecimal digits. Without it, the run creates a key as
-#'   [new_commitment_key()] does.
+#'   [new_commitment_key()] does, which on Windows needs the package openssl.
 #' @param plan `NULL`, or the frozen plan that the run belongs to, as
 #'   [validate_plan()] accepts it. The run's declaration hash must equal the
 #'   plan's and its IR, with each 'mean' centring as its rule, must be the IR
 #'   of a rung, which the formula of that rung in [preregistration_text()]
-#'   gives. The run takes the coding of the ceiling of the plan, with the
+#'   gives. For a plan with weights, the run also needs the argument
+#'   `weights` set to the column that the text names, since no formula writes
+#'   the weights. The run takes the coding of the ceiling of the plan, with the
 #'   members that `coding` gives in place of its own, and without
 #'   `sample_columns` the sample columns of the ceiling, so that its factors
-#'   are frozen and its design sample is the plan's. The access log then records the plan, and accesses
-#'   at T1 and T2 have the mode 'planned' rather than 'exploratory'.
+#'   are frozen and its design sample is the plan's. The access log then
+#'   records the plan and gives accesses at T1 and T2 the mode 'planned'.
 #' @return A results object, a list of class 'mixedcheck_results' with the
 #'   elements `document`, the results document in the form that
 #'   [read_json_strict()] returns in the data profile, and `sidecar`, the
@@ -109,26 +120,49 @@
 #'   of the run and the pseudonyms. Printing it shows the banner of its
 #'   privacy mode and one line for each finding. [write_results()] writes it
 #'   and [validate_results()] validates it.
+#' @section Status of a finding: Each finding has the element `status`,
+#'   whose fields each hold a `value`. `availability` is 'available' when the
+#'   check ran and 'not_available' when it did not, with a `reason` such as
+#'   'package_missing', 'declaration_missing', 'too_large' or
+#'   'privacy_suppressed'. A finding that is not available has no other
+#'   field. `finding` is 'consistent' when the check found no departure,
+#'   'detectable_inconsequential' when it found one below the threshold of
+#'   consequence of its registry entry and 'consequential' when the departure
+#'   reaches that threshold. `assessability` is 'adequate' when the check can
+#'   detect what it looks for in this design, 'weak' when it can with reduced
+#'   power and 'not_assessable' when it cannot. `threshold_proximity` is
+#'   'near_threshold' when a statistic lies within the registry's proximity
+#'   band of a threshold and 'clear' otherwise. `validation` is 'descriptive'
+#'   for every finding of registry 0.1.0, whose thresholds come from the
+#'   literature or from convention and have not been validated. A rule that
+#'   uses such a threshold grades a finding 'detectable_inconsequential' at
+#'   most. A 'consequential' finding of this release therefore rests on a
+#'   rule without a threshold, which states an exact fact of the design, such
+#'   as a design df of 0. Printing a results object shows one line for each
+#'   finding, with its check, its scope and either its finding and message or
+#'   the reason it is not available, and `results$document$findings` holds
+#'   every field.
 #' @section Errors: A run that cannot proceed gives an error of class
 #'   `mixedcheck_error`, whose element `issues` holds one issue: E7008 for a
 #'   family that is not accepted, E7009 for an access at T1 or T2 without a
 #'   valid reason, at T2 without the exploratory mode or with a formula
-#'   without a response, E1311 for a key of the wrong form, E1312 when no
-#'   secure source of random bytes is available to create one, the error of
-#'   [validate_declaration()] or [read_table()], E5012 for a value of a data
-#'   frame that is not one of the declared categories of its field, whether
-#'   or not the formula reads its column, E5011 for a column that the
-#'   declaration names and the data lack, the error of [formula_ir()], E6069
-#'   for a predictor, grouping variable, offset, weights column, sample
-#'   column, column of the observation key, column of a declared unit or
-#'   assigned column that is the response, holds its trials or is declared an
-#'   outcome or derived from one, E7007 for a design sample, or at T1 and T2 an
-#'   analysis sample, without rows, and the errors of [design_matrices()] for
-#'   the values that the samples read. Arguments of the wrong type, a reason
-#'   at T0, an `outcome_seen` that differs from the declaration, columns of
-#'   other types, such as dates, and an invalid MIXEDCHECK_TIME give an
-#'   ordinary error. A plan that is not valid gives the error of
-#'   [validate_plan()], and a run that does not belong to its plan E7310.
+#'   without a response, E1311 for a key of the wrong form, E1312 when no key
+#'   is supplied and none can be created, as on Windows without the package
+#'   openssl, the error of [validate_declaration()] or [read_table()], E5012
+#'   for a value of a data frame that is not one of the declared categories
+#'   of its field, whether or not the formula reads its column, E5011 for a
+#'   column that the declaration names and the data lack, the error of
+#'   [formula_ir()], E6069 for a predictor, grouping variable, offset,
+#'   weights column, sample column, column of the observation key, column of
+#'   a declared unit or assigned column that is the response, holds its
+#'   trials or is declared an outcome or derived from one, E7007 for a design
+#'   sample, or at T1 and T2 an analysis sample, without rows, and the errors
+#'   of [design_matrices()] for the values that the samples read. Arguments
+#'   of the wrong type, a reason at T0, an `outcome_seen` that differs from
+#'   the declaration, columns of other types, such as dates, and an invalid
+#'   MIXEDCHECK_TIME give an ordinary error. A plan that is not valid gives
+#'   the error of [validate_plan()], and a run that does not belong to its
+#'   plan E7310.
 #' @family results documents
 #' @export
 #' @examples
@@ -585,25 +619,34 @@ audit_family_class <- function(family, ir, declaration) {
       "other"
     ))
   }
-  measurement <- NULL
-  response <- ir$response$variable
-  if (!is.null(response)) {
-    variables <- declaration[["variables"]]
-    found <- match(response, comparison_form(as.character(names(variables))))
-    if (!is.na(found)) {
-      pointer <- json_pointer(c("variables", names(variables)[found], "measurement"))
-      if (!declaration_inferred(declaration, pointer)) {
-        measurement <- variables[[found]][["measurement"]]
-      }
-    }
-  }
-  switch(measurement %||% "",
+  switch(declared_measurement(ir, declaration) %||% "",
     binary = "bernoulli",
     binomial = "binomial",
     count = "poisson",
     ordinal = "other",
     "gaussian"
   )
+}
+
+# The measurement level that the declaration gives the response of an IR, or
+# NULL for a formula without a response, a response that the declaration does
+# not list or a measurement that /provenance/inferred lists, which counts as
+# absent (registry.md, Family classes).
+declared_measurement <- function(ir, declaration) {
+  response <- ir$response$variable
+  if (is.null(response)) {
+    return(NULL)
+  }
+  variables <- declaration[["variables"]]
+  found <- match(response, comparison_form(as.character(names(variables))))
+  if (is.na(found)) {
+    return(NULL)
+  }
+  pointer <- json_pointer(c("variables", names(variables)[found], "measurement"))
+  if (declaration_inferred(declaration, pointer)) {
+    return(NULL)
+  }
+  variables[[found]][["measurement"]]
 }
 
 # --- The plan ----------------------------------------------------------------------

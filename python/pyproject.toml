@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mixedcheck"
 dynamic = ["version"]
-description = "Design audits and diagnostics for mixed-effects models."
+description = "Design audits and random-effects plans for mixed-effects models."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -33,6 +33,12 @@ dependencies = ["numpy>=2.3", "pandas>=2.3", "scipy>=1.15.3"]
 # Reading declarations written in YAML (02-decisions.md, Q4 and Q6). 6.0.1 is
 # the first release with wheels for Python 3.11, built with libyaml.
 yaml = ["PyYAML>=6.0.1"]
+# Drawing the plots of a plan with plot_plan(). matplotlib 3.10, released in
+# December 2024, is the oldest minor release within SPEC 0 (02-decisions.md,
+# Q10). Of the supported versions of Python, 3.10.0 ships wheels for 3.11 to
+# 3.13. The first wheels for 3.14 came with 3.10.5, and those for 3.15 with
+# 3.11.2.
+plot = ["matplotlib>=3.10"]
 
 [project.urls]
 Repository = "https://github.com/pablobernabeu/mixedcheck"
@@ -43,27 +49,35 @@ Changelog = "https://github.com/pablobernabeu/mixedcheck/blob/main/python/CHANGE
 
 [dependency-groups]
 test = ["pytest>=8.0"]
-# mypy with the type hints that numpy ships and the stubs of pandas and scipy,
-# which ship none, so that the hints of the package are checked against those
-# of its dependencies. CI installs the lowest versions, the declared floors.
-typing = ["mypy>=2.4.1", "numpy>=2.3", "pandas-stubs>=2.3", "scipy-stubs>=1.15.3"]
+# mypy with the type hints that numpy and matplotlib ship and the stubs of
+# pandas and scipy, which ship none, so that the hints of the package are
+# checked against those of its dependencies. CI installs the lowest versions,
+# the declared floors.
+typing = [
+  "mypy>=2.4.1",
+  "numpy>=2.3",
+  "pandas-stubs>=2.3",
+  "scipy-stubs>=1.15.3",
+  "matplotlib>=3.10",
+]
 # The documentation site, which mkdocs builds from mkdocs.yml in this directory.
-# mkdocstrings-python 1.17, which needs mkdocstrings 0.30, is the first to require
-# a griffe that takes the docstring option warn_missing_types, which mkdocs.yml
-# sets, and markdown-exec 1.12.3 the first with the source option 'block'.
+# mkdocstrings-python 1.17 needs mkdocstrings 0.30, and markdown-exec 1.12.3 is
+# the first with the source option 'block'.
 # pymdown-extensions comes with mkdocs-material. markdown-exec runs the examples
 # of the pages when the site is built, so the package has to be installed beside
 # the group. A plan carries an execution binding for MixedLM, the mixed model of
 # statsmodels, only when statsmodels is installed, so the group holds statsmodels
 # too, and the guides show that binding as the R package's vignettes show the one
 # for lme4. 0.14.6 is the first release of statsmodels that imports beside
-# pandas 3.
+# pandas 3. matplotlib lets the pages draw the plots of a plan with
+# plot_plan().
 docs = [
   "mkdocs-material>=9.5",
   "mkdocstrings[python]>=0.30",
   "mkdocstrings-python>=1.17",
   "markdown-exec>=1.12.3",
   "statsmodels>=0.14.6",
+  "matplotlib>=3.10",
 ]
 
 [tool.hatch.version]
@@ -98,3 +112,8 @@ src = ["src"]
 # what CI enforces.
 # E/W pycodestyle, F pyflakes, I import order, B bugbear, UP pyupgrade.
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.format]
+# A '# markdown-exec: hide' comment hides only its own line, so the formatter
+# must not split the lines of the guides that end in one.
+exclude = ["docs/*.md"]

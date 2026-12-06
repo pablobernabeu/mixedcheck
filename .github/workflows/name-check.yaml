@@ -1,7 +1,7 @@
 # Checks that the package name is free in the registries where the packages
 # will be published (02-decisions.md, Q7). It runs when started by hand or when
-# the label 'name-check' is added to a pull request, because the cloud sessions
-# cannot reach CRAN, R-universe or Bioconductor.
+# the label 'name-check' is added to a pull request, because some development
+# environments cannot reach CRAN, R-universe or Bioconductor.
 name: name-check
 
 on:

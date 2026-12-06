@@ -105,6 +105,8 @@ def read_json_strict(source: str | os.PathLike[str] | bytes, profile: str = "dat
             with the ``code`` of the shared error catalogue, the rendered
             ``message`` and the byte ``offset`` at which the problem lies,
             counted from 0, when the code has a location.
+        TypeError: A source that is neither a file path nor a bytes object.
+        ValueError: A profile other than 'data', 'hashable' or 'plain'.
 
     Examples:
         >>> read_json_strict(b'{"b": [1.50, true], "a": "x"}', "hashable")

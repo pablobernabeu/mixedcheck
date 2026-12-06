@@ -4,12 +4,18 @@ a plan (docs/spec/documents.md, Plan, version 0.1, and Access log)."""
 from __future__ import annotations
 
 import copy
-import itertools
 from typing import Any
 
 import pandas as pd
 import pytest
 from audit_helpers import AUDIT_KEY
+from plan_helpers import (
+    crossed_data,
+    crossed_declaration,
+    site_plan,
+    with_brms_binding,
+    with_r_binding,
+)
 
 import mixedcheck
 from mixedcheck import (
@@ -19,7 +25,6 @@ from mixedcheck import (
     canonical_hash,
     declaration,
     declare_assignment,
-    declare_crossing,
     declare_estimand,
     declare_observation,
     declare_unit,
@@ -41,49 +46,6 @@ def issue(*args: Any, **kwargs: Any) -> dict[str, Any]:
     with pytest.raises(MixedcheckError) as raised:
         design_plan(*args, **kwargs)
     return raised.value.issues[0]
-
-
-def crossed_data() -> pd.DataFrame:
-    """Subjects crossed with items, a focal condition of two levels within
-    both, a covariate that varies between items, a factor of three levels
-    within subjects and a second row of every cell."""
-    rows = []
-    items = [f"i{k:02d}" for k in range(1, 9)]
-    subjects = [f"s{k:02d}" for k in range(1, 13)]
-    for rep, (s, subject), (i, item) in itertools.product(
-        (1, 2), enumerate(subjects, 1), enumerate(items, 1)
-    ):
-        rows.append(
-            {
-                "item": item,
-                "subject": subject,
-                "rep": float(rep),
-                "cond": "a" if (i + rep) % 2 == 0 else "b",
-                "freq": i / 4,
-                "block": ["x", "y", "z"][(s + rep + i) % 3],
-                "rt": None,
-            }
-        )
-    frame = pd.DataFrame(rows)
-    frame["rt"] = frame["rt"].astype(float)
-    return frame
-
-
-def crossed_declaration(estimands: bool = True) -> Any:
-    return declaration(
-        units=[
-            declare_unit("subject", ["subject"], role="participant"),
-            declare_unit("item", ["item"], role="item"),
-        ],
-        crossings=[declare_crossing(["subject", "item"])],
-        observation=declare_observation(key=["subject", "item", "rep"]),
-        variables={
-            "rt": declare_variable("outcome", measurement="continuous"),
-            "cond": declare_variable("assigned"),
-        },
-        estimands=[declare_estimand("cond", "cond", kind="total_effect")] if estimands else None,
-        features=["crossed_experiment"],
-    )
 
 
 FORMULA = "rt ~ cond + freq + (1 | subject) + (1 | item)"
@@ -201,6 +163,41 @@ def test_rules_and_outcome_access() -> None:
     assert plan["outcome_access"] == "T1"
 
 
+def test_family_of_a_plan() -> None:
+    plan = design_plan(crossed_data(), FORMULA, crossed_declaration())
+    default = {"name": "gaussian", "link": "identity", "source": "default"}
+    assert plan["design"]["family"] == default
+    # The declared measurement of the response implies the family.
+    fixture = pathology_zoo("Z24N")
+    declared = design_plan(fixture["data"], fixture["formula"], fixture["declaration"])
+    assert declared["design"]["family"] == {
+        "name": "binomial",
+        "link": "logit",
+        "source": "declaration",
+    }
+    ordinal = copy.deepcopy(crossed_declaration())
+    ordinal["variables"]["rt"]["measurement"] = "ordinal"
+    found = design_plan(crossed_data(), FORMULA, ordinal)["design"]["family"]
+    assert found == {"name": "cumulative", "link": "logit", "source": "declaration"}
+    # The argument comes first, and a family given as the default one still
+    # changes the design-plan hash, since its source differs.
+    given = design_plan(crossed_data(), FORMULA, crossed_declaration(), family="gaussian")
+    assert given["design"]["family"]["source"] == "argument"
+    assert given["design_plan_hash"] != plan["design_plan_hash"]
+    poisson = design_plan(
+        fixture["data"], fixture["formula"], fixture["declaration"], family="poisson"
+    )
+    assert poisson["design"]["family"] == {"name": "poisson", "link": "log", "source": "argument"}
+    for name, link in [
+        ("negative_binomial", "log"),
+        ("beta", "logit"),
+        ("gamma", "inverse"),
+        ("inverse_gaussian", "1/mu^2"),
+    ]:
+        found = design_plan(crossed_data(), FORMULA, family=name)["design"]["family"]
+        assert found == {"name": name, "link": link, "source": "argument"}
+
+
 def test_statsmodels_binding(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_plan, "statsmodels_version", lambda: "0.15.0")
     fixture = pathology_zoo("Z30")
@@ -208,6 +205,7 @@ def test_statsmodels_binding(monkeypatch: pytest.MonkeyPatch) -> None:
     entry = plan["bindings"][0]
     assert entry["hash"] == canonical_hash(entry["binding"], "hashable")
     assert entry["binding"]["engine"] == {"name": "statsmodels", "version": "0.15.0"}
+    assert entry["binding"]["function"] == "MixedLM"
     first = entry["binding"]["rungs"][0]
     assert first["encoding"] == (
         '{"engine":"statsmodels.MixedLM","fixed":["(Intercept)","arm[treatment]"],'
@@ -223,6 +221,45 @@ def test_statsmodels_binding(monkeypatch: pytest.MonkeyPatch) -> None:
         "detail": "statsmodels",
     }
     assert rungs[-1]["availability"] == {"value": "available"}
+    # The encoding names the transform of a response written with log().
+    logged = design_plan(crossed_data(), "log(rt) ~ cond + freq + (1 | subject) + (1 | item)")
+    last = logged["bindings"][0]["binding"]["rungs"][-1]
+    assert '"response":"rt","response_transform":"log",' in last["encoding"]
+    assert '"response_transform"' not in rungs[-1]["encoding"]
+    # MixedLM fits the Gaussian family alone.
+    for family in ("binomial", "poisson"):
+        other = design_plan(
+            fixture["data"], fixture["formula"], fixture["declaration"], family=family
+        )
+        binding = other["bindings"][0]["binding"]
+        assert "function" not in binding
+        assert [r["availability"] for r in binding["rungs"]] == [
+            {"value": "not_available", "reason": "not_expressible", "detail": "statsmodels"}
+        ] * len(other["design"]["rungs"])
+    # Nor can it take a response with trials or an event level, even when the
+    # family is given as gaussian.
+    data = pd.DataFrame(
+        [
+            {"subject": f"s{s:02d}", "cond": "a" if (s + t) % 2 else "b", "n": 10.0}
+            for s in range(1, 13)
+            for t in range(4)
+        ]
+    )
+    data["y"] = float("nan")
+    for entry in (
+        {"measurement": "binomial", "trials": "n"},
+        {"measurement": "binary", "event_level": 1},
+    ):
+        declared = declaration(
+            units=[declare_unit("subject", ["subject"], role="participant")],
+            variables={"y": declare_variable("outcome", **entry)},
+        )
+        gaussian = design_plan(data, "y ~ cond + (1 | subject)", declared, family="gaussian")
+        binding = gaussian["bindings"][0]["binding"]
+        assert binding["function"] == "MixedLM"
+        assert [r["availability"] for r in binding["rungs"]] == [
+            {"value": "not_available", "reason": "not_expressible", "detail": "statsmodels"}
+        ] * len(gaussian["design"]["rungs"])
     monkeypatch.setattr(_plan, "statsmodels_version", lambda: None)
     assert (
         design_plan(fixture["data"], fixture["formula"], fixture["declaration"])["bindings"] == []
@@ -251,7 +288,9 @@ def test_validator_rules() -> None:
     assert codes(edited) == ["E7304 /verdicts/0"]
     edited = copy.deepcopy(plan)
     edited["ceiling"]["factors"].append(edited["ceiling"]["factors"][0])
-    assert codes(edited) == ["E7308 /ceiling/factors/1/factor"]
+    # A repeated factor also gives E7318, since the ceiling must list the
+    # factors of its IR once each.
+    assert codes(edited) == ["E7318 /ceiling/factors", "E7308 /ceiling/factors/1/factor"]
     edited = copy.deepcopy(plan)
     edited["ceiling"]["ir"]["fixed"]["terms"][1]["name"] = "arms"
     assert codes(edited) == ["E6101 /ceiling/ir/fixed/terms/1/name"]
@@ -271,6 +310,114 @@ def test_preregistration_text() -> None:
     )
     assert "is not for preregistration" in text
     assert text.endswith("\n")
+    lines = text.splitlines()
+    declared = lines.index("Declaration hash: " + plan["design"]["declaration_hash"])
+    assert lines[declared + 1 : declared + 3] == [
+        "Family: gaussian, with the link identity, the default when no family is given.",
+        "Coding of 'arm': treatment contrasts against the reference level 'control', one"
+        " numeric column for each other level in every formula below.",
+    ]
+    fixture = pathology_zoo("Z24N")
+    declared_family = preregistration_text(
+        design_plan(fixture["data"], fixture["formula"], fixture["declaration"])
+    )
+    assert (
+        "Family: binomial, with the link logit, which the declared measurement of the response"
+        " implies.\n" in declared_family
+    )
+    # A factor of three levels with the caller's contrast, and a family given
+    # as an argument.
+    fixture = pathology_zoo("Z07N")
+    plan = design_plan(
+        fixture["data"],
+        fixture["formula"],
+        fixture["declaration"],
+        family="poisson",
+        coding={"cond": {"contrast": "sum"}},
+    )
+    lines = preregistration_text(plan).splitlines()
+    assert "Family: poisson, with the link log." in lines
+    assert (
+        "Coding of 'cond': sum contrasts against the reference level 'A', one numeric column for"
+        " each other level in every formula below." in lines
+    )
+
+
+def test_preregistration_text_states_the_weights() -> None:
+    # No formula of the text writes the weights, so a line of their own follows
+    # the family, before the coding of each predictor.
+    data = crossed_data()
+    data["w"] = 1 + data["freq"] / 10
+    plan = design_plan(data, FORMULA, crossed_declaration(), weights="w")
+    lines = preregistration_text(plan).splitlines()
+    family = lines.index(
+        "Family: gaussian, with the link identity, the default when no family is given."
+    )
+    assert lines[family + 1 : family + 3] == [
+        "Weights: each observation is weighted by 'w', which no formula below writes.",
+        "Coding of 'cond': treatment contrasts against the reference level 'a', one numeric"
+        " column for each other level in every formula below.",
+    ]
+    assert sum(line.startswith("Weights:") for line in lines) == 1
+    # A plan without weights has no such line, and its rungs have the same
+    # formulas.
+    unweighted = preregistration_text(design_plan(data, FORMULA, crossed_declaration()))
+    assert "Weights:" not in unweighted
+    rungs = [line for line in lines if line.startswith("Rung ")]
+    assert rungs == [line for line in unweighted.splitlines() if line.startswith("Rung ")]
+
+
+def test_preregistration_text_of_bindings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(_plan, "statsmodels_version", lambda: "0.15.0")
+    plan = with_brms_binding(site_plan())
+    lines = preregistration_text(plan).splitlines()
+    hashes = [entry["hash"] for entry in plan["bindings"]]
+    assert lines[-3:] == [
+        "",
+        "statsmodels 0.15.0 (Python), MixedLM: " + hashes[0],
+        'brms 2.22.0 (R), brm with the family gaussian(link = "identity"), with the default'
+        " priors of brms: " + hashes[1],
+    ]
+    fixture = pathology_zoo("Z30")
+    other = design_plan(
+        fixture["data"], fixture["formula"], fixture["declaration"], family="poisson"
+    )
+    assert preregistration_text(other).splitlines()[-1] == (
+        "statsmodels 0.15.0 (Python): " + other["bindings"][0]["hash"]
+    )
+    # The bindings that the R package writes for a Poisson plan, which a plan
+    # from R carries and this package validates and states in the same words.
+    poisson_call = 'poisson(link = "log")'
+    plan = with_r_binding(other, "lme4", "2.1-0", function="glmer", family_call=poisson_call)
+    plan = with_r_binding(
+        plan,
+        "brms",
+        "2.22.0",
+        function="brm",
+        family_call=poisson_call,
+        priors="engine_defaults",
+        optimisers=[{"name": "NUTS", "settings": {}}],
+    )
+    assert validate_plan(plan) is plan
+    hashes = [entry["hash"] for entry in plan["bindings"]]
+    assert preregistration_text(plan).splitlines()[-3:] == [
+        "statsmodels 0.15.0 (Python): " + hashes[0],
+        "lme4 2.1-0 (R), glmer with the family " + poisson_call + ": " + hashes[1],
+        "brms 2.22.0 (R), brm with the family "
+        + poisson_call
+        + ", with the default priors of brms: "
+        + hashes[2],
+    ]
+    # Each member of a binding is stated when it is present: a function
+    # without a family argument, as glmer.nb has, and default priors without
+    # a function.
+    plan = with_r_binding(other, "lme4", "2.1-0", function="glmer.nb")
+    plan = with_r_binding(plan, "brms", "2.22.0", priors="engine_defaults")
+    hashes = [entry["hash"] for entry in plan["bindings"]]
+    assert preregistration_text(plan).splitlines()[-2:] == [
+        "lme4 2.1-0 (R), glmer.nb: " + hashes[1],
+        "brms 2.22.0 (R), with the default priors of brms: " + hashes[2],
+    ]
 
 
 def test_audit_bound_to_plan() -> None:
@@ -306,7 +453,14 @@ def test_audit_bound_to_plan() -> None:
 
 
 def test_exports() -> None:
-    for name in ("design_plan", "validate_plan", "preregistration_text", "draft_design"):
+    for name in (
+        "design_plan",
+        "validate_plan",
+        "preregistration_text",
+        "describe_plan",
+        "plot_plan",
+        "draft_design",
+    ):
         assert name in mixedcheck.__all__
 
 

@@ -23,9 +23,16 @@ audit(
 }
 \arguments{
 \item{data}{A data frame, whose columns hold numbers (double or integer),
-strings (character, or a factor, whose labels are used) or logical
-values, with \code{NA} for a missing value, or the path of a CSV file, which
-\code{\link[=read_table]{read_table()}} reads with the declaration.}
+strings (character, or a factor, whose labels are used and whose level
+order and contrasts are ignored, as \code{coding} in \code{\link[=formula_ir]{formula_ir()}} explains)
+or logical values, with \code{NA} for a missing value, or the path of a CSV
+file, which \code{\link[=read_table]{read_table()}} reads with the declaration. R's \code{write.csv()}
+writes a missing value as 'NA' unless told otherwise, and without a
+table block the reader takes 'NA' as text. A numeric column with a
+missing value then becomes a column of strings and enters the model as a
+categorical predictor. Write such files with
+\code{write.csv(x, path, row.names = FALSE, na = "")}, or list 'NA' among the
+\code{missingValues} of the declaration's table block.}
 
 \item{formula}{The formula, as a character string, such as
 \code{"rt ~ cond + (1 + cond | subject)"}.}
@@ -59,17 +66,19 @@ skips the privacy filter.}
 
 \item{key}{\code{NULL}, or the commitment key of the run as 64 lower-case
 hexadecimal digits. Without it, the run creates a key as
-\code{\link[=new_commitment_key]{new_commitment_key()}} does.}
+\code{\link[=new_commitment_key]{new_commitment_key()}} does, which on Windows needs the package openssl.}
 
 \item{plan}{\code{NULL}, or the frozen plan that the run belongs to, as
 \code{\link[=validate_plan]{validate_plan()}} accepts it. The run's declaration hash must equal the
 plan's and its IR, with each 'mean' centring as its rule, must be the IR
 of a rung, which the formula of that rung in \code{\link[=preregistration_text]{preregistration_text()}}
-gives. The run takes the coding of the ceiling of the plan, with the
+gives. For a plan with weights, the run also needs the argument
+\code{weights} set to the column that the text names, since no formula writes
+the weights. The run takes the coding of the ceiling of the plan, with the
 members that \code{coding} gives in place of its own, and without
 \code{sample_columns} the sample columns of the ceiling, so that its factors
-are frozen and its design sample is the plan's. The access log then records the plan, and accesses
-at T1 and T2 have the mode 'planned' rather than 'exploratory'.}
+are frozen and its design sample is the plan's. The access log then
+records the plan and gives accesses at T1 and T2 the mode 'planned'.}
 }
 \value{
 A results object, a list of class 'mixedcheck_results' with the
@@ -136,34 +145,62 @@ persons below the minimum count of the registry, values of findings with
 too few contributors or dominated by their largest contributors, values
 that would give back a suppressed one by a sum, difference or ratio,
 minima and maxima, quantiles of too few values and any value from which
-a reader could infer a suppressed value that depends on the outcome. A
+a reader could infer a suppressed value that depends on the outcome. The
+minimum count of registry 0.1.0 is 10, as
+\code{read_registry()$privacy$min_count} gives. A
 finding of an outcome check whose decision rests on a suppressed count is
 suppressed as a whole, messages are rendered from the written values and
 labels are replaced by pseudonyms, which the sidecar maps back to them.
 Internal mode writes every value, and its documents must stay on the
 analyst's machine.
 }
+\section{Status of a finding}{
+ Each finding has the element \code{status},
+whose fields each hold a \code{value}. \code{availability} is 'available' when the
+check ran and 'not_available' when it did not, with a \code{reason} such as
+'package_missing', 'declaration_missing', 'too_large' or
+'privacy_suppressed'. A finding that is not available has no other
+field. \code{finding} is 'consistent' when the check found no departure,
+'detectable_inconsequential' when it found one below the threshold of
+consequence of its registry entry and 'consequential' when the departure
+reaches that threshold. \code{assessability} is 'adequate' when the check can
+detect what it looks for in this design, 'weak' when it can with reduced
+power and 'not_assessable' when it cannot. \code{threshold_proximity} is
+'near_threshold' when a statistic lies within the registry's proximity
+band of a threshold and 'clear' otherwise. \code{validation} is 'descriptive'
+for every finding of registry 0.1.0, whose thresholds come from the
+literature or from convention and have not been validated. A rule that
+uses such a threshold grades a finding 'detectable_inconsequential' at
+most. A 'consequential' finding of this release therefore rests on a
+rule without a threshold, which states an exact fact of the design, such
+as a design df of 0. Printing a results object shows one line for each
+finding, with its check, its scope and either its finding and message or
+the reason it is not available, and \code{results$document$findings} holds
+every field.
+}
+
 \section{Errors}{
  A run that cannot proceed gives an error of class
 \code{mixedcheck_error}, whose element \code{issues} holds one issue: E7008 for a
 family that is not accepted, E7009 for an access at T1 or T2 without a
 valid reason, at T2 without the exploratory mode or with a formula
-without a response, E1311 for a key of the wrong form, E1312 when no
-secure source of random bytes is available to create one, the error of
-\code{\link[=validate_declaration]{validate_declaration()}} or \code{\link[=read_table]{read_table()}}, E5012 for a value of a data
-frame that is not one of the declared categories of its field, whether
-or not the formula reads its column, E5011 for a column that the
-declaration names and the data lack, the error of \code{\link[=formula_ir]{formula_ir()}}, E6069
-for a predictor, grouping variable, offset, weights column, sample
-column, column of the observation key, column of a declared unit or
-assigned column that is the response, holds its trials or is declared an
-outcome or derived from one, E7007 for a design sample, or at T1 and T2 an
-analysis sample, without rows, and the errors of \code{\link[=design_matrices]{design_matrices()}} for
-the values that the samples read. Arguments of the wrong type, a reason
-at T0, an \code{outcome_seen} that differs from the declaration, columns of
-other types, such as dates, and an invalid MIXEDCHECK_TIME give an
-ordinary error. A plan that is not valid gives the error of
-\code{\link[=validate_plan]{validate_plan()}}, and a run that does not belong to its plan E7310.
+without a response, E1311 for a key of the wrong form, E1312 when no key
+is supplied and none can be created, as on Windows without the package
+openssl, the error of \code{\link[=validate_declaration]{validate_declaration()}} or \code{\link[=read_table]{read_table()}}, E5012
+for a value of a data frame that is not one of the declared categories
+of its field, whether or not the formula reads its column, E5011 for a
+column that the declaration names and the data lack, the error of
+\code{\link[=formula_ir]{formula_ir()}}, E6069 for a predictor, grouping variable, offset,
+weights column, sample column, column of the observation key, column of
+a declared unit or assigned column that is the response, holds its
+trials or is declared an outcome or derived from one, E7007 for a design
+sample, or at T1 and T2 an analysis sample, without rows, and the errors
+of \code{\link[=design_matrices]{design_matrices()}} for the values that the samples read. Arguments
+of the wrong type, a reason at T0, an \code{outcome_seen} that differs from
+the declaration, columns of other types, such as dates, and an invalid
+MIXEDCHECK_TIME give an ordinary error. A plan that is not valid gives
+the error of \code{\link[=validate_plan]{validate_plan()}}, and a run that does not belong to its
+plan E7310.
 }
 
 \examples{

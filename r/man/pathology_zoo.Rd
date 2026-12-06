@@ -41,8 +41,9 @@ such as class labels that recur across schools or a randomisation level
 left out of the formula, and has a matched negative, a similar design
 without the problem. The expected findings are derived from the design
 that generated the data, never from either package. The R and Python
-packages install the same files, and fixtures/zoo/README.md in the
-repository describes each fixture and the formats.
+packages install the same files, and
+\href{https://github.com/pablobernabeu/mixedcheck/blob/main/fixtures/zoo/README.md}{fixtures/zoo/README.md}
+in the repository describes each fixture and the formats.
 }
 \details{
 Called without an argument, \code{pathology_zoo()} lists the fixtures. Called

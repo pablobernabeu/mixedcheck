@@ -771,7 +771,7 @@ class CompiledRegistryTestCase(unittest.TestCase):
                         self.assertIn(statistic["count_class"], ("person", "non_person", "by_unit"))
 
     def test_literature_thresholds_are_descriptive(self) -> None:
-        # Until the local session reads the sources in full (03-execution-plan.md).
+        # Until the sources are read in full (03-execution-plan.md).
         for entry in self.document["entries"]:
             for name, threshold in entry["thresholds"].items():
                 with self.subTest(check=entry["id"], threshold=name):

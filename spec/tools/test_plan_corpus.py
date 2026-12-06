@@ -8,9 +8,11 @@ both packages: the files that exist and their place in the README,
 spec/vendoring.json and parity/corpora.json, the members of every case, that
 its plan exists in the directory of its file and is vendored, that every
 expected issue has a known code with the location its code requires, that the
-recorded hashes of a plan without E1321 match its sections, and that a plan
-without issues in some language is valid under plan.schema.json. They use the
-standard library and the structural validator of compile_registry.py.
+recorded hashes of a plan without E1321 match its sections, and that every
+plan past the version check gives under plan.schema.json exactly the
+structural issues that its case expects, so that a plan whose case expects
+none is valid. They use the standard library and the structural validator of
+compile_registry.py.
 """
 
 from __future__ import annotations
@@ -125,15 +127,31 @@ class PlanCorpusTestCase(unittest.TestCase):
                     if ("E1321", f"/bindings/{i}/hash") not in codes:
                         self.assertEqual(canonical_hash(entry["binding"]), entry["hash"])
 
-    def test_plans_meet_the_schema(self) -> None:
+    def test_structure(self) -> None:
+        # The structural issues are those of the schema area other than
+        # E1441, which the version check reports before the structure. The
+        # rules in code run only when the structure is valid (errors.md,
+        # Reporting rules), so a case with structural issues has no other.
         node = self.bundle.node(PLAN_SCHEMA)
         for _, case in self.cases:
-            codes = {i["code"] for i in case["expected"]["issues"]}
-            if "E1441" in codes:
+            expected = case["expected"]["issues"]
+            if any(issue["code"] == "E1441" for issue in expected):
                 continue
+            structural = [
+                issue for issue in expected if self.codes[issue["code"]]["area"] == "schema"
+            ]
             with self.subTest(case=case["id"]):
-                issues = self.validator.validate(load(CORPUS / case["plan"]), node)
-                self.assertEqual([issue.message for issue in issues], [])
+                if structural:
+                    self.assertEqual(structural, expected)
+                found = [
+                    {
+                        "code": issue.code,
+                        "message": issue.message,
+                        **({} if issue.pointer is None else {"pointer": issue.pointer}),
+                    }
+                    for issue in self.validator.validate(load(CORPUS / case["plan"]), node)
+                ]
+                self.assertEqual(found, structural)
 
 
 if __name__ == "__main__":

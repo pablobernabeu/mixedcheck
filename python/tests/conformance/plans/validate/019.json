@@ -13,6 +13,11 @@
   "rule_evidence": "simulated_conditions_only",
   "design": {
     "declaration_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "family": {
+      "name": "gaussian",
+      "link": "identity",
+      "source": "default"
+    },
     "ladder": "protected",
     "rungs": [
       {
@@ -444,8 +449,9 @@
   "bindings": [
     {
       "binding": {
-        "design_plan_hash": "sha256:10980551b8f5e1533c7c4543c1e7e940c5654828d990767f9f57c758c189ee5d",
+        "design_plan_hash": "sha256:10cdecfa9ba15736c792b256e8a5480a3cb8e5d93df008c19c354ed460bd7a53",
         "language": "R",
+        "function": "lmer",
         "engine": {
           "name": "lme4",
           "version": "2.1-0"
@@ -481,8 +487,8 @@
           }
         ]
       },
-      "hash": "sha256:2eb2cfa7fa58e3daf537f75baeaae5c310f5f926140bd0ef1e32832e632bcc88"
+      "hash": "sha256:12417627ceecad7a2a64837064a2c507a1099c5c4a1689c324481ad88aa904ea"
     }
   ],
-  "design_plan_hash": "sha256:10980551b8f5e1533c7c4543c1e7e940c5654828d990767f9f57c758c189ee5d"
+  "design_plan_hash": "sha256:10cdecfa9ba15736c792b256e8a5480a3cb8e5d93df008c19c354ed460bd7a53"
 }

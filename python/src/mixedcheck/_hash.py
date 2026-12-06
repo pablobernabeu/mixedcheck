@@ -33,6 +33,9 @@ def hash_bytes(x: bytes) -> str:
     Returns:
         The hash, as a str.
 
+    Raises:
+        TypeError: An argument that is not a bytes object.
+
     Examples:
         >>> hash_bytes(b"abc")
         'sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
@@ -117,7 +120,7 @@ def new_commitment_key() -> dict[str, str]:
         is set, as for :func:`audit`.
 
     Raises:
-        MixedcheckError: The code E1312 when the operating system offers no
+        MixedcheckError: The code E1316 when the operating system offers no
             secure source of random bytes, so that a key must be supplied.
         ValueError: A value of MIXEDCHECK_TIME other than a whole number of
             seconds.
@@ -134,11 +137,12 @@ def new_commitment_key() -> dict[str, str]:
 
 def random_key_bytes() -> bytes:
     """32 bytes from the operating system's secure source (conventions.md,
-    Keys), or E1312 when it offers none."""
+    Keys), or E1316 when it offers none. E1312, the code of R for a missing
+    source, asks for an R package and is never raised here."""
     try:
         return secrets.token_bytes(32)
     except (NotImplementedError, OSError):
-        raise_issue("E1312")
+        raise_issue("E1316")
 
 
 def commitment_key_id(key: str) -> str:
@@ -184,6 +188,9 @@ def keyed_commitment(message: bytes, key: str, covers: str = "data_file") -> dic
 
     Raises:
         MixedcheckError: A key of another form, with the code E1311.
+        TypeError: A message that is not a bytes object.
+        ValueError: A ``covers`` other than 'data_file', 'analysis_table' or
+            'outcome_column'.
 
     Examples:
         >>> # The data file of fixture Z19N of the pathology zoo, as installed
@@ -208,24 +215,6 @@ def keyed_commitment(message: bytes, key: str, covers: str = "data_file") -> dic
         "digest": hmac_sha256(data, bytes(message)),
         "key_id": hashlib.sha256(data).hexdigest()[:16],
     }
-
-
-def verify_commitment(
-    commitment: dict[str, Any], message: bytes, keys: list[dict[str, Any]], pointer: str = ""
-) -> bool:
-    """Verify a keyed commitment against the message it covers.
-
-    The keys are the commitment_key objects of an internal sidecar. Reports
-    E1313 when no key has the commitment's identifier and E1314, at the
-    pointer of the commitment, when the digest differs. Returns True otherwise.
-    """
-    found = [entry for entry in keys if entry.get("key_id") == commitment.get("key_id")]
-    if not found:
-        raise_issue("E1313", {"key_id": commitment.get("key_id")})
-    digest = hmac_sha256(commitment_key_bytes(found[0]["key"]), bytes(message))
-    if not hmac.compare_digest(digest, str(commitment.get("digest"))):
-        raise_issue("E1314", pointer=pointer)
-    return True
 
 
 def json_pointer_get(x: Any, pointer: str) -> Any:

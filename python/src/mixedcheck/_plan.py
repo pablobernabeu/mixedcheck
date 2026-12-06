@@ -18,6 +18,7 @@ from mixedcheck._audit import (
     declared_columns_present,
     ir_without_means,
     outcome_blind_columns,
+    response_measurement,
 )
 from mixedcheck._checks import (
     TIERS,
@@ -73,6 +74,29 @@ RULE_MENU: dict[str, dict[str, Any]] = {
 # cluster_robust_cr2, which needs clubSandwich in R (E7307).
 TERMINAL_STATES = ("no_confirmatory_model", "cluster_robust_cr2")
 
+# The default link of each family that design_plan() accepts, which the plan
+# records with the family (documents.md, The design section).
+FAMILY_LINKS = {
+    "gaussian": "identity",
+    "binomial": "logit",
+    "poisson": "log",
+    "negative_binomial": "log",
+    "beta": "logit",
+    "gamma": "inverse",
+    "inverse_gaussian": "1/mu^2",
+    "cumulative": "logit",
+}
+
+# The family that a declared measurement of the response implies when no
+# family is given, as the family class follows it (registry.md, Family
+# classes). Any other measurement gives gaussian.
+DECLARED_FAMILIES = {
+    "binary": "binomial",
+    "binomial": "binomial",
+    "count": "poisson",
+    "ordinal": "cumulative",
+}
+
 # The commitment key of the audits that a plan runs internally. Their documents
 # are discarded, so no commitment or pseudonym made with it leaves
 # design_plan().
@@ -93,11 +117,18 @@ def design_plan(
 ) -> dict[str, Any]:
     """Build the plan of a design.
 
-    Builds the plan of a design without reading the
-    outcome: the design-implied ceiling of each grouping factor, its
+    Builds the plan of a design without reading the outcome: the family of
+    the model, the design-implied ceiling of each grouping factor, its
     identifiability verdict, an outcome-free ladder of nested rungs with its
-    protected set, the stopping rule, the terminal state, the design-plan hash
-    and, when statsmodels is installed, an execution binding for statsmodels.
+    protected set, the stopping rule, the terminal state, the design-plan
+    hash and, when statsmodels is installed, an execution binding for
+    statsmodels.
+
+    The plan records the family with its default link and where it came from:
+    the argument ``family``, or else the family that the declared measurement
+    of the response implies, binomial for 'binary' and 'binomial', poisson for
+    'count' and cumulative for 'ordinal', or else gaussian by default. A
+    measurement that the declaration marks as inferred does not count.
 
     The formula gives the fixed part and the grouping factors. The random
     slopes it writes are ignored, since the ceiling of each grouping factor is
@@ -108,9 +139,11 @@ def design_plan(
     parameter agreement of structure.within_between gives, pooled over the
     levels with two rows or more, or unless an assignment of the declaration
     declares its level for the unit of the factor. Every categorical predictor
-    is frozen as numeric contrast columns, with the contrast and reference
-    level of ``coding``, and every rung reads the columns of the ceiling as its
-    sample columns, so that all rungs share one design sample.
+    is frozen as numeric contrast columns, with treatment contrasts against
+    its first level, which for strings is the first in code-point order,
+    unless ``coding`` gives another contrast or reference level. Every rung
+    reads the columns of the ceiling as its sample columns, so that all rungs
+    share one design sample.
 
     Rung 0 is the ceiling restricted to identifiable terms: the random
     intercepts and then the slopes are added one at a time, in the order of the
@@ -125,38 +158,60 @@ def design_plan(
     for each rung. A rung that is not identified is left out. The last rung is
     the protected rung.
 
-    The protected set comes from the declaration: the random intercept of every
-    grouping factor whose columns are the label columns of a declared unit,
-    with the reason randomisation_unit for the unit of a randomised assignment
-    and replication_unit otherwise, and for each focal estimand and each
-    grouping factor, the slope of the variables of its term that vary within
-    the factor: focal_slope for a main effect, focal_interaction_slope for an
-    interaction all of whose variables vary within the factor and
+    The protected set comes from the declaration. It holds the random intercept
+    of every grouping factor whose columns are the label columns of a declared
+    unit, with the reason randomisation_unit for the unit of a randomised
+    assignment and replication_unit otherwise. For each focal estimand and each
+    grouping factor that is a declared unit, it also holds the slope of the
+    variables of the estimand's term that vary within the factor. The reason is
+    focal_slope for a main effect, focal_interaction_slope for an interaction
+    all of whose variables vary within the factor and
     cross_level_interaction_slope for the lower-level part of an interaction
-    that some variable crosses levels in. Without a focal estimand, the ladder
-    is exploratory: it has no protected set, rule or terminal state and drops
+    that some variable crosses levels in. Nothing is protected for a grouping
+    factor that is not a declared unit. Without a focal estimand, the ladder is
+    exploratory. It has no protected set, rule or terminal state and drops
     slopes only. A declaration with focal estimands must be a minimal
-    declaration (declarations.md).
+    declaration, as :func:`validate_declaration` checks with ``minimal=True``.
 
     The design section of the plan, which the design-plan hash covers, holds
-    every IR with each 'mean' centring as its rule and significant digits, as
-    before the data are seen, since a plan is a document to share
-    (documents.md, inputs). The counts of the ceiling are those that a
-    shareable audit of the ceiling writes, a count that the privacy filter
-    suppresses written as ``{"below": k}`` or ``{"suppressed": detail}``.
+    the family and every IR with each 'mean' centring as its rule and
+    significant digits, as before the data are seen, since a plan is a
+    document to share. The counts of the ceiling are
+    those that a shareable audit of the ceiling writes, a count that the
+    privacy filter suppresses written as ``{"below": k}`` or
+    ``{"suppressed": detail}``. The binding for statsmodels names the function
+    MixedLM, which fits the Gaussian family alone, so for any other family
+    no rung is available in it.
 
     Args:
         data: A DataFrame or the path of a CSV file. It must hold the columns
             that the formula reads, but the outcome is never read, so a plan
             made before the data are collected can use a column of missing
             values.
-        formula, declaration, family, coding, weights, sample_columns: As
-            :func:`audit` takes them.
-        rule: The stopping rule: 'localised_backoff', the default,
-            'protected_lrt', with alpha 0.2, or 'no_reduction'.
+        formula: The formula, whose fixed part and grouping factors the plan
+            reads.
+        declaration: None, the path of a declaration file or a declaration as
+            a dict. One with focal estimands must be a minimal declaration.
+        family: None or the name of the family, as :func:`audit` takes it.
+        coding: None or the coding argument of :func:`formula_ir`.
+        weights: None or the name of a column of precision weights.
+        sample_columns: None or a list of further columns whose missing
+            values remove rows from the design sample.
+        rule: The stopping rule that will choose among the rungs once the
+            model is fitted. 'localised_backoff', the default, steps down from
+            a rung only when its fit does not converge, or when a
+            zero-variance direction of a random-effects block involves
+            unprotected terms alone, and then to the next rung that drops
+            those terms. 'protected_lrt' steps down the ladder by
+            likelihood-ratio tests at alpha 0.2, never past the protected rung
+            (Matuschek et al., 2017). 'no_reduction' keeps rung 0. The rule is
+            ignored, and recorded nowhere, when the declaration names no focal
+            estimand, since an exploratory ladder has no stopping rule.
         terminal: The terminal state for when the protected rung fails:
             'no_confirmatory_model'. 'cluster_robust_cr2' is run by the R
-            package only.
+            package only. The terminal state is ignored, and recorded
+            nowhere, when the declaration names no focal estimand, since an
+            exploratory ladder has no terminal state.
         outcome_access: The highest tier at which the outcome had been read
             when the plan is made: 'T0' for a plan made outcome-blind, and
             'T1' or 'T2' for one made after outcome inspection, which the plan
@@ -164,8 +219,8 @@ def design_plan(
 
     Returns:
         The plan, a dict in the form that :func:`read_json_strict` returns in
-        the hashable profile, which :func:`validate_plan` accepts. Write it
-        with ``open(path, "wb").write(canonical_bytes(plan, "hashable"))``.
+        the hashable profile, which :func:`validate_plan` accepts. To write
+        it, use ``pathlib.Path(path).write_bytes(canonical_bytes(plan, "hashable"))``.
 
     Raises:
         MixedcheckError: A plan that cannot be built, with one issue: the
@@ -175,11 +230,13 @@ def design_plan(
             a focal estimand whose term is not a fixed term, E7316 for a
             randomisation unit that is not a grouping factor, E7311 for a
             protected term that cannot enter rung 0, E7312 when the
-            declaration protects no random term, E7317 when no random intercept is
-            identified, E7313 when
-            identifiability.gram_rank is not available and E7307 for
-            cluster_robust_cr2.
-        TypeError, ValueError: Arguments of the wrong type or value.
+            declaration protects no random term, E7317 when no random
+            intercept is identified, E7313 when identifiability.gram_rank is
+            not available and E7307 for cluster_robust_cr2 in a plan with
+            focal estimands.
+        TypeError: An argument of the wrong type.
+        ValueError: An argument of the wrong value, such as a ``rule`` or a
+            ``terminal`` that is not one of those above.
 
     Examples:
         >>> fixture = pathology_zoo("Z05N")
@@ -265,6 +322,7 @@ def design_plan(
     design: dict[str, Any] = {}
     if declaration is not None:
         design["declaration_hash"] = canonical_hash(declaration, "hashable")
+    design["family"] = plan_family(arguments.family, base, declaration)
     design["ladder"] = "protected" if focal else "exploratory"
     rungs = []
     for i, ir in enumerate(rung_irs):
@@ -347,6 +405,20 @@ def focal_estimands(declaration: Any) -> list[Focal]:
             continue
         found.append(Focal(i, [comparison_form(v) for v in term_variables(estimand["term"])]))
     return found
+
+
+def plan_family(family: str | None, ir: Mapping[str, Any], declaration: Any) -> dict[str, str]:
+    """The family of a plan with its default link and its source
+    (documents.md, The design section): the family argument with the source
+    'argument', or else the family that a declared measurement of the
+    response implies, as the family class does, with the source
+    'declaration', or else gaussian with the source 'default'."""
+    if family is not None:
+        name, source = family, "argument"
+    else:
+        implied = DECLARED_FAMILIES.get(response_measurement(ir, declaration) or "")
+        name, source = (implied, "declaration") if implied is not None else ("gaussian", "default")
+    return {"name": name, "link": FAMILY_LINKS[name], "source": source}
 
 
 def frozen_coding(
@@ -1067,15 +1139,19 @@ def statsmodels_version() -> str | None:
 def statsmodels_binding(design: Mapping[str, Any], design_hash: str) -> dict[str, Any] | None:
     """The execution binding of the plan for statsmodels' MixedLM
     (documents.md, Execution bindings), when statsmodels is installed: its
-    version, the optimisers in order of use, the second serving as the
-    restart, and the encoding of each rung that MixedLM can express, or
-    not_available with the reason not_expressible otherwise."""
+    version, the function MixedLM, the optimisers in order of use, the second
+    serving as the restart, and the encoding of each rung that MixedLM can
+    express, or not_available with the reason not_expressible otherwise.
+    MixedLM fits the Gaussian family alone, so for any other family the
+    binding has no function and no rung is available, and neither is a rung
+    whose response has trials or an event level."""
     version = statsmodels_version()
     if version is None:
         return None
+    gaussian = design["family"]["name"] == "gaussian"
     rungs: list[dict[str, Any]] = []
     for rung in design["rungs"]:
-        encoding = statsmodels_encoding(rung["ir"])
+        encoding = statsmodels_encoding(rung["ir"]) if gaussian else None
         if encoding is None:
             rungs.append(
                 {
@@ -1088,13 +1164,15 @@ def statsmodels_binding(design: Mapping[str, Any], design_hash: str) -> dict[str
             )
         else:
             rungs.append({"availability": {"value": "available"}, "encoding": encoding})
-    binding = {
+    binding: dict[str, Any] = {
         "design_plan_hash": design_hash,
         "language": "Python",
         "engine": {"name": "statsmodels", "version": version},
         "optimisers": [{"name": "lbfgs", "settings": {}}, {"name": "nm", "settings": {}}],
         "rungs": rungs,
     }
+    if gaussian:
+        binding["function"] = "MixedLM"
     binding = parse_json_bytes(canonical_bytes(binding, "hashable"), "hashable")
     return {"binding": binding, "hash": canonical_hash(binding, "hashable")}
 
@@ -1103,13 +1181,19 @@ def statsmodels_encoding(ir: Mapping[str, Any]) -> str | None:
     """The MixedLM call of an IR as the canonical JSON text of its arguments,
     over columns named as the IR names the columns of X and of the random
     terms, or None when MixedLM cannot express the IR (02-decisions.md, Q1):
-    it holds weights, more than one random term of several columns, or a
-    random term of several columns beside a random term whose grouping factor
-    does not include its grouping variables. ``groups`` is the grouping of the
-    term of several columns, or empty for a single group of all rows, ``re``
-    its columns, and ``vc`` each other random term, a variance component with
-    its grouping variables and its one column."""
+    it holds weights, a response with trials or an event level, which a
+    Gaussian model of MixedLM cannot take, more than one random term of
+    several columns, or a random term of several columns beside a random term
+    whose grouping factor does not include its grouping variables. ``groups``
+    is the grouping of the term of several columns, or empty for a single
+    group of all rows, ``re`` its columns, and ``vc`` each other random term,
+    a variance component with its grouping variables and its one column.
+    ``response_transform`` is 'log' for a response written with log(), whose
+    logarithm the model describes, and is absent otherwise."""
     if "weights" in ir:
+        return None
+    response = ir.get("response")
+    if response is not None and ("trials" in response or "event_level" in response):
         return None
     blocks = [t for t in ir["random"] if len(t["columns"]) > 1]
     if len(blocks) > 1:
@@ -1135,4 +1219,6 @@ def statsmodels_encoding(ir: Mapping[str, Any]) -> str | None:
     }
     if "response" in ir:
         arguments["response"] = ir["response"]["variable"]
+        if ir["response"]["transform"] == "log":
+            arguments["response_transform"] = "log"
     return canonical_bytes(arguments, "hashable").decode("utf-8")

@@ -444,7 +444,7 @@
       "name": "hash_key_unavailable",
       "area": "hash",
       "location": "none",
-      "template": "No secure source of random bytes is available to create a commitment key. Supply a key.",
+      "template": "No secure source of random bytes is available to create a commitment key. Install the R package openssl, or supply a key.",
       "args": {},
       "languages": [
         "R"
@@ -475,6 +475,17 @@
       "location": "pointer",
       "template": "The commitment key at {location} cannot be written to a shareable file.",
       "args": {}
+    },
+    {
+      "code": "E1316",
+      "name": "hash_random_unavailable",
+      "area": "hash",
+      "location": "none",
+      "template": "The operating system offers no secure source of random bytes to create a commitment key. Supply a key.",
+      "args": {},
+      "languages": [
+        "Python"
+      ]
     },
     {
       "code": "E1321",
@@ -2392,6 +2403,22 @@
       "area": "plan",
       "location": "none",
       "template": "No random intercept of the formula is identified by the design, so the plan has no rung 0.",
+      "args": {}
+    },
+    {
+      "code": "E7318",
+      "name": "plan_ceiling_factors",
+      "area": "plan",
+      "location": "pointer",
+      "template": "The grouping factors at {location} are not those of the random terms of the ceiling's IR, each once and in IR order.",
+      "args": {}
+    },
+    {
+      "code": "E7319",
+      "name": "plan_family_source",
+      "area": "plan",
+      "location": "pointer",
+      "template": "The family at {location} is taken from the declared measurement of the response, but rung 0 has no response.",
       "args": {}
     },
     {

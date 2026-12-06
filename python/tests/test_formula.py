@@ -318,6 +318,9 @@ def test_data_must_agree_with_the_declared_types_and_have_distinct_names():
         formula_ir("y ~ x", data=numbers(), sample_columns="x")
     with pytest.raises(TypeError, match="'data' must be"):
         formula_ir("y ~ x", data={"y": [1.0]})  # type: ignore[arg-type]
+    # Data given second, where the declaration goes, get a hint.
+    with pytest.raises(TypeError, match="Give the data as data="):
+        formula_ir("y ~ x", numbers())
     with pytest.raises(ValueError, match="names the column 'caf"):
         formula_ir("y ~ x", data=numbers(), coding={"café": {}, "café": {}})
 

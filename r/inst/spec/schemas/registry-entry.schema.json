@@ -414,7 +414,7 @@
     },
     "source": {
       "title": "source",
-      "description": "Where a check, threshold or parameter comes from. 'literature' is a publication and 'software' the documented behaviour of a package, each with 'full_text_read' recording whether it has been read in full, which the local session confirms (03-execution-plan.md, Local session). 'decision' is a section of the design documents, 'derivation' an argument stated in the citation or in the documents it names, and 'convention' a value set by this project.",
+      "description": "Where a check, threshold or parameter comes from. 'literature' is a publication and 'software' the documented behaviour of a package, each with 'full_text_read' recording whether it has been read in full, as the reading notes confirm (03-execution-plan.md, Local work). 'decision' is a section of the design documents, 'derivation' an argument stated in the citation or in the documents it names, and 'convention' a value set by this project.",
       "type": "object",
       "additionalProperties": false,
       "required": ["citation", "kind"],

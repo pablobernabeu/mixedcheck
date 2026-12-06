@@ -20,7 +20,7 @@ from mixedcheck import (
     new_commitment_key,
     read_json_strict,
 )
-from mixedcheck._hash import hmac_sha256, json_pointer_get, verify_commitment
+from mixedcheck._hash import hmac_sha256, json_pointer_get
 
 
 def code_of(f, *args):
@@ -90,36 +90,6 @@ def test_commitments_refuse_keys_of_the_wrong_form():
     assert commitment["covers"] == "data_file"
     assert commitment["key_id"] == commitment_key_id(key)
     assert commitment["digest"] == hmac_sha256(bytes.fromhex(key), b"abc")
-
-
-def test_verification_finds_the_key_and_compares_the_digest():
-    key = "0f" * 32
-    other = "1e" * 32
-    keys = [
-        {"created": "2026-11-08T12:00:00Z", "key": other, "key_id": commitment_key_id(other)},
-        {"created": "2026-11-08T12:00:00Z", "key": key, "key_id": commitment_key_id(key)},
-    ]
-    commitment = keyed_commitment(b"abc", key, "outcome_column")
-    assert verify_commitment(commitment, b"abc", keys) is True
-    with pytest.raises(MixedcheckError) as caught:
-        verify_commitment(commitment, b"abd", keys, "/access/0/commitment")
-    assert caught.value.issues == [
-        {
-            "code": "E1314",
-            "message": "The data do not match the commitment at /access/0/commitment.",
-            "pointer": "/access/0/commitment",
-        }
-    ]
-    with pytest.raises(MixedcheckError) as caught:
-        verify_commitment(commitment, b"abc", keys[:1])
-    assert caught.value.issues == [
-        {
-            "code": "E1313",
-            "message": (
-                f"No commitment key with the identifier '{commitment_key_id(key)}' was found."
-            ),
-        }
-    ]
 
 
 def test_json_pointers_lead_to_sections_of_a_document():

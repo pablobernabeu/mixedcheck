@@ -1,0 +1,496 @@
+{
+  "plan_version": "0.1.0",
+  "created": "2026-11-08T09:00:00Z",
+  "language": "R",
+  "versions": {
+    "package": "0.1.0",
+    "registry": "0.1.0",
+    "schemas": "0.1.0",
+    "canonicaliser": "0.1.0"
+  },
+  "outcome_access": "T0",
+  "for_preregistration": false,
+  "rule_evidence": "simulated_conditions_only",
+  "design": {
+    "declaration_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "family": {
+      "name": "beta",
+      "link": "logit",
+      "source": "argument"
+    },
+    "ladder": "protected",
+    "rungs": [
+      {
+        "ir": {
+          "ir_version": "0.1.0",
+          "predictors": {
+            "cond": {
+              "kind": "categorical",
+              "levels": [
+                "A",
+                "B"
+              ],
+              "levels_source": "declared",
+              "contrast": "simple",
+              "reference": "A",
+              "frozen": true
+            }
+          },
+          "fixed": {
+            "terms": [
+              {
+                "name": "(Intercept)",
+                "variables": []
+              },
+              {
+                "name": "cond",
+                "variables": [
+                  {
+                    "variable": "cond",
+                    "coding": "contrast"
+                  }
+                ]
+              }
+            ],
+            "columns": [
+              {
+                "name": "(Intercept)",
+                "term": 0,
+                "levels": {}
+              },
+              {
+                "name": "cond[B]",
+                "term": 1,
+                "levels": {
+                  "cond": "B"
+                }
+              }
+            ]
+          },
+          "random": [
+            {
+              "name": "1 + cond | subject",
+              "factor": "subject",
+              "grouping": [
+                "subject"
+              ],
+              "covariance": "unstructured",
+              "terms": [
+                {
+                  "name": "(Intercept)",
+                  "variables": []
+                },
+                {
+                  "name": "cond",
+                  "variables": [
+                    {
+                      "variable": "cond",
+                      "coding": "contrast"
+                    }
+                  ]
+                }
+              ],
+              "columns": [
+                {
+                  "name": "(Intercept)",
+                  "term": 0,
+                  "levels": {}
+                },
+                {
+                  "name": "cond[B]",
+                  "term": 1,
+                  "levels": {
+                    "cond": "B"
+                  }
+                }
+              ]
+            }
+          ],
+          "offsets": [],
+          "response": {
+            "variable": "proportion",
+            "transform": "identity"
+          }
+        }
+      },
+      {
+        "ir": {
+          "ir_version": "0.1.0",
+          "predictors": {
+            "cond": {
+              "kind": "categorical",
+              "levels": [
+                "A",
+                "B"
+              ],
+              "levels_source": "declared",
+              "contrast": "simple",
+              "reference": "A",
+              "frozen": true
+            }
+          },
+          "fixed": {
+            "terms": [
+              {
+                "name": "(Intercept)",
+                "variables": []
+              },
+              {
+                "name": "cond",
+                "variables": [
+                  {
+                    "variable": "cond",
+                    "coding": "contrast"
+                  }
+                ]
+              }
+            ],
+            "columns": [
+              {
+                "name": "(Intercept)",
+                "term": 0,
+                "levels": {}
+              },
+              {
+                "name": "cond[B]",
+                "term": 1,
+                "levels": {
+                  "cond": "B"
+                }
+              }
+            ]
+          },
+          "random": [
+            {
+              "name": "1 | subject",
+              "factor": "subject",
+              "grouping": [
+                "subject"
+              ],
+              "covariance": "unstructured",
+              "terms": [
+                {
+                  "name": "(Intercept)",
+                  "variables": []
+                }
+              ],
+              "columns": [
+                {
+                  "name": "(Intercept)",
+                  "term": 0,
+                  "levels": {}
+                }
+              ]
+            },
+            {
+              "name": "0 + cond | subject",
+              "factor": "subject",
+              "grouping": [
+                "subject"
+              ],
+              "covariance": "unstructured",
+              "terms": [
+                {
+                  "name": "cond",
+                  "variables": [
+                    {
+                      "variable": "cond",
+                      "coding": "contrast"
+                    }
+                  ]
+                }
+              ],
+              "columns": [
+                {
+                  "name": "cond[B]",
+                  "term": 0,
+                  "levels": {
+                    "cond": "B"
+                  }
+                }
+              ]
+            }
+          ],
+          "offsets": [],
+          "response": {
+            "variable": "proportion",
+            "transform": "identity"
+          }
+        },
+        "step": {
+          "kind": "decorrelate",
+          "factor": "subject",
+          "terms": [
+            "1 + cond | subject"
+          ]
+        }
+      },
+      {
+        "ir": {
+          "ir_version": "0.1.0",
+          "predictors": {
+            "cond": {
+              "kind": "categorical",
+              "levels": [
+                "A",
+                "B"
+              ],
+              "levels_source": "declared",
+              "contrast": "simple",
+              "reference": "A",
+              "frozen": true
+            }
+          },
+          "fixed": {
+            "terms": [
+              {
+                "name": "(Intercept)",
+                "variables": []
+              },
+              {
+                "name": "cond",
+                "variables": [
+                  {
+                    "variable": "cond",
+                    "coding": "contrast"
+                  }
+                ]
+              }
+            ],
+            "columns": [
+              {
+                "name": "(Intercept)",
+                "term": 0,
+                "levels": {}
+              },
+              {
+                "name": "cond[B]",
+                "term": 1,
+                "levels": {
+                  "cond": "B"
+                }
+              }
+            ]
+          },
+          "random": [
+            {
+              "name": "1 | subject",
+              "factor": "subject",
+              "grouping": [
+                "subject"
+              ],
+              "covariance": "unstructured",
+              "terms": [
+                {
+                  "name": "(Intercept)",
+                  "variables": []
+                }
+              ],
+              "columns": [
+                {
+                  "name": "(Intercept)",
+                  "term": 0,
+                  "levels": {}
+                }
+              ]
+            }
+          ],
+          "offsets": [],
+          "response": {
+            "variable": "proportion",
+            "transform": "identity"
+          }
+        },
+        "step": {
+          "kind": "drop_terms",
+          "factor": "subject",
+          "terms": [
+            "0 + cond | subject"
+          ]
+        }
+      }
+    ],
+    "protected": [
+      {
+        "factor": "subject",
+        "variables": [],
+        "reason": "replication_unit"
+      }
+    ],
+    "rule": {
+      "id": "localised_backoff",
+      "version": 1,
+      "parameters": {}
+    },
+    "terminal": {
+      "state": "no_confirmatory_model"
+    }
+  },
+  "ceiling": {
+    "ir": {
+      "ir_version": "0.1.0",
+      "predictors": {
+        "cond": {
+          "kind": "categorical",
+          "levels": [
+            "A",
+            "B"
+          ],
+          "levels_source": "declared",
+          "contrast": "simple",
+          "reference": "A",
+          "frozen": true
+        }
+      },
+      "fixed": {
+        "terms": [
+          {
+            "name": "(Intercept)",
+            "variables": []
+          },
+          {
+            "name": "cond",
+            "variables": [
+              {
+                "variable": "cond",
+                "coding": "contrast"
+              }
+            ]
+          }
+        ],
+        "columns": [
+          {
+            "name": "(Intercept)",
+            "term": 0,
+            "levels": {}
+          },
+          {
+            "name": "cond[B]",
+            "term": 1,
+            "levels": {
+              "cond": "B"
+            }
+          }
+        ]
+      },
+      "random": [
+        {
+          "name": "1 + cond | subject",
+          "factor": "subject",
+          "grouping": [
+            "subject"
+          ],
+          "covariance": "unstructured",
+          "terms": [
+            {
+              "name": "(Intercept)",
+              "variables": []
+            },
+            {
+              "name": "cond",
+              "variables": [
+                {
+                  "variable": "cond",
+                  "coding": "contrast"
+                }
+              ]
+            }
+          ],
+          "columns": [
+            {
+              "name": "(Intercept)",
+              "term": 0,
+              "levels": {}
+            },
+            {
+              "name": "cond[B]",
+              "term": 1,
+              "levels": {
+                "cond": "B"
+              }
+            }
+          ]
+        }
+      ],
+      "offsets": [],
+      "response": {
+        "variable": "proportion",
+        "transform": "identity"
+      }
+    },
+    "verdict": {
+      "value": "necessary_condition_met"
+    },
+    "factors": [
+      {
+        "factor": "subject",
+        "levels": 48,
+        "df_budget": 47,
+        "terms": [
+          {
+            "term": "1 + cond | subject",
+            "informative_groups": 48
+          }
+        ]
+      }
+    ]
+  },
+  "verdicts": [
+    {
+      "value": "necessary_condition_met"
+    },
+    {
+      "value": "necessary_condition_met"
+    },
+    {
+      "value": "necessary_condition_met"
+    }
+  ],
+  "bindings": [
+    {
+      "binding": {
+        "design_plan_hash": "sha256:ec6dbec84d4a0932b0c7f7ae2bf51bacb3504b8ddd707316642831dbf49e72e7",
+        "language": "R",
+        "engine": {
+          "name": "lme4",
+          "version": "2.1-0"
+        },
+        "optimisers": [
+          {
+            "name": "bobyqa",
+            "settings": {}
+          },
+          {
+            "name": "Nelder_Mead",
+            "settings": {}
+          }
+        ],
+        "rungs": [
+          {
+            "availability": {
+              "value": "not_available",
+              "reason": "not_expressible",
+              "detail": "lme4"
+            }
+          },
+          {
+            "availability": {
+              "value": "not_available",
+              "reason": "not_expressible",
+              "detail": "lme4"
+            }
+          },
+          {
+            "availability": {
+              "value": "not_available",
+              "reason": "not_expressible",
+              "detail": "lme4"
+            }
+          }
+        ]
+      },
+      "hash": "sha256:a1bcdcf069cd633d7808369d434d3034d664c73e97940450a16686bb8b4d4d35"
+    }
+  ],
+  "design_plan_hash": "sha256:ec6dbec84d4a0932b0c7f7ae2bf51bacb3504b8ddd707316642831dbf49e72e7"
+}

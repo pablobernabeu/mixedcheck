@@ -34,11 +34,11 @@ document and never in a shareable file.
 }
 \section{Errors}{
  A key of another form gives an error of class
-\code{mixedcheck_error} with the code E1311. When /dev/urandom cannot be read
-and the package openssl is not installed, no secure source is available, so
-\code{new_commitment_key()} gives the code E1312, and a key must be supplied.
-A value of MIXEDCHECK_TIME other than a whole number of seconds gives an
-ordinary error.
+\code{mixedcheck_error} with the code E1311. On Windows, and wherever else
+/dev/urandom cannot be read, a new key needs the package openssl.
+Without it, \code{new_commitment_key()} gives the code E1312, and a key must
+be supplied. A value of MIXEDCHECK_TIME other than a whole number of
+seconds gives an ordinary error.
 }
 
 \examples{

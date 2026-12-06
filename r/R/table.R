@@ -21,9 +21,14 @@
 #' string. Every other value must have the lexical form of its field's type
 #' and be one of its categories, and after the last record the primary key
 #' and each unique key of the block are checked. A field without a type is
-#' read as text. Without a table block, every column has the missing value ''
-#' and the type number, boolean or string, inferred from its values in that
-#' order.
+#' read as text. Without a table block, every column has the missing value
+#' `""` and the type number, boolean or string, inferred from its values in
+#' that order. R's `write.csv()` writes a missing value as 'NA' unless told
+#' otherwise, and without a table block the reader takes 'NA' as text. A
+#' numeric column with a missing value then becomes a column of strings and
+#' enters a model as a categorical predictor. Write such files with
+#' `write.csv(x, path, row.names = FALSE, na = "")`, or list 'NA' among the
+#' `missingValues` of the declaration's table block.
 #'
 #' @param file The path of the CSV file, as a character string.
 #' @param declaration `NULL`, the path of a declaration file in JSON or YAML,

@@ -67,29 +67,6 @@ test_that("commitments refuse keys of the wrong form", {
                                                                charToRaw("abc")))
 })
 
-test_that("verification finds the key and compares the digest", {
-  verify <- mixedcheck:::verify_commitment
-  key <- paste(rep("0f", 32), collapse = "")
-  other <- paste(rep("1e", 32), collapse = "")
-  keys <- list(
-    list(created = "2026-11-08T12:00:00Z", key = other, key_id = commitment_key_id(other)),
-    list(created = "2026-11-08T12:00:00Z", key = key, key_id = commitment_key_id(key))
-  )
-  commitment <- keyed_commitment(charToRaw("abc"), key, "outcome_column")
-  expect_true(verify(commitment, charToRaw("abc"), keys))
-  condition <- tryCatch(verify(commitment, charToRaw("abd"), keys, "/access/0/commitment"),
-                        mixedcheck_error = function(e) e$issues[[1L]])
-  expect_identical(condition, list(code = "E1314",
-                                   message = "The data do not match the commitment at /access/0/commitment.",
-                                   pointer = "/access/0/commitment"))
-  condition <- tryCatch(verify(commitment, charToRaw("abc"), keys[1L]),
-                        mixedcheck_error = function(e) e$issues[[1L]])
-  expect_identical(condition$code, "E1313")
-  expect_identical(condition$message,
-                   sprintf("No commitment key with the identifier '%s' was found.",
-                           commitment_key_id(key)))
-})
-
 test_that("JSON Pointers lead to sections of a document", {
   get <- mixedcheck:::json_pointer_get
   document <- read_json_strict(charToRaw('{"a/b":{"m~n":[1,{"k":2}]},"c":[]}'), "plain")

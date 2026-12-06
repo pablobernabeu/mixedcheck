@@ -147,6 +147,29 @@ def audit(
     Internal mode writes every value, and its documents must stay on the
     analyst's machine.
 
+    Each finding has the member ``status``, whose fields each hold a
+    ``value``. ``availability`` is 'available' when the check ran and
+    'not_available' when it did not, with a ``reason`` such as
+    'package_missing', 'declaration_missing', 'too_large' or
+    'privacy_suppressed'. A finding that is not available has no other field.
+    ``finding`` is 'consistent' when the check found no departure,
+    'detectable_inconsequential' when it found one below the threshold of
+    consequence of its registry entry and 'consequential' when the departure
+    reaches that threshold. ``assessability`` is 'adequate' when the check can
+    detect what it looks for in this design, 'weak' when it can with reduced
+    power and 'not_assessable' when it cannot. ``threshold_proximity`` is
+    'near_threshold' when a statistic lies within the registry's proximity
+    band of a threshold and 'clear' otherwise. ``validation`` is 'descriptive'
+    for every finding of registry 0.1.0, whose thresholds come from the
+    literature or from convention and have not been validated. A rule that
+    uses such a threshold grades a finding 'detectable_inconsequential' at
+    most. A 'consequential' finding of this release therefore rests on a rule
+    without a threshold, which states an exact fact of the design, such as a
+    design df of 0. Printing a results object shows one line for each
+    finding, with its check, its scope and either its finding and message or
+    the reason it is not available, and ``results.document["findings"]``
+    holds every field.
+
     Args:
         data: A pandas DataFrame, whose columns hold numbers, strings or
             booleans as :func:`formula_ir` reads them, or the path of a CSV
@@ -179,12 +202,15 @@ def audit(
             :func:`validate_plan` accepts it. The run's declaration hash must
             equal the plan's and its IR, with each 'mean' centring as its
             rule, must be the IR of a rung, which the formula of that rung in
-            :func:`preregistration_text` gives. The run takes the coding of
-            the ceiling of the plan, with the members that ``coding`` gives in
-            place of its own, and without ``sample_columns`` the sample
-            columns of the ceiling, so that its factors are frozen and its
-            design sample is the plan's. The access log then records the plan, and accesses at T1
-            and T2 have the mode 'planned' rather than 'exploratory'.
+            :func:`preregistration_text` gives. For a plan with weights, the
+            run also needs the argument ``weights`` set to the column that the
+            text names, since no formula writes the weights. The run takes the
+            coding of the ceiling of the plan, with the members that
+            ``coding`` gives in place of its own, and without
+            ``sample_columns`` the sample columns of the ceiling, so that its
+            factors are frozen and its design sample is the plan's. The access
+            log then records the plan, and accesses at T1 and T2 have the mode
+            'planned', not 'exploratory'.
 
     Returns:
         A :class:`Results` object with the attributes ``document``, the
@@ -199,7 +225,7 @@ def audit(
             issue: E7008 for a family that is not accepted, E7009 for an
             access at T1 or T2 without a valid reason, at T2 without the
             exploratory mode or with a formula without a response, E1311 for a
-            key of the wrong form, E1312 when no secure source of random bytes
+            key of the wrong form, E1316 when no secure source of random bytes
             is available to create one, the error of
             :func:`validate_declaration` or :func:`read_table`, E5012 for a
             value of a DataFrame that is not one of the declared categories
@@ -426,7 +452,7 @@ def audit_arguments(
 ) -> AuditArguments:
     """Step 1: the arguments, checked for their types with ordinary errors,
     then E7008, E7009 for the reason and for T2 without the exploratory mode,
-    and E1311 or E1312 for the key. Strings cross the input boundary."""
+    and E1311 or E1316 for the key. Strings cross the input boundary."""
     import pandas as pd
 
     if not isinstance(data, pd.DataFrame | str | os.PathLike):
@@ -637,22 +663,30 @@ def audit_family_class(family: str | None, ir: dict[str, Any], declaration: Any)
         if family in ("poisson", "negative_binomial"):
             return "poisson"
         return "other"
-    measurement = None
-    response = ir.get("response")
-    if response is not None and isinstance(declaration, dict):
-        variables = declaration.get("variables", {})
-        for name, entry in variables.items():
-            if comparison_form(name) == response["variable"]:
-                pointer = path_pointer("variables", name, "measurement")
-                if not declaration_inferred(declaration, pointer):
-                    measurement = entry.get("measurement")
-                break
     return {
         "binary": "bernoulli",
         "binomial": "binomial",
         "count": "poisson",
         "ordinal": "other",
-    }.get(measurement or "", "gaussian")
+    }.get(response_measurement(ir, declaration) or "", "gaussian")
+
+
+def response_measurement(ir: Mapping[str, Any], declaration: Any) -> str | None:
+    """The measurement level that the declaration gives the response of an IR,
+    or None without a response, without a declared level or for a level that
+    counts as absent because it was inferred. The family class of an audit
+    and the family of a plan follow it when no family is given."""
+    response = ir.get("response")
+    if response is None or not isinstance(declaration, dict):
+        return None
+    for name, entry in declaration.get("variables", {}).items():
+        if comparison_form(name) == response["variable"]:
+            pointer = path_pointer("variables", name, "measurement")
+            if declaration_inferred(declaration, pointer):
+                return None
+            measurement = entry.get("measurement")
+            return measurement if isinstance(measurement, str) else None
+    return None
 
 
 # --- The plan ----------------------------------------------------------------------

@@ -63,6 +63,7 @@ def canonical_bytes(x: Any, profile: str = "data") -> bytes:
             one issue with the ``code`` of the shared error catalogue, the
             rendered ``message`` and the JSON Pointer of the value as
             ``pointer``.
+        ValueError: A profile other than 'data', 'hashable' or 'plain'.
 
     Examples:
         >>> canonical_bytes({"b": [1.5, True], "a": "x"}, "hashable")
@@ -92,6 +93,7 @@ def canonical_hash(x: Any, profile: str = "data") -> str:
     Raises:
         MixedcheckError: A value that cannot be written, as for
             :func:`canonical_bytes`.
+        ValueError: A profile other than 'data', 'hashable' or 'plain'.
 
     Examples:
         >>> canonical_hash({"title": "study", "n": [1, 2.5]}, "hashable")

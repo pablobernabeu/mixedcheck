@@ -118,16 +118,6 @@ is_normalisable <- function(x) {
   result
 }
 
-# NFC of strings that are ASCII or marked UTF-8.
-nfc <- function(x) {
-  result <- x
-  wide <- has_non_ascii(x)
-  if (any(wide)) {
-    result[wide] <- utf8::utf8_normalize(x[wide])
-  }
-  result
-}
-
 # The form in which identifiers and labels are compared: the NFC form of a
 # normalisable string and the string itself otherwise.
 comparison_form <- function(x) {

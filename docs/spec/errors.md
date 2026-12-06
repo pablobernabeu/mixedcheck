@@ -188,10 +188,11 @@ The rules that defs.schema.json states in descriptions are checked with these co
 | Code | Name | Raised when |
 |---|---|---|
 | E1311 | hash_key_invalid | a supplied commitment key is not 64 lower-case hexadecimal digits |
-| E1312 | hash_key_unavailable | a key must be created and no secure source of random bytes is available, which only R can raise, when /dev/urandom cannot be read and the package openssl is not installed |
+| E1312 | hash_key_unavailable | a key must be created where /dev/urandom cannot be read and the package openssl is not installed, so that no secure source of random bytes is available (R only) |
 | E1313 | hash_key_not_found | verification needs a key that the sidecar does not hold |
 | E1314 | hash_commitment_mismatch | the data do not match a recorded commitment |
 | E1315 | hash_key_in_shareable | a writer of a shareable file finds a commitment key in it |
+| E1316 | hash_random_unavailable | a key must be created and `secrets.token_bytes()` fails because the operating system offers no secure source of random bytes (Python only) |
 | E1321 | hash_mismatch | a recorded hash does not match the content it covers |
 
 ### schema
@@ -456,6 +457,8 @@ The rules behind these codes are in [documents.md](documents.md) (Plan, version 
 | E7315 | plan_no_random_part | the formula of a plan has no random term |
 | E7316 | plan_unit_not_grouping | a randomisation unit is not a grouping factor of the formula |
 | E7317 | plan_nothing_identified | no random intercept of the formula is identified by the design |
+| E7318 | plan_ceiling_factors | the grouping factors that the ceiling lists are not those of the random terms of its IR, each once and in IR order |
+| E7319 | plan_family_source | the family is taken from the declared measurement of the response, but rung 0 has no response |
 
 ### estimates
 

@@ -152,4 +152,4 @@ exclude_docs: |
 # .mrd-version). It is edited by hand on release, together with the version in
 # src/mixedcheck/_version.py.
 extra:
-  version: "0.1.0"
+  version: "0.1.1"

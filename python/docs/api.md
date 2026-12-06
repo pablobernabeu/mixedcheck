@@ -114,7 +114,7 @@ Create commitment keys and the keyed commitments that shareable files carry in p
 The registry of checks, the versions of the specification and the pathology zoo of small simulated data sets, all installed with the package.
 
 The version of the package itself is `mixedcheck.__version__`, a string such as
-`'0.1.0'`, which `audit()` writes among the versions of a results document. It
+`'0.1.1'`, which `audit()` writes among the versions of a results document. It
 has no counterpart in the R reference, since R gives the version through
 `packageVersion("mixedcheck")`.
 

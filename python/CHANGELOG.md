@@ -4,7 +4,7 @@ Notable changes to the Python package mixedcheck are recorded here, in the forma
 
 ## [Unreleased]
 
-These changes are prepared as 0.1.0, the first release, which has not yet been published on PyPI. mixedcheck audits the design of a study before a mixed-effects model is fitted, plans the random effects of the model without reading the outcome and writes results documents that record each access to the outcome. It shares one specification with the R package of the same name: the registry of checks, the schemas, the error catalogue and the test fixtures.
+These changes are prepared as 0.1.1, the first release, which has not yet been published on PyPI. Both packages carry version 0.1.1: the R package's 0.1.0 went to CRAN on 5 December 2026 and was replaced before it was reviewed, and the Python package skips 0.1.0 so that the first releases of the two share a version. mixedcheck audits the design of a study before a mixed-effects model is fitted, plans the random effects of the model without reading the outcome and writes results documents that record each access to the outcome. It shares one specification with the R package of the same name: the registry of checks, the schemas, the error catalogue and the test fixtures.
 
 ### Added
 

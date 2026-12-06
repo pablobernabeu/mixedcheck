@@ -1,4 +1,4 @@
-# mixedcheck 0.1.0
+# mixedcheck 0.1.1
 
 First release. mixedcheck audits the design of a study before a
 mixed-effects model is fitted, plans the random effects of the model without
@@ -6,6 +6,9 @@ reading the outcome and writes results documents that record each access to
 the outcome. It shares one specification with the Python package of the same
 name: the registry of checks, the schemas, the error catalogue and the test
 fixtures.
+
+Version 0.1.0 went to CRAN on 5 December 2026 and was replaced by this
+version before it was reviewed, so it was never published.
 
 ## Declaring a design
 

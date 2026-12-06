@@ -1,6 +1,6 @@
 Package: mixedcheck
 Title: Design Audits and Random-Effects Plans for Mixed-Effects Models
-Version: 0.1.0
+Version: 0.1.1
 Authors@R:
     person("Pablo", "Bernabeu", role = c("aut", "cre"),
            email = "pcbernabeu@gmail.com",

@@ -14,7 +14,7 @@ Each file is a JSON object with a `description` and a list of `cases`. The files
 
 - `id` and `description`. The ID is 'plans-', the name of the file without '.json', '-' and three digits.
 - `plan`: the plan, as a path relative to this directory.
-- `languages`: present only for a case that one language alone runs, since only the R package can run the terminal state cluster_robust_cr2, so that the Python package reports E7307 for it (errors.md, plan).
+- `languages`: present only for a case that one language alone runs, since only the R package accepts the terminal state cluster_robust_cr2 in a plan, so that the Python package reports E7307 for it (errors.md, plan).
 - `expected`: `issues`, the issues that `validate_plan()` reports, in the order reported, each with its `code`, its rendered `message` and its `pointer` for a code located by pointer. The structural check against plan.schema.json and the rules in code each report every issue they find, sorted by pointer, code and message, and the rules in code run only on a plan whose structure is valid (errors.md, Reporting rules and Structural validation). E6101 is reported at the first member, in the order of the canonical serialisation, that differs from what the rules of ir.md give, which is the deepest member that differs.
 
 ## Provenance

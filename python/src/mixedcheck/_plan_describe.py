@@ -103,7 +103,7 @@ TERMINAL_SENTENCES = {
     "no_confirmatory_model": " no confirmatory model is reported.",
     "cluster_robust_cr2": " the analysis instead uses cluster-robust standard errors with the"
     " small-sample correction called CR2, which allow for observations in the same group being"
-    " alike, and which only the R package computes.",
+    " alike, and which the R package clubSandwich computes.",
 }
 
 

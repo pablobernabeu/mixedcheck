@@ -1221,8 +1221,8 @@ def test_rules() -> None:
 
 
 def test_the_terminal_state_cluster_robust_cr2() -> None:
-    # Only the R package runs cluster_robust_cr2 (E7307), so the Python
-    # package neither builds a plan with it nor describes one from R.
+    # Only the R package accepts cluster_robust_cr2 in a plan (E7307), so the
+    # Python package neither builds a plan with it nor describes one from R.
     # r/tests/testthat/test-plan-describe.R checks the sentences on it.
     with pytest.raises(MixedcheckError) as raised:
         design_plan(

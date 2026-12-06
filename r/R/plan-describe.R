@@ -112,7 +112,7 @@ plan_terminal_sentences <- c(
   cluster_robust_cr2 = paste(
     " the analysis instead uses cluster-robust standard errors with the small-sample",
     "correction called CR2, which allow for observations in the same group being alike, and",
-    "which only the R package computes."
+    "which the R package clubSandwich computes."
   )
 )
 

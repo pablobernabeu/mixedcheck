@@ -32,14 +32,14 @@ def validate_plan(plan: Any) -> Any:
     """Validate a plan.
 
     Validates a plan in the four stages of the `plan specification
-    <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md>`_
+    <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#plan-version-01>`_
     and stops after the first stage that finds a problem. The first three
     stages read the plan in the hashable profile, check the version at
     ``/plan_version`` and check the structure against the plan schema, with
     the IR schema for every IR. The fourth applies the rules in code, which
     check the recorded hashes, the rungs and verdicts of the design and its
     bindings, and the protected set in every rung. They also check that this
-    package can run the terminal state and that the state suits the design,
+    package accepts the terminal state and that the state suits the design,
     and that the ceiling lists each grouping factor of its IR once and in IR
     order. Last, they check that a family taken from the declaration has a
     response in rung 0 and that every IR has the canonical form that the

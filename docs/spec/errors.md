@@ -436,7 +436,7 @@ The rules behind these codes, the stages in which they are checked and their loc
 
 ### plan
 
-The rules behind these codes are in [documents.md](documents.md) (Plan, version 0.1, with The plan builder for E7311 to E7317, and Access log for E7310). E7307 is raised by the Python package only, because only the R package can run the terminal state cluster_robust_cr2.
+The rules behind these codes are in [documents.md](documents.md) (Plan, version 0.1, with The plan builder for E7311 to E7317, and Access log for E7310). E7307 is raised by the Python package only, because only the R package accepts the terminal state cluster_robust_cr2 in a plan.
 
 | Code | Name | Raised when |
 |---|---|---|

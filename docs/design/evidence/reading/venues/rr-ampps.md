@@ -9,3 +9,5 @@
 Since 22 November 2026 AMPPS, directly or through PCI RR, takes the Stage 1 report of Q9 if the deadline of the Psychological Methods special issue cannot be met.
 
 AMPPS has since published a simulation study as a Registered Report, on model specification in moderated mediation (Fossum et al., 2026; gap-ladder-study.md), which shows that its registered-report track takes simulation studies.
+
+**Rechecked, 4 December 2026.** The guidelines, still marked 'Updated 10/29/26', impose no word limits but give word counts as a rough guide, and substantially longer articles may be permitted with the editor's prior approval. Empirical articles, most of which are registered reports, have a suggested maximum of 5,000 words, references included, and general articles, which can report simulation studies, a suggested 3,000 to 5,000 words. The guidelines also give an action letter typically within 60 days (review-times.md).

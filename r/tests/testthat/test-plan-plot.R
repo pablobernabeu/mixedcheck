@@ -327,6 +327,10 @@ test_that("plot_plan() sizes its margins to the panel it fills", {
 test_that("plot_plan() lays its plot out again when its device replays it", {
   fixture <- pathology_zoo("Z05N")
   plan <- design_plan(fixture$data, fixture$formula, fixture$declaration)
+  # A binding for brms, which needs no engine to be installed, gives the
+  # ladder the same row of engines on every machine, so that its layout
+  # depends on the device alone.
+  plan$bindings <- list(mixedcheck:::brms_binding(plan$design, plan$design_plan_hash, "2.23.0"))
   # The margins that each drawing gives the legend show the layout it used.
   margins <- list()
   draw_keys <- plot_keys

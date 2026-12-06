@@ -1,5 +1,5 @@
 import csv, os
-OUT = "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/G-critic/out"
+OUT = "<workdir>/G-critic/out"
 G = OUT
 rows = [
 ("G01","D (Imports: Matrix, jsonlite, base; R>=4.2) vs E/B/C (SHA-256 hashes, NFC strings, YAML authoring)",

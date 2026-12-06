@@ -2,7 +2,7 @@
 
 Verified edge cases, features and architecture points from the November 2026 design review (summarised in ../01-design-review.md). Seven reviewers, each with one lens, proposed items. One adversarial verifier per lens checked them, and a completeness critic looked for gaps. Each item gives the reviewer's claim and proposed handling, followed by the verifier's verdict and correction. Where the verdict is 'partly_correct', the correction supersedes the claim.
 
-Sources named by reviewers were not all re-checked independently. Treat a reference here as unverified unless it also appears in the reference list of ../01-design-review.md or ../02-decisions.md. Paths beginning with 'scratchpad/' name scripts in the ephemeral review environment. The scripts were not kept, and the paths record only how a result was obtained.
+Sources named by reviewers were not all re-checked independently. Treat a reference here as unverified unless it also appears in the reference list of ../01-design-review.md or ../02-decisions.md. Paths beginning with '\<workdir>/' name scripts in the ephemeral review environment. The scripts were not kept, and the paths record only how a result was obtained.
 
 ## L1 Data structure, design and identifiability
 
@@ -27,7 +27,7 @@ Verifier's correction. If class labels are reused across schools, (1|school)+(1|
 Verifier's reasoning. The mechanism is right. lme4 and glmmTMB treat factor levels literally, and the a/b syntax expands to (1|a)+(1|a:b). With unique inner IDs, (1|school)+(1|class) induces the same partitions as (1|school)+(1|school:class). The warning against auto-recoding is well founded: reused labels cannot be told apart from real cross-classification. One point is imprecise: reused labels give a spurious partially crossed structure, or a fully crossed one when every school uses the same label set 1..k, which is the common case. The 'short repeated sequences' heuristic is reasonable but is pattern-matching on labels, so it should be labelled as such. The declaration-first handling is sound.
 
 
-Evidence checked. Expansion of a/b and literal factor handling are standard lme4/reformulas behaviour (reformulas utils.R on GitHub raw). The reviewer's case (d) in scratchpad/L1/scripts/ident.py re-run: nested model identified (rank 3/3).
+Evidence checked. Expansion of a/b and literal factor handling are standard lme4/reformulas behaviour (reformulas utils.R on GitHub raw). The reviewer's case (d) in \<workdir>/L1/scripts/ident.py re-run: nested model identified (rank 3/3).
 
 
 ### L1-02 Aliased grouping factors and grouping factors with one row per level
@@ -47,7 +47,7 @@ Parity. Exact tier (pure partition logic).
 Verifier's reasoning. I reproduced the numbers. One class per school gives rank 2/3 with null direction (+school, -class). With 2 of 10 schools holding 2 classes, the model is identified (cond 38). J = N with a free residual duplicates the identity basis. lme4 already stops in the J = N case for lmer (check.nobs.vs.nlev, nlev >= n), but not for glmer (allow.n = TRUE). Partition equality is the right label-free test, and aliasing of a grouping factor with a combination of others is correctly delegated to L1-06. I add two minor points. First, glmmTMB has no such nobs/nlev check, so J = N fits silently there. Second, for Poisson/binomial(>1 trial), J = N is a legitimate OLRE, and the item already allows for this by treating J = N as an error only in Gaussian models.
 
 
-Evidence checked. Re-ran scratchpad/L1/scripts/ident.py case (e): rank 2/3, null {sch:+1, cls:-1}. The 2/10 schools case gave rank 3/3. lme4 modular.R checkNlevels (nlevelVec >= n unless allow.n): https://raw.githubusercontent.com/lme4/lme4/master/R/modular.R. grep of glmmTMB.R found no nobs-vs-nRE/nlev check: https://raw.githubusercontent.com/glmmTMB/glmmTMB/master/glmmTMB/R/glmmTMB.R
+Evidence checked. Re-ran \<workdir>/L1/scripts/ident.py case (e): rank 2/3, null {sch:+1, cls:-1}. The 2/10 schools case gave rank 3/3. lme4 modular.R checkNlevels (nlevelVec >= n unless allow.n): https://raw.githubusercontent.com/lme4/lme4/master/R/modular.R. grep of glmmTMB.R found no nobs-vs-nRE/nlev check: https://raw.githubusercontent.com/glmmTMB/glmmTMB/master/glmmTMB/R/glmmTMB.R
 
 
 ### L1-03 Within/between/partially-within status per term and grouping factor: a 'between' slope is uninterpretable, not always unidentified
@@ -82,7 +82,7 @@ Always warn, and never present the estimate as a slope variance.
 Verifier's reasoning. The variance-function explanation is correct, as is the point that a 'between' slope is not always unidentified. But the specific claim 'binary x with an uncorrelated slope: identified' depends on the coding. With 0/1 coding, the two group types have variances s0^2 and s0^2+s1^2, so it is identified. With +/-0.5 (sum) coding, both group types have variance s0^2 + 0.25 s1^2, so it is not identified (rank 2/3, null direction 0.25*s0^2 - s1^2). Sum coding is the default many psycholinguists use. With +/-0.5 coding and a correlated slope, the rank is 3/4, but the null direction lies in (s0^2, s1^2) and s01 is identified, unlike the 0/1 case. The continuous or >=3-valued case needs at least 3 distinct x_j values across groups. Identification here comes only from the assumed quadratic-in-x_j between-group variance function, so a design auditor should treat it as 'formally identified, substantively uninterpretable'.
 
 
-Evidence checked. Experiment scratchpad/L1adv/scripts/adv1.py (30 subjects x 5 obs):
+Evidence checked. Experiment \<workdir>/L1adv/scripts/adv1.py (30 subjects x 5 obs):
 - 0/1 diag: rank 3/3;
 - +/-0.5 diag: rank 2/3, null {s00: 0.25, s11: -1};
 - +/-0.5 us: rank 3/4, null {s00: -0.25, s11: 1}.
@@ -117,7 +117,7 @@ Verifier's reasoning. The core logic is right. A cross-level interaction x:z wit
 (4) The peeref URL for Barr et al. was not checkable here.
 
 
-Evidence checked. Heisig & Schaeffer bibliographic data and abstract wording ('severely anti-conservative') via WebSearch snippets of the SSOAR record https://www.ssoar.info/ssoar/handle/document/64962 (the host itself was unreachable from this sandbox). Rank argument checked algebraically. No direct check of the Barr URL (host not reachable).
+Evidence checked. Heisig & Schaeffer bibliographic data and abstract wording ('severely anti-conservative') via web search snippets of the SSOAR record https://www.ssoar.info/ssoar/handle/document/64962 (the host itself was unreachable from the review environment). Rank argument checked algebraically. No direct check of the Barr URL (host not reachable).
 
 
 ### L1-05 Confounding of random effects with the residual depends on coding, replication and family
@@ -158,7 +158,7 @@ For Bernoulli responses, the OLRE is exactly unidentified under probit and only 
 Verifier's reasoning. The identification results reproduce exactly: (a) 3/4, (b) 6/7, Helmert-diag 3/4, treatment-diag 4/4, s:i 3/4, 2-wave growth 3/4, 3-wave quadratic 6/7 and condition number 92 vs 29. But the final claim 'the exact cases therefore error in R' is false for the most common zero-correlation case. lme4's default '||' handling splits (1+c||s) into (1|s)+(0+c|s). checkZdims compares each term's number of random effects with n separately. Each split term has J random effects and J < n = 2J, so lmer fits silently even though the sum-coded zero-correlation model is unidentified (I computed rank 2/3). By contrast, diag(1+c|s) (lme4 >= 2.0-1) or glmmTMB's || form one term with 2J = n random effects. lmer would stop on it, and glmmTMB has no such check. The OLRE statement is broadly right. For Bernoulli responses, it is exactly unidentified under a probit link (it rescales the linear predictor) and only practically unidentified under logit.
 
 
-Evidence checked. Re-ran scratchpad/L1/scripts/ident.py: all stated ranks and the cond numbers 92.2 and 29.2 reproduced. Split-term case: scratchpad/L1adv/scripts/adv1.py gives (1|s)+(0+c|s) rank 2/3, with nRE = 30 per term and n = 60. The checkZdims loop is per term (cols[i] vs rows[i]): https://raw.githubusercontent.com/lme4/lme4/master/R/modular.R. The split default (getDoublevertDefault 'split'): https://raw.githubusercontent.com/lme4/lme4/master/R/utilities.R
+Evidence checked. Re-ran \<workdir>/L1/scripts/ident.py: all stated ranks and the cond numbers 92.2 and 29.2 reproduced. Split-term case: \<workdir>/L1adv/scripts/adv1.py gives (1|s)+(0+c|s) rank 2/3, with nRE = 30 per term and n = 60. The checkZdims loop is per term (cols[i] vs rows[i]): https://raw.githubusercontent.com/lme4/lme4/master/R/modular.R. The split default (getDoublevertDefault 'split'): https://raw.githubusercontent.com/lme4/lme4/master/R/utilities.R
 
 
 ### L1-06 General pre-fit identifiability test: linear independence of REML-projected covariance bases (not the rank of Z)
@@ -190,7 +190,7 @@ Verifier's reasoning. For Gaussian LMMs with covariance parameters entering V li
 (3) 'If and only if' is limited to linear parameterisations. For structured covariances (ar1, cs, in glmmTMB and now lme4 >= 2.0-1), local identifiability requires the Jacobian of vec(PVP) with respect to theta to have full rank. Linear dependence of the bases can also be harmless at boundary points of the parameter space.
 
 
-Evidence checked. Re-ran scratchpad/L1/scripts/ident.py and wcheck.py:
+Evidence checked. Re-ran \<workdir>/L1/scripts/ident.py and wcheck.py:
 - (d) rank(Z) = 30/40 but identified;
 - (g) REML rank 1/2, ML rank 2/2;
 - 4-wave quadratic cond 2.72e5, 3/30 replicated cond 92.2.
@@ -223,9 +223,9 @@ Verifier's correction. When every random-effect column (or at least the intercep
 Verifier's reasoning. The statsmodels result reproduces. In a re-run of p4_cmp.py, all 12 runs reported converged = True, and 4 returned a rank-3 G_hat with REML criterion gaps of 1.59, 0.52, 2.72 and 1.40, matching '0.5 to 2.7'. The reviewer understates the problem, though: 3 more runs returned rank 2 (gaps 0.35, 0.004, 0.16), so 7 of 12 did not reach the rank-1 optimum. The 'hard constraint' rank(G_hat) <= J-1 is stated without its condition. The argument (REML/ML score equations, with sum_j Z_j'P_V y = 0) needs the random-effect columns to have fixed-effect counterparts. In my ML test with no fixed effects, J = q = 2 gave a full-rank G_hat in 8 of 10 datasets. With only a fixed intercept and no fixed slope, J = 2 still gave rank 1 in 10 of 10. The guarantee therefore holds for the usual models in which random terms are mirrored by fixed effects (at least the intercept), not unconditionally. The J_eff idea and the link to post-fit singularity checks are sound.
 
 
-Evidence checked. Re-ran scratchpad/L1/scripts/p4_cmp.py (statsmodels 0.15.0): ranks (3,3,2,3,1,3,1,1,2,2,1,1), all converged = True. New tests:
-- scratchpad/L1adv/scripts/adv2.py (own REML, 25 starts, J = 2, q = 2): rank 1 in 10/10 with and without a fixed slope;
-- scratchpad/L1adv/scripts/adv3.py (ML, no fixed effects, J = q = 2): full rank in 8/10.
+Evidence checked. Re-ran \<workdir>/L1/scripts/p4_cmp.py (statsmodels 0.15.0): ranks (3,3,2,3,1,3,1,1,2,2,1,1), all converged = True. New tests:
+- \<workdir>/L1adv/scripts/adv2.py (own REML, 25 starts, J = 2, q = 2): rank 1 in 10/10 with and without a fixed slope;
+- \<workdir>/L1adv/scripts/adv3.py (ML, no fixed effects, J = q = 2): full rank in 8/10.
 
 
 ### L1-08 Replace the 'fewer than 5-6 levels' rule with design-based precision and boundary probabilities
@@ -257,7 +257,7 @@ Verifier's reasoning. The formulas and numbers are right. My recomputation gives
 (3) I could not check the McNeish & Stapleton remedy claim (REML plus small-sample df). It is listed without a checked source.
 
 
-Evidence checked. scratchpad/L1adv/scripts/adv1.py (scipy F cdf and exact Var of the ANOVA estimator). Maas & Hox abstract via WebSearch snippets (https://www.citedrive.com/en/discovery/sufficient-sample-sizes-for-multilevel-modeling/). The Utrecht hosts were unreachable from the sandbox. glmmTMB REML=FALSE at lines 239/1376 of https://raw.githubusercontent.com/glmmTMB/glmmTMB/master/glmmTMB/R/glmmTMB.R
+Evidence checked. \<workdir>/L1adv/scripts/adv1.py (scipy F cdf and exact Var of the ANOVA estimator). Maas & Hox abstract via web search snippets (https://www.citedrive.com/en/discovery/sufficient-sample-sizes-for-multilevel-modeling/). The Utrecht hosts were unreachable from the review environment. glmmTMB REML=FALSE at lines 239/1376 of https://raw.githubusercontent.com/glmmTMB/glmmTMB/master/glmmTMB/R/glmmTMB.R
 
 
 ### L1-09 Singletons are not errors, and every structural audit runs on the analysis sample with a diff against the raw data
@@ -307,7 +307,7 @@ Verifier's correction. Use d_g = J - dim(span(X) ∩ span(Z_g)), computed by ran
 Verifier's reasoning. d_g = rank([X, Z_g]) - rank(X) = J - dim(span X ∩ span Z_g) is the right quantity, and d_g = 0 does make the g variance REML-unidentified (P Z_g = 0). But the shortcut 'J minus the number of between-g columns' fails whenever within-g columns combine into a between-g direction. For example, X may contain both raw x and the cluster-centred x, whose difference is the cluster mean. With J = 8 and no between column, d_g = 6, not 7. This design is common after a Mundlak/within-between decomposition (L1-11). The df statement holds only for balanced designs where the between-g effect is tested in the g-intercept stratum.
 
 
-Evidence checked. scratchpad/L1adv/scripts/adv1.py: X = [1, x, x - xbar_j], J = 8, gives d_g = 6. ident.py case (g) re-run: rank 1/2.
+Evidence checked. \<workdir>/L1adv/scripts/adv1.py: X = [1, x, x - xbar_j], J = 8, gives d_g = 6. ident.py case (g) re-run: rank 1/2.
 
 
 ### L1-11 Within/between decomposition: report predictor ICC and the reliability of cluster means, and compute means on the analysis sample
@@ -333,7 +333,7 @@ Verifier's reasoning. The reliability formula (Spearman-Brown / ICC(2) form) and
 (3) For crossed factors, an exact decomposition exists for balanced fully crossed data (double centring). Only the unbalanced case has no unique one.
 
 
-Evidence checked. WebSearch snippets: Lüdtke et al. 2008, Psychological Methods 13, 203-229 (https://acuresearchbank.acu.edu.au/item/87423/the-multilevel-latent-covariate-model-a-new-more-reliable-approach-to-group-level-effects-in-contextual-studies), and Asparouhov & Muthén slides on bias of observed centring (https://modeling.uconn.edu/wp-content/uploads/sites/1188/2018/06/Asparouhov_CentMedSlides-2.pdf). Group-mean reliability formula documented in multilevel::gmeanrel (https://rdrr.io/cran/multilevel/man/gmeanrel.html). The uio.no PDF was unreachable.
+Evidence checked. Web search snippets: Lüdtke et al. 2008, Psychological Methods 13, 203-229 (https://acuresearchbank.acu.edu.au/item/87423/the-multilevel-latent-covariate-model-a-new-more-reliable-approach-to-group-level-effects-in-contextual-studies), and Asparouhov & Muthén slides on bias of observed centring (https://modeling.uconn.edu/wp-content/uploads/sites/1188/2018/06/Asparouhov_CentMedSlides-2.pdf). Group-mean reliability formula documented in multilevel::gmeanrel (https://rdrr.io/cran/multilevel/man/gmeanrel.html). The uio.no PDF was unreachable.
 
 
 ### L1-12 Rank-deficient X: report empty cells and fix the column-dropping rule, because greedy pivoted QR drops different columns from lme4
@@ -360,7 +360,7 @@ Verifier's reasoning. The lme4 behaviour is verified: chkRank.drop.cols calls qr
 (2) glmmTMB is not simply 'like lme4'. .adjustX uses Matrix::qr. For dense X, this gives the base LINPACK pivot, but with sparseX it uses sparseQR and keeps columns by thresholding diag(R), whose order follows the fill-reducing column permutation. Dropped columns can therefore differ from lme4. Its rank tolerance (qr2rankMatrix) also differs from lme4's 1e-7.
 
 
-Evidence checked. https://raw.githubusercontent.com/lme4/lme4/master/R/modular.R (lines 233-290), https://raw.githubusercontent.com/wch/r-source/trunk/src/library/base/man/qr.Rd (dqrdc2 section) and https://raw.githubusercontent.com/glmmTMB/glmmTMB/master/glmmTMB/R/glmmTMB.R (lines 1638, 1691, 1790-1830). Re-ran scratchpad/L1/scripts/p8.py: greedy keeps B4 with cell sizes 5/7/9/3. scratchpad/L1adv/scripts/adv1.py: balanced cells, scipy keeps B3 (same as dqrdc2).
+Evidence checked. https://raw.githubusercontent.com/lme4/lme4/master/R/modular.R (lines 233-290), https://raw.githubusercontent.com/wch/r-source/trunk/src/library/base/man/qr.Rd (dqrdc2 section) and https://raw.githubusercontent.com/glmmTMB/glmmTMB/master/glmmTMB/R/glmmTMB.R (lines 1638, 1691, 1790-1830). Re-ran \<workdir>/L1/scripts/p8.py: greedy keeps B4 with cell sizes 5/7/9/3. \<workdir>/L1adv/scripts/adv1.py: balanced cells, scipy keeps B3 (same as dqrdc2).
 
 
 ### L1-13 '||' with a factor gives a redundant, unidentified parameterisation, and zero-correlation structures depend on coding and centring
@@ -416,7 +416,7 @@ Parity. Exact tier.
 Verifier's reasoning. The WKJ 2014 abstract confirms the main points. It examines five common designs and reports that power 'typically does not approach unity as the number of participants goes to infinity but instead approaches a maximum attainable power value', set by the stimulus sample. The estimability argument is sound linear algebra: an effect constant within every connected component of the incidence graph is identified only through between-component contrasts. I did not check Judd, Westfall & Kenny (2012) directly, but the claim attributed to it is the widely cited one. Union-find components and per-factor within/between status are deterministic and outcome-free.
 
 
-Evidence checked. WKJ 2014 abstract wording via WebSearch snippets (JEP:General 143(5), 2020-2045, from https://experts.colorado.edu/display/pubid_92365 and https://forrt.org/curated_resources/statistical-power-and-optimal-design-in/). The colorado host was unreachable from the sandbox.
+Evidence checked. WKJ 2014 abstract wording via web search snippets (JEP:General 143(5), 2020-2045, from https://experts.colorado.edu/display/pubid_92365 and https://forrt.org/curated_resources/statistical-power-and-optimal-design-in/). The colorado host was unreachable from the review environment.
 
 
 ### L1-15 Duplicates: check declared keys, not whole rows
@@ -436,7 +436,7 @@ Parity. Exact tier. Floating-point columns need a defined equality rule.
 Verifier's reasoning. I reproduced the simulation. With 40 x 2 x 20 binary rows and no trial column, pandas duplicated() flags 1,442 rows. At most 160 distinct rows can exist (2 outcome values per subject-condition cell), so ~1,440 duplicates are structural. Key-based checking and never deduplicating automatically are the right policy. Duplicate (unit, time) keys do break time-indexed residual structures (ar1 etc.).
 
 
-Evidence checked. Inline pandas 3.1.0 run (the venv has 3.1.0) in scratchpad/L1/venv: d.duplicated().sum() = 1442.
+Evidence checked. Inline pandas 3.1.0 run (the venv has 3.1.0) in \<workdir>/L1/venv: d.duplicated().sum() = 1442.
 
 
 ### L1-16 Outcome-blind mode: what it can certify and what it cannot
@@ -463,7 +463,7 @@ Verifier's correction. Blind mode can certify design-only properties of the desi
 Verifier's reasoning. The 'upper bound' claim holds. Removing rows (missing y) cannot raise J, d_g or J_eff. Nor can it turn linearly dependent projected bases into independent ones, because a dependency Σ c_k V_k ∈ {XA + A'X'} restricts to any row subset. One justification is wrong, though: 'confounding with the residual arises only when the dispersion is free' contradicts L1-05's own Bernoulli case, where a J = N term is unidentified without any dispersion parameter. Blind mode also cannot assess outcome-type mismatch (P13), separation (P14) or whether missingness in y is informative. The declared family is itself an outcome-based decision and must be stated as an assumption. The Bates et al. (2015) and Matuschek et al. (2017) references are correctly identified (arXiv 1506.04967 and JML 94, 305-315 respectively).
 
 
-Evidence checked. Monotonicity argued algebraically. References checked via WebSearch: arXiv 1506.04967 listing (https://arxiv.org/abs/1506.04967) and the r-sig-ME post title 'New paper by Bates et al: Parsimonious mixed models' at https://stat.ethz.ch/pipermail/r-sig-mixed-models/2015q2/023689.html. The Matuschek et al. listing was also checked (https://arxiv.org/abs/1511.01864v2).
+Evidence checked. Monotonicity argued algebraically. References checked via web search: arXiv 1506.04967 listing (https://arxiv.org/abs/1506.04967) and the r-sig-ME post title 'New paper by Bates et al: Parsimonious mixed models' at https://stat.ethz.ch/pipermail/r-sig-mixed-models/2015q2/023689.html. The Matuschek et al. listing was also checked (https://arxiv.org/abs/1511.01864v2).
 
 
 ### L1-17 A pre-specified, design-ordered reduction ladder instead of automatic model selection
@@ -495,7 +495,7 @@ Verifier's reasoning. The architecture is sound: an explicit, pre-registered lad
 For Matuschek et al., secondary summaries confirm the power-loss and selection argument. I could not verify the full text for 'without inflating Type I error', which holds only in their simulated conditions (with LRT alpha around .2 / AIC).
 
 
-Evidence checked. WebSearch snippets of Matuschek et al. 2017 (arXiv 1511.01864 and a scinapse listing). Barr et al. content from established knowledge. I could not reach the peeref URL.
+Evidence checked. Web search snippets of Matuschek et al. 2017 (arXiv 1511.01864 and a scinapse listing). Barr et al. content from established knowledge. I could not reach the peeref URL.
 
 
 ### L1-18 Outcome-blind design analysis from assumed variance components
@@ -586,7 +586,7 @@ The claim has these overstatements and omissions:
 The handling (explicit level order stored in the results JSON) is correct and necessary.
 
 
-Evidence checked. https://raw.githubusercontent.com/wch/r-source/trunk/src/library/base/R/factor.R (ind <- order(y)), https://raw.githubusercontent.com/wch/r-source/trunk/src/library/base/man/order.Rd (auto/radix/shell, locale collation) and read.table.Rd. pandas 3.1.0 STR_NA_VALUES and sorting run in scratchpad/L1/venv. readr and fread sources as in L1-19.
+Evidence checked. https://raw.githubusercontent.com/wch/r-source/trunk/src/library/base/R/factor.R (ind <- order(y)), https://raw.githubusercontent.com/wch/r-source/trunk/src/library/base/man/order.Rd (auto/radix/shell, locale collation) and read.table.Rd. pandas 3.1.0 STR_NA_VALUES and sorting run in \<workdir>/L1/venv. readr and fread sources as in L1-19.
 
 
 ### L1-21 Forecast each engine's fit-time behaviour from the structural audit
@@ -642,7 +642,7 @@ Verifier's correction. Derive the label from the contrast matrix of each interac
 Verifier's reasoning. The technical claim holds. Default treatment coding uses the first level, patsy Sum() leaves out the last level and patsy Helmert() is the unscaled contr.helmert. The hypothesis matrix is the generalised inverse of [1, C], as in Schad et al. 2020, and contrasts are session state in R. The phrase 'unweighted averages of cell means' overstates the case because it holds only for the saturated factorial. In a reduced model (no interaction), the sum-coded coefficient averages model-predicted cell means, not observed ones. The handling errs in labelling every lower-order coefficient in an interaction as a 'simple effect at <reference level / x = value>'. That label is true only when the interacting factor is treatment-coded or the interacting covariate is uncentred. Under sum or Helmert coding of the partner factor, the lower-order term is an average over the partner's levels, so the label would mislead users.
 
 
-Evidence checked. Read lme4 2.1-1 lFormula: X <- model.matrix(fixedform, fr, contrasts) (local copy of lme4 R/modular.R). Ran patsy 1.0.3 Poly/Sum/Helmert in scratchpad/L2adv/a1.py. Coding definitions follow from the algebra.
+Evidence checked. Read lme4 2.1-1 lFormula: X <- model.matrix(fixedform, fr, contrasts) (local copy of lme4 R/modular.R). Ran patsy 1.0.3 Poly/Sum/Helmert in \<workdir>/L2adv/a1.py. Coding definitions follow from the algebra.
 
 
 ### L2-02 Default factor level order, and so the reference level, differs between languages, locales and file formats
@@ -662,7 +662,7 @@ Parity. Exact tier: level lists must be byte-identical across languages. Golden 
 Verifier's reasoning. Confirmed in R's factor.R: levels <- unique(y[ind]) with ind <- order(y). For character vectors, order()'s 'auto' method uses shell sort, which follows locale collation. R's Comparison.Rd says en_US is normally different from C and that Danish 'aa' sorts as a single letter after z. patsy 1.0.3 and formulaic 1.2.2 both gave levels B, a, b, c for {a, B, c, b}, so 'B' is the reference. The CSV round-trip and numeric-string points are standard. The handling is sound.
 
 
-Evidence checked. Local copies of r-source base/R/factor.R (lines 20-40) and base/man/Comparison.Rd (lines 40-44). Experiment scratchpad/L2adv/a1.py: columns g[T.a], g[T.b], g[T.c] with reference B in both libraries.
+Evidence checked. Local copies of r-source base/R/factor.R (lines 20-40) and base/man/Comparison.Rd (lines 40-44). Experiment \<workdir>/L2adv/a1.py: columns g[T.a], g[T.b], g[T.c] with reference B in both libraries.
 
 
 ### L2-03 Ordered factors: polynomial contrasts in R, treatment contrasts in Python
@@ -685,7 +685,7 @@ Verifier's correction. With a full set of k-1 contrasts, poly vs treatment codin
 Verifier's reasoning. The software behaviour is confirmed. R's contr.poly has scores = 1:n, and a pandas ordered Categorical gets Treatment coding in both patsy and formulaic (g[T.mid], g[T.hi]). patsy Poly gives -0.7071/0/0.7071 and 0.4082/-0.8165/0.4082. The overstatement is 'default scores mis-specify unequally spaced categories'. With all k-1 polynomial contrasts in the model, the column space equals that of treatment coding for any scores. Fitted values, the ML likelihood and the fixed-effect fit are identical, so the model is not mis-specified. Scores change only what the individual .L/.Q coefficients mean and the fits that are not invariant to the basis: diag or '||' random slopes on the factor (L2-10/L2-11) and the REML criterion (L2-12). The same applies to the R-vs-Python gap, where the coefficients differ but the fixed-effects model is the same.
 
 
-Evidence checked. Local copy of r-source stats/R/contr.poly.R line 19 (scores = 1:n). Experiment scratchpad/L2adv/a1.py (ordered Categorical gives Treatment in both libraries, and Poly values are as stated). Span equivalence follows from the algebra (any full-rank k-1 contrast set plus intercept spans the k indicators).
+Evidence checked. Local copy of r-source stats/R/contr.poly.R line 19 (scores = 1:n). Experiment \<workdir>/L2adv/a1.py (ordered Categorical gives Treatment in both libraries, and Poly values are as stated). Span equivalence follows from the algebra (any full-rank k-1 contrast set plus intercept spans the k indicators).
 
 
 ### L2-04 Levels that are unused or emptied by listwise deletion: silent reference changes, dropped contrasts, zero columns
@@ -705,7 +705,7 @@ Parity. Exact tier. Golden fixtures should cover unused Categorical categories, 
 Verifier's reasoning. In the R source, lme4 lFormula sets mf$drop.unused.levels <- TRUE. model.frame.default drops levels after C_modelframe has applied subset and na.action. Dropping goes through x[, drop = TRUE], which calls `[.factor` and then factor(). That loses the 'contrasts' attribute, and R warns 'contrasts dropped from factor %s due to missing levels'. In the Python re-run, patsy keeps a level present only in an NA-outcome row (columns Intercept, f[T.b], f[T.c], with rank 2 of 3), and formulaic drops it. Both keep unused Categorical categories as all-zero columns (rank 2 of 3) and silently drop a single-level factor term. A coding passed through lmer's contrasts= argument survives the drop, however, because model.matrix applies it afterwards. Only the attribute set on the factor is lost.
 
 
-Evidence checked. Local copies of lme4 R/modular.R line 367 and r-source stats/R/models.R lines 564-575 and base/R/factor.R lines 259-267. Experiment scratchpad/L2adv/a1.py.
+Evidence checked. Local copies of lme4 R/modular.R line 367 and r-source stats/R/models.R lines 564-575 and base/R/factor.R lines 259-267. Experiment \<workdir>/L2adv/a1.py.
 
 
 ### L2-05 Rank deficiency: which column gets dropped depends on the QR algorithm and on column order, so replicate lme4's rule and report the aliasing
@@ -728,7 +728,7 @@ Verifier's correction. The column lme4 drops for an empty cell is the interactio
 Verifier's reasoning. The lme4 facts are confirmed. chkRank.drop.cols uses qr(X, tol = 1e-7, LAPACK = FALSE), keeps qr.X$pivot[seq_len(rank)], prints the stated message and records attr(X, 'col.dropped'). Two claims are refuted. (1) 'With an empty cell in A x B the column dropped is the last interaction column' is wrong in general, because the column dropped depends on which cell is empty. Over all six possible empty cells of a 2x3 treatment-coded design, an in-order rule drops A[T.a2]:B[T.b3] for empty cells in columns b1 or b3, but A[T.a2]:B[T.b2] for an empty cell in column b2. (2) 'In-order Gram-Schmidt (equivalent to dqrdc2)' is too strong. dqrdc2 is Householder QR with column-norm downdating, and it moves a column only when its updated norm falls below tol times the original norm. Modified Gram-Schmidt makes the same decision in exact arithmetic but can differ near the threshold. For exact parity, port dqrdc2 itself (a short routine). In the empty-cell cases, geqp3 happened to agree with the in-order rule, so the divergence the item reports comes mainly from differences in column scale.
 
 
-Evidence checked. Local copy of lme4 2.1-1 R/modular.R lines 225-290. Experiment scratchpad/L2adv/a4.py: all six empty cells of a 2x3 design, in-order rule vs scipy geqp3.
+Evidence checked. Local copy of lme4 2.1-1 R/modular.R lines 225-290. Experiment \<workdir>/L2adv/a4.py: all six empty cells of a 2x3 design, in-order rule vs scipy geqp3.
 
 
 ### L2-06 Canonical column order and structured coefficient IDs
@@ -748,7 +748,7 @@ Parity. Exact tier. Golden tests compare coefficient by ID.
 Verifier's reasoning. In a re-run, 'x + a + x:a' gave Intercept, a[T.q], x, x:a[T.q] in patsy 1.0.3 and Intercept, x, a[T.q], x:a[T.q] in formulaic 1.2.2. patsy's R-comparison page (lines 41-48) describes R's two ordering rules and patsy's extra grouping by numeric factors. The label-ambiguity argument for R's pasted names is sound. Building IDs rather than parsing labels is the right design.
 
 
-Evidence checked. Local copy of pydata/patsy doc/R-comparison.rst lines 41-48. Experiment scratchpad/L2adv/a1.py.
+Evidence checked. Local copy of pydata/patsy doc/R-comparison.rst lines 41-48. Experiment \<workdir>/L2adv/a1.py.
 
 
 ### L2-07 Terms with missing margins and intercept rules are coded differently by R, patsy and formulaic
@@ -768,7 +768,7 @@ Parity. Exact on rank and column space. Where R's model.matrix is over-parameter
 Verifier's reasoning. The Python claims were re-verified. In both libraries, '1 + a:b' gives 4 columns of rank 4, '0 + a:x + a:b' gives 6 columns and '1 + (b - 1)' keeps the intercept. 'y ~ (b - 1)' drops the intercept in patsy (columns b[r], b[s]), contradicting patsy's own documentation, which says it should have one. formulaic keeps it. The R behaviours are quoted correctly from patsy's documentation, which notes they were last checked with R 2.15.0. They were not re-run in current R, so the golden fixtures should regenerate them. The handling is sound.
 
 
-Evidence checked. Local copy of patsy doc/R-comparison.rst lines 50-75 and 140-185. Experiment scratchpad/L2adv/a1.py.
+Evidence checked. Local copy of patsy doc/R-comparison.rst lines 50-75 and 140-185. Experiment \<workdir>/L2adv/a1.py.
 
 
 ### L2-08 Operator translation hazards: ^ vs **, I() evaluated as host-language code, %in%, '.', nesting
@@ -791,7 +791,7 @@ Verifier's correction. Both patsy and formulaic evaluate I(k^2) as XOR on intege
 Verifier's reasoning. The item is mostly confirmed but understates the hazard. (1) Like patsy, formulaic 1.2.2 silently XORs I(k^2) on an integer column (3, 0, 1, 6, 7). (2) Outside I(), patsy does not reproduce R's 'x^2 is x'. It parses 'k^2' as a Python expression. As a result, 'k + k^2' with integer k silently adds a column 'k ^ 2' = 3, 0, 1, 6, 7, whereas with float x it raises TypeError. Only formulaic silently reduces x^2 to x, as R does. patsy's documentation says '^' 'will be interpreted as a call to the Python binary XOR operator'. The other checks showed that patsy rejects (a+b)^2, that %in% and '.' fail in patsy and work in formulaic, and that a/b expands to a + a:b and (a+b)/c to the term list a + b + a:b:c in both. R's formula.Rd defines a/b as a + b %in% a.
 
 
-Evidence checked. Local copies of r-source stats/man/formula.Rd lines 56-75 and patsy doc/R-comparison.rst lines 21-29. Experiments scratchpad/L2adv/a2.py and a3.py (k + k^2 in patsy gave columns Intercept, k, 'k ^ 2' = [3, 0, 1, 6, 7], and the term list for (a+b)/c is a, b, a:b:c).
+Evidence checked. Local copies of r-source stats/man/formula.Rd lines 56-75 and patsy doc/R-comparison.rst lines 21-29. Experiments \<workdir>/L2adv/a2.py and a3.py (k + k^2 in patsy gave columns Intercept, k, 'k ^ 2' = [3, 0, 1, 6, 7], and the term list for (a+b)/c is a, b, a:b:c).
 
 
 ### L2-09 '||' now means different things across engines and options, and (1 + f || g) is over-parameterised
@@ -814,7 +814,7 @@ Verifier's correction. afex::mixed gives zero-correlation factor slopes only wit
 Verifier's reasoning. lme4's NEWS confirms that 2.0-1 (2026-03-05) added us/diag/cs/ar1, kept 'split' as the '||' default and added options(lme4.doublevert.default = 'diag_special'). lFormula calls expandDoubleVerts only when getDoublevertDefault() == 'split', and expandDoubleVerts produces '1' plus '0+<term>' blocks. The non-identifiability algebra for (1 + f || g) is correct: Z0 = Z_f(I ⊗ 1_k), so the covariance depends only on Sigma_f + sigma0^2 * 11'. The statement 'afex::mixed already treats || as diag()' is an overstatement. lme4's NEWS only says the diag behaviour 'will match afex::mixed or glmmTMB'. afex::mixed has expand_re = FALSE by default, and only expand_re = TRUE converts factors to numeric contrast columns so that '||' works. By default, afex passes '||' on to lme4's split expansion. The afex expansion is diag over contrast-coded columns, so it depends on the coding (L2-10/L2-11).
 
 
-Evidence checked. Local copy of lme4 inst/NEWS.Rd lines 266-300. Local copy of reformulas R/utils.R expandDoubleVerts (lines 56-90). lme4 R/modular.R lines 360-362. WebFetch of https://raw.githubusercontent.com/singmann/afex/master/R/mixed.R (signature expand_re = FALSE, and roxygen 'Allows to use "||" notation with factors').
+Evidence checked. Local copy of lme4 inst/NEWS.Rd lines 266-300. Local copy of reformulas R/utils.R expandDoubleVerts (lines 56-90). lme4 R/modular.R lines 360-362. Direct download of https://raw.githubusercontent.com/singmann/afex/master/R/mixed.R (signature expand_re = FALSE, and roxygen 'Allows to use "||" notation with factors').
 
 
 ### L2-10 lmer's contrasts= argument does not reach the random-effects design
@@ -857,7 +857,7 @@ Verifier's correction. Shifting x (centring) is a reparametrisation only under u
 Verifier's reasoning. The core claim is right and was verified in statsmodels with 40 groups x 8 observations. With unstructured covariance, the ML llf was identical for raw, centred and x/10 (-565.9546). With diagonal covariance, raw gave -640.6952 and centred gave -566.1250. However, the claim treats the shift and the scale in (x - c)/s as one. Pure rescaling (c = 0) preserves a diagonal or zero-correlation structure exactly (diag x/10 gave -640.6952, same as raw), because Var(b1) is only multiplied by 1/s^2. Only the shift c breaks it. The item also misses two points. (a) Group-mean (cluster) centring, which the handling stores as a 'centring constant', is not a reparametrisation. It changes the model by separating within and between effects (cf. P7). (b) Even under unstructured covariance, rescaling changes the REML criterion (L2-12), although the estimates are the same.
 
 
-Evidence checked. Experiment scratchpad/L2adv/a5.py (statsmodels 0.15.0 MixedLM, diagonal covariance via the free= argument).
+Evidence checked. Experiment \<workdir>/L2adv/a5.py (statsmodels 0.15.0 MixedLM, diagonal covariance via the free= argument).
 
 
 ### L2-12 The REML criterion changes with fixed-effects parametrisation (units and contrasts), but ML does not
@@ -880,7 +880,7 @@ Verifier's correction. Many implementations, statsmodels included, omit the +0.5
 Verifier's reasoning. The algebra and the statsmodels behaviour are confirmed. Scaling x by 1000 lowered the REML llf from -644.433 to -651.341 (difference 6.908 = log 1000). The overstatement is 'applies to any implementation of the standard REML criterion', because the dependence comes from leaving out the +0.5*log|X'X| term. Harville's error-contrast REML likelihood (the likelihood of K'y with K'X = 0 and K'K = I) includes it through log|K'VK| = log|V| + log|X'V^-1X| - log|X'X|, and is invariant to X -> XA. Adding 0.5*log|X'X| to statsmodels' REML llf gave -637.1421 at both scales. Whether an engine includes that term is implementation-specific (not checked for lme4 or glmmTMB here).
 
 
-Evidence checked. Experiment scratchpad/L2adv/a5.py (statsmodels 0.15.0): the REML llf with 0.5*log|X'X| added is identical for x and 1000*x. The identity for log|K'VK| is standard linear algebra.
+Evidence checked. Experiment \<workdir>/L2adv/a5.py (statsmodels 0.15.0): the REML llf with 0.5*log|X'X| added is identical for x and 1000*x. The identity for log|K'VK| is standard linear algebra.
 
 
 ### L2-13 Scale disparity: replicate lme4's check exactly and keep it separate from collinearity
@@ -920,7 +920,7 @@ Parity. Exact or tight-tolerance parity is only possible when the transformed co
 Verifier's reasoning. In models.R, model.frame.default evaluates variables <- eval(predvars, data, env) before C_modelframe applies subset and na.action. A Python re-run confirmed that center(x) used the full-data mean 20, not the analysis-sample mean 25, in both patsy and formulaic. patsy standardize/scale use ddof = 0 (-1.342) and, with center=False, divide by the centred SD (0.894). formulaic scale matches R, giving -1.162, and 0.316 = 1/sqrt(sum(x^2)/(n-1)) with center=False. R's scale.R uses sqrt(sum(v^2)/max(1, n-1)). R's poly() stops on NA, whereas formulaic poly() builds the basis from the 4 non-missing rows. lme4's model frame includes the random-effects variables, so in R the transform also sees rows later dropped for an NA grouping factor.
 
 
-Evidence checked. Local copies of r-source stats/R/models.R lines 506-536, base/R/scale.R and stats/R/contr.poly.R line 89. Experiments scratchpad/L2adv/a2.py and a9.py.
+Evidence checked. Local copies of r-source stats/R/models.R lines 506-536, base/R/scale.R and stats/R/contr.poly.R line 89. Experiments \<workdir>/L2adv/a2.py and a9.py.
 
 
 ### L2-15 poly(): sample-dependent orthogonal basis that patsy lacks and formulaic reproduces
@@ -940,7 +940,7 @@ Parity. Numerical tolerance (about 1e-10) on basis columns, with signs fixed by 
 Verifier's reasoning. formulaic 1.2.2 poly(x, 2) on 1:5 gave (-0.632456, -0.316228, 0, 0.316228, 0.632456) and (0.534522, -0.267261, -0.534522, -0.267261, 0.534522). These match R's documented poly(1:5, 2), signs included. patsy's builtins have Poly only as a contrast, not a basis function. The orthogonal basis spans the same space as the raw polynomial, so fits are unaffected and only the coefficients and basis-specific quantities change, as the item says. The handling is sound.
 
 
-Evidence checked. Experiment scratchpad/L2adv/a2.py. Local copy of r-source stats/R/contr.poly.R (poly algorithm and NA stop).
+Evidence checked. Experiment \<workdir>/L2adv/a2.py. Local copy of r-source stats/R/contr.poly.R (poly algorithm and NA stop).
 
 
 ### L2-16 Splines: basis families and knot placement are not portable by default
@@ -963,7 +963,7 @@ Verifier's correction. patsy cr() with explicit knots equal to ns()'s interior a
 Verifier's reasoning. The claim contains two overstatements. (1) The patsy BS docstring is hedged: 'In cases where both return output at all ... they should produce identical output given identical input and parameter settings'. It does not flatly state identity. (2) 'cr() is a different basis with different constraints' and 'no counterpart to ns' are misleading. patsy's cr (mgcv-style cubic regression spline) is a natural cubic spline. With the same knots and boundary knots, its 5 columns span exactly the same space as the ESL natural-cubic-spline basis (rank of [cr, N] = 5 = rank of each), which is the space of splines::ns(..., intercept = TRUE). Column-space parity with ns is therefore achievable, and only the coefficients differ. As claimed, patsy bs() raises NotImplementedError ('some data points fall outside the outermost knots') when evaluated outside its stored knots. As a minor point, R's bs()/ns() place quantile interior knots only when df is given, and without df there are no interior knots.
 
 
-Evidence checked. Experiment scratchpad/L2adv/a7.py: patsy.splines.BS docstring text, column-space equality of cr and the ESL natural spline basis, bs extrapolation error.
+Evidence checked. Experiment \<workdir>/L2adv/a7.py: patsy.splines.BS docstring text, column-space equality of cr and the ESL natural spline basis, bs extrapolation error.
 
 
 ### L2-17 Transformation domain violations silently change N or break the fit
@@ -986,7 +986,7 @@ Verifier's correction. What happens to non-finite values depends on the pipeline
 Verifier's reasoning. The claim is correct for patsy used directly: the log(-1) row was dropped (40 to 39 rows), and the log(0) -Inf stayed in X. Through statsmodels' formula interface, however, the NaN is not dropped silently: smf.mixedlm('y ~ np.log(x)', ..., groups='g').fit() raised PatsyError 'factor contains missing values'. statsmodels drops missing values in the raw variables itself and then calls patsy with NA_action='raise', so NaN created by a transformation becomes a hard error. Division by zero does not behave 'the same way' as sqrt of a negative. sqrt(-1) gives NaN, but x/0 gives +/-Inf, which is kept, and only 0/0 gives NaN, which is dropped or raises.
 
 
-Evidence checked. Experiment scratchpad/L2adv/a8.py (patsy 1.0.3, statsmodels 0.15.0).
+Evidence checked. Experiment \<workdir>/L2adv/a8.py (patsy 1.0.3, statsmodels 0.15.0).
 
 
 ### L2-18 Variable-type errors in both directions, plus boolean handling
@@ -1009,7 +1009,7 @@ Verifier's correction. Logicals are categorical in R (column 'bbTRUE') and in pa
 Verifier's reasoning. The boolean divergence is confirmed: patsy gives bb[T.True] and formulaic gives bb. However, the claim leaves out R. model.matrix.default treats logicals as factors (isF <- is.factor(x) || is.logical(x)) and produces a column named 'bbTRUE'. R therefore agrees with patsy, and formulaic is the outlier. The remaining points, on 1/2 binary coding putting the zero outside the data and on numbers stored as strings, are correct, and the thresholds are presented as configurable heuristics.
 
 
-Evidence checked. Local copy of r-source stats/R/models.R line 623. Experiment scratchpad/L2adv/a2.py.
+Evidence checked. Local copy of r-source stats/R/models.R line 623. Experiment \<workdir>/L2adv/a2.py.
 
 
 ### L2-19 Collinearity in LMMs: use term-level GVIF, beware interaction and centring artefacts, separate pre-fit from post-fit
@@ -1029,7 +1029,7 @@ Parity. Exact tier for pre-fit values (deterministic given the IR X) and numeric
 Verifier's reasoning. The claim was re-verified on a different dataset. Per-column VIFs changed with coding (treatment ref a: 1.217/1.162, ref c: 1.903/2.062, sum: 1.079/1.200, Helmert: 1.071/1.066), while the term GVIF stayed at 1.122 under every coding. For OLS, the vcov-based GVIF equals the X-based one (also 1.122), because det(R11)det(R22)/det(R) is unchanged by matrix inversion and diagonal scaling. In an LMM, the two differ only through the V weighting, which supports separating pre-fit from post-fit. The post-fit version must leave the intercept row and column out of cov2cor(vcov). Fox & Monette (1992), JASA 87(417), 178-183, is the correct reference.
 
 
-Evidence checked. Experiment scratchpad/L2adv/a6.py (patsy codings, and GVIF from the X correlation matrix vs from the inverse).
+Evidence checked. Experiment \<workdir>/L2adv/a6.py (patsy codings, and GVIF from the X correlation matrix vs from the inverse).
 
 
 ### L2-20 The shared grammar must compile to a canonical design IR, and a Python formula library does not define the design
@@ -1049,7 +1049,7 @@ Parity. The IR defines the exact tier for everything upstream of fitting. Fit-le
 Verifier's reasoning. The patsy README says the project 'is no longer under active development', that 'no new feature development is planned' and that its 'spiritual successor' is formulaic. Each listed divergence was confirmed in this review: L2-03, L2-04, L2-06, L2-07 and L2-14, plus the larger operator divergence found under L2-08. One implication for the handling is that, if IR-built arrays are passed to statsmodels instead of formulas, the formula metadata for predicting on new data is lost, so prediction must also go through the IR.
 
 
-Evidence checked. WebFetch of https://raw.githubusercontent.com/pydata/patsy/master/README.md. Experiments scratchpad/L2adv/a1.py, a2.py and a3.py.
+Evidence checked. Direct download of https://raw.githubusercontent.com/pydata/patsy/master/README.md. Experiments \<workdir>/L2adv/a1.py, a2.py and a3.py.
 
 
 ### L2-21 Analysis-sample definition and NA-token parity must be owned by the suite
@@ -1069,7 +1069,7 @@ Parity. Exact tier on row inclusion: both packages must produce the same analysi
 Verifier's reasoning. lFormula calls sub_specials(fr.form., specials = c('|', '||')) to replace bars with '+' before model.frame, so grouping and slope variables share the NA deletion. pandas.read_csv marked 'NA', '', 'n/a', 'None' and 'null' as missing and kept '-'. read.table.Rd states: 'Blank fields are also considered to be missing values in logical, integer, numeric and complex fields.' statsmodels' formula path handles missingness itself, on the raw variables (see L2-17), which gives another reason for the suite to own the deletion step.
 
 
-Evidence checked. Local copies of lme4 R/modular.R lines 372-374 and r-source utils/man/read.table.Rd lines 125-128. Experiment scratchpad/L2adv/a8.py (pandas 3.1.0).
+Evidence checked. Local copies of lme4 R/modular.R lines 372-374 and r-source utils/man/read.table.Rd lines 125-128. Experiment \<workdir>/L2adv/a8.py (pandas 3.1.0).
 
 
 ### L2-22 Building nested and interaction grouping IDs without collisions
@@ -1118,7 +1118,7 @@ Verifier's correction. Take the type from declared metadata first: measurement l
 Verifier's reasoning. The engine-coverage facts match the glmmTMB master sources. The 'ordinal' family is in NEWS 'CHANGES IN VERSION 1.1.15.2 (2026-09-29)'. ordbeta is listed under 1.1.5 (2022-11-16), lognormal under 1.1.8, lognormal-hurdle under 1.1.9 and nbinom12 under 1.1.10. The list leaves out t_family, skewnormal, bell, combinomial and truncated_compois. Separating support from marginal shape is the right idea, but it is overstated in three ways. (1) 'Exactly 2 distinct values' is not a definition of binary. After listwise deletion, a binary outcome can show only 1 value, and a 2-valued variable can be a 2-point ordinal item. (2) A support mismatch does not make a family wrong 'whatever the fit'. A Gaussian model of a bounded score far from its bounds, or of large-mean counts, can be adequate. Non-negative integers that are sums of k items are binomial-with-trials, not counts. (3) Inferring type from observed support reads y and is therefore a T1 check in L3-21's own scheme. In outcome-blind mode, the type has to come from the codebook.
 
 
-Evidence checked. Downloaded glmmTMB master R/family.R (definitions of ordinal, ordbeta, lognormal, ziGamma, beta_family, nbinom12, bell, combinomial, t_family, skewnormal, truncated_*) and inst/NEWS.Rd (line 79 has 'CHANGES IN VERSION 1.1.15.2 (2026-09-29)' with 'new ordinal family', and the file lists ordbeta under 1.1.5 and lognormal under 1.1.8). Files are in scratchpad/L3adv/dl/.
+Evidence checked. Downloaded glmmTMB master R/family.R (definitions of ordinal, ordbeta, lognormal, ziGamma, beta_family, nbinom12, bell, combinomial, t_family, skewnormal, truncated_*) and inst/NEWS.Rd (line 79 has 'CHANGES IN VERSION 1.1.15.2 (2026-09-29)' with 'new ordinal family', and the file lists ordbeta under 1.1.5 and lognormal under 1.1.8). Files are in \<workdir>/L3adv/dl/.
 
 
 ### L3-02 Which level counts as 'success' in a binary outcome is engine-dependent, and a mismatch flips every coefficient's sign
@@ -1138,7 +1138,7 @@ Parity. Exact tier. The event-level mapping is part of the shared spec. A golden
 Verifier's reasoning. Verified. glm.Rd says the first factor level denotes failure and all others success. R's binomial initialize stops with 'y values must be 0 <= y <= 1' and warns 'non-integer #successes in a %s glm!'. glmmTMB does the same for factor responses (pmin(as.numeric(yobs)-1,1)). In statsmodels, smf.glm with a string outcome modelled P(first level). For acc in {'correct','incorrect'}, the coefficients were identical to the 0/1 coding of 'correct' (0.248, 0.817). Renaming the levels so that 'a_incorrect' sorts first flipped both signs. Two points are missing. smf.logit refuses a string outcome outright (ValueError: endog has 2 columns). In glmmTMB, weights given with a factor response act as log-likelihood multipliers, not trial counts (see L3-16).
 
 
-Evidence checked. r-source stats/man/glm.Rd line 143 and stats/R/family.R lines 308 and 312. glmmTMB.R lines 371-389. Experiment: scratchpad/L3adv/scripts/a1.py (statsmodels 0.15.0).
+Evidence checked. r-source stats/man/glm.Rd line 143 and stats/R/family.R lines 308 and 312. glmmTMB.R lines 371-389. Experiment: \<workdir>/L3adv/scripts/a1.py (statsmodels 0.15.0).
 
 
 ### L3-03 Detect separation by linear programming on the fixed-effects model matrix, not by looking for all-0/all-1 cells
@@ -1152,7 +1152,7 @@ Claim. An all-0 or all-1 cell is neither necessary nor sufficient for separation
 Handling. In Stream B, and in Stream A before fitting, run the LP check (as in detectseparation) on the exact X after listwise deletion, for binomial-type families and each binary threshold of an ordinal outcome. Report a verdict (none, quasi, complete), the separating direction and which columns and observations are affected. Separately, report clusters with no outcome variation (L3-20). After fitting, screen for |beta| above a configurable size on the logit scale (e.g. >10) or an SE that is huge relative to beta. Offer preregistrable remedies: merge sparse levels, drop the interaction or use penalised/Bayesian estimation with weakly informative priors on the fixed effects. Never remedy silently. The check uses the y-X association, so in confirmatory mode it must be a declared contingency (L3-21).
 
 
-Parity. Exact tier for the verdict, which is deterministic and contrast-invariant. The separating direction and boundary set are not unique under quasi-separation, so test only the verdict across languages. Script: scratchpad/L3/scripts/t2.py
+Parity. Exact tier for the verdict, which is deterministic and contrast-invariant. The separating direction and boundary set are not unique under quasi-separation, so test only the verdict across languages. Script: \<workdir>/L3/scripts/t2.py
 
 
 Verifier's correction. For binomial families, run the LP on the post-deletion X. For cumulative-link models, use a separation check on the ordinal likelihood itself (for example the stacked cumulative design with shared beta) or a post-fit screen for diverging beta and thresholds. Report per-split separation only as a sparsity warning, not as a verdict. Add a check for the RE variance: when a large share of clusters have no outcome variation, warn that the RE SD may be extremely large or unbounded, and report the share of constant clusters next to it.
@@ -1161,7 +1161,7 @@ Verifier's correction. For binomial families, run the LP on the post-deletion X.
 Verifier's reasoning. The fixed-effects part is right. The Albert & Anderson existence condition, the invariance of the verdict to contrasts (only the column space of X matters) and the argument that a separating direction in X keeps the integrated GLMM likelihood non-decreasing are sound. Two parts are wrong or incomplete. (1) Running the LP on each binary split of an ordinal outcome is the wrong criterion for a proportional-odds model, because beta is shared across splits. In my test, split 1 (Y<=1) was quasi-separated by x: a binary GLM gave b=-23.9 with SE 16913. Yet the cumulative-logit MLE was finite (b=1.238, SE 0.363, the same with BFGS and Newton). Per-split separation is therefore not sufficient for divergence in a proportional-odds model. (2) 'Separation in Z only does not make estimates diverge' needs a limit. With a random-intercept logit, 30 clusters of 10 trials and fine-grid exact integration, the profile log-likelihood peaked near SD=10 on the logit scale when 20 of 30 clusters were constant. With 30 of 30 constant, it kept rising as the SD grew. The RE variance can sit at an infinite boundary, not merely be 'inflated'.
 
 
-Evidence checked. Script scratchpad/L3adv/scripts/a4.py (statsmodels OrderedModel against a binary GLM on split 1). Script scratchpad/L3adv/scripts/a6.py (profile log-likelihood over RE SD for 30, 25, 20 and 10 constant clusters out of 30).
+Evidence checked. Script \<workdir>/L3adv/scripts/a4.py (statsmodels OrderedModel against a binary GLM on split 1). Script \<workdir>/L3adv/scripts/a6.py (profile log-likelihood over RE SD for 30, 25, 20 and 10 constant clusters out of 30).
 
 
 ### L3-04 Hauck-Donner effect: Wald z-tests from glmer summaries are non-monotone near separation
@@ -1175,7 +1175,7 @@ Claim. In binomial models, the Wald statistic shrinks towards 0 as the estimate 
 Handling. For binomial, binomial-with-trials, Poisson and ordinal fits, flag terms whose SE/|beta| or |beta| exceed configurable limits, or that the LP check marks. For flagged terms, compute LRTs (drop-one refits) or profile-likelihood intervals and print them next to the Wald results with an explicit note. Never print a Wald p close to 1 for a flagged term without the warning.
 
 
-Parity. LRT statistics fall in the numerical-tolerance tier when both engines use the same approximation. Wald SEs near the boundary are engine-specific, so do not test them across languages. Script: scratchpad/L3/scripts/t1.py
+Parity. LRT statistics fall in the numerical-tolerance tier when both engines use the same approximation. Wald SEs near the boundary are engine-specific, so do not test them across languages. Script: \<workdir>/L3/scripts/t1.py
 
 
 Verifier's correction. The Wald statistic is non-monotone in the distance from the null. Beyond a tipping point, it decreases towards 0, and at separation the SE reflects the optimiser's stopping point. For flagged terms, report the LRT and, where they exist, profile intervals, with one-sided infinite bounds stated explicitly. Do not treat the Wald SE or p as meaningful near the boundary.
@@ -1184,7 +1184,7 @@ Verifier's correction. The Wald statistic is non-monotone in the distance from t
 Verifier's reasoning. The numbers reproduced exactly in statsmodels GLM. By number of failures in group 1, Wald z was 4.557 at 3, 4.563 at 4, 4.493 at 5 and 0.001 at 0 failures (complete separation, SE 16913.4, b 24.57). The LRT at separation was 51.78. The mechanism is overstated, though. The Wald statistic first grows with distance from the null and falls only past a tipping point, so it does not 'shrink as the estimate moves further' throughout. Hauck & Donner (1977), JASA 72(360), is confirmed as the source of the effect. Under separation, profile intervals are unbounded on one side, and the reported Wald SE is an artefact of where the optimiser stopped.
 
 
-Evidence checked. Script scratchpad/L3adv/scripts/a1.py (2x2, 60 per group). WebSearch confirmed the Hauck & Donner 1977 JASA 72(360) record and the VGAM hdeff documentation.
+Evidence checked. Script \<workdir>/L3adv/scripts/a1.py (2x2, 60 per group). Web search confirmed the Hauck & Donner 1977 JASA 72(360) record and the VGAM hdeff documentation.
 
 
 ### L3-05 Residual types for GLMMs: P21's 'robust, so no formal tests' argument applies to Gaussian LMMs only
@@ -1198,7 +1198,7 @@ Claim. P21's robustness argument concerns Gaussian residual distributions. In Po
 Handling. Give each family a default residual type in the registry. Gaussian: conditional and marginal raw/standardised residuals. Discrete and bounded families: randomised quantile residuals plus binned average residuals against fitted values for Bernoulli data. Label the residual type and conditioning level on every plot. Keep P21's 'no default normality test' for Gaussian LMMs. For GLMMs, run uniformity, dispersion and zero tests on quantile residuals by default, reported as diagnostics rather than pass/fail tests.
 
 
-Parity. Pearson and deviance residuals are deterministic given the fitted values and fall in the numerical-tolerance tier. For randomised quantile residuals, see L3-06. Script: scratchpad/L3/scripts/t2.py
+Parity. Pearson and deviance residuals are deterministic given the fitted values and fall in the numerical-tolerance tier. For randomised quantile residuals, see L3-06. Script: \<workdir>/L3/scripts/t2.py
 
 
 Verifier's correction. Keep randomised quantile residuals as the default for visual checks on discrete outcomes. Describe them as approximately uniform under a correctly specified model. When residuals are conditional on BLUPs and clusters are small, expect apparent underdispersion and non-uniformity. Report formal tests as descriptive, with effect sizes (dispersion ratio, observed/expected zeros), not as pass/fail tests. When exact null calibration matters, calibrate them by a parametric bootstrap that refits and re-predicts the REs. Tag them as T2 (L3-21).
@@ -1207,7 +1207,7 @@ Verifier's correction. Keep randomised quantile residuals as the default for vis
 Verifier's reasoning. The mid-PIT result holds. Its variance depends on the mean (0.0625 at lambda=0.5, 0.0745 at 1 and 0.0832 at 20). For lambda uniform on 0.2-2, the variance was 0.0709 with KS p ~ 1e-82. The claim that randomised quantile residuals are 'exactly U(0,1) under the true model' holds only at the true parameters and the true b. Dunn & Smyth themselves say 'apart from sampling variability in the estimated parameters'. In a GLMM, conditional residuals use estimated RE modes. In my test (Poisson, clusters of 4, true beta and sigma, b set to its conditional mode), the randomised quantile residuals had variance 0.0712 instead of 0.0833 and KS p = 0.001, with a conditional Pearson ratio of 0.67. At the true b, the same residuals were uniform (KS p 0.72). Formal uniformity and dispersion tests run on conditional residuals by default therefore have a non-uniform null when clusters are small. With large n, they also reject trivially, which invites outcome-dependent model switching.
 
 
-Evidence checked. Script scratchpad/L3adv/scripts/a2.py. WebSearch confirmed the Dunn & Smyth (1996) abstract wording ('exactly normal, apart from sampling variability in the estimated parameters').
+Evidence checked. Script \<workdir>/L3adv/scripts/a2.py. Web search confirmed the Dunn & Smyth (1996) abstract wording ('exactly normal, apart from sampling variability in the estimated parameters').
 
 
 ### L3-06 Quantile residuals: conditional vs unconditional simulation, a closed-form conditional PIT and injectable uniforms for cross-language parity
@@ -1230,7 +1230,7 @@ Verifier's correction. Closed-form conditional PITs with injected uniforms give 
 Verifier's reasoning. The DHARMa facts are confirmed. NEWS 0.5.0 says the default changed to conditional simulation. The vignette says 'As of DHARMa 0.5.0, the default is conditional simulation on all random effects', and simulateResiduals has the signature n = 250, simulateREs = c('conditional', ...). The vignette's table supports the sensitivity and absorption trade-off and says conditional simulation is recommended for dispersion tests. The closed-form PIT given mu_hat is correct in principle and removes the Monte Carlo error. It is not identical to DHARMa's output, which uses the empirical CDF of 250 simulations, so parity with DHARMa itself can only be distributional. Conditional PITs are also not uniform under the null with small clusters (see L3-05). The 'induces correlated residuals' point is documented in the vignette only for residual covariance structures, although within-cluster dependence in unconditional residuals follows from the same logic. The contract also needs RE terms in dispformula and ziformula (which glmmTMB allows) to be conditioned on.
 
 
-Evidence checked. DHARMa master NEWS.md (line 37), vignettes/DHARMa.Rmd (lines 249-271 and 398) and R/simulateResiduals.R (line 43), downloaded to scratchpad/L3adv/dl/.
+Evidence checked. DHARMa master NEWS.md (line 37), vignettes/DHARMa.Rmd (lines 249-271 and 398) and R/simulateResiduals.R (line 43), downloaded to \<workdir>/L3adv/dl/.
 
 
 ### L3-07 Dispersion checks: meaningful for Poisson and binomial with more than one trial, structurally uninformative for Bernoulli rows
@@ -1244,7 +1244,7 @@ Claim. A single Bernoulli trial with mean p must have variance p(1-p). Observati
 Handling. Suppress the dispersion statistic for Bernoulli rows and say why. Instead, offer residuals aggregated by cluster or by cluster x design cell, as DHARMa recommends for 0/1 data. For Poisson, binomial with trials and NB, report the Pearson ratio with its df convention stated, plus a simulation-based dispersion test (conditional simulation, see L3-06), and flag both over- and underdispersion. List the candidate remedies with their caveats: NB1/NB2, beta-binomial and OLRE (see L3-08).
 
 
-Parity. Fix the Pearson ratio's df convention in the shared spec so that the ratio falls in the numerical-tolerance tier. Simulation p-values fall in the distribution tier unless uniforms are injected. Script: scratchpad/L3/scripts/t1.py
+Parity. Fix the Pearson ratio's df convention in the shared spec so that the ratio falls in the numerical-tolerance tier. Simulation p-values fall in the distribution tier unless uniforms are injected. Script: \<workdir>/L3/scripts/t1.py
 
 
 Verifier's correction. Add, as a minor point, that aggregated residuals reveal misfit only along groupings that are related to it, so the aggregation key should be prespecified (cluster, or cluster x design cell).
@@ -1253,7 +1253,7 @@ Verifier's correction. Add, as a minor point, that aggregated residuals reveal m
 Verifier's reasoning. The result reproduced. With 200 clusters of 10 trials and logit-scale heterogeneity SD 1, the aggregated Pearson chi2/df was 2.60, against 1.001 for the same data as Bernoulli rows. The DHARMa vignette says that 0/1 responses show no dispersion problem under misfit and that grouping residuals (which turns 0/1 into k/n) reveals it. It adds that aggregation shows misfit only if the grouping correlates with the misfit. The remaining caveats (ill-defined df, poor chi-square reference with small expected counts, possible underdispersion) are standard and accurate.
 
 
-Evidence checked. Script scratchpad/L3adv/scripts/a2.py. DHARMa.Rmd lines 787-855.
+Evidence checked. Script \<workdir>/L3adv/scripts/a2.py. DHARMa.Rmd lines 787-855.
 
 
 ### L3-08 Observation-level random effects: not identifiable for Bernoulli rows, change what the intercept means and invalidate conditional Pearson checks
@@ -1267,16 +1267,16 @@ Claim. (a) With one Bernoulli trial per row, an OLRE changes only the marginal l
 Handling. Detect OLRE terms: a grouping factor with as many levels as rows, or one level per aggregated row. Refuse or warn for Bernoulli rows. Label marginal versus median-type predictions and add the sigma^2/2 term where appropriate. Run post-OLRE dispersion checks with the OLRE re-simulated. Suggest comparing with NB (counts) or beta-binomial (proportions with trials) and report both sets of estimates.
 
 
-Parity. OLRE fits are engine-specific (Laplace on n-dimensional random effects). Test the marginal-mean transformation exactly. Script: scratchpad/L3/scripts/t2.py
+Parity. OLRE fits are engine-specific (Laplace on n-dimensional random effects). Test the marginal-mean transformation exactly. Script: \<workdir>/L3/scripts/t2.py
 
 
 Verifier's correction. For 0/1 rows, an OLRE is exactly unidentified under probit. Under logit, it is practically unidentified, because it is identified only through the shape of the link, which data barely inform. Refuse it, or warn and report it as non-estimable. All other parts stand.
 
 
-Verifier's reasoning. (a) is overstated. With a probit link, an OLRE on 0/1 rows is exactly unidentified, since E[Phi(eta+sZ)] = Phi(eta/sqrt(1+s^2)) (verified numerically). With a logit link, it is only nearly unidentified. Over eta in [-4,4], the marginal link differs from the best rescaled logit by at most 0.004 (s=1) and 0.006 (s=2), so s is identified only weakly, through the shape of the link. The practical conclusion (do not fit it) stands. (b) is correct algebra. (c) is consistent with my conditional-residual test, which showed underdispersion with true parameters. (d) The Harrison papers were confirmed via WebSearch summaries of the abstracts (peerj.com is not reachable from this session). Harrison 2014 found that OLRE fail to reduce bias in zero-inflated data. Harrison 2015 found that OLRE give biased slopes and intercepts under beta-binomial overdispersion and that both models do poorly with fewer than 5 RE levels, 'particularly for variance components'. Both are ecology simulation studies.
+Verifier's reasoning. (a) is overstated. With a probit link, an OLRE on 0/1 rows is exactly unidentified, since E[Phi(eta+sZ)] = Phi(eta/sqrt(1+s^2)) (verified numerically). With a logit link, it is only nearly unidentified. Over eta in [-4,4], the marginal link differs from the best rescaled logit by at most 0.004 (s=1) and 0.006 (s=2), so s is identified only weakly, through the shape of the link. The practical conclusion (do not fit it) stands. (b) is correct algebra. (c) is consistent with my conditional-residual test, which showed underdispersion with true parameters. (d) The Harrison papers were confirmed via web search summaries of the abstracts (peerj.com is not reachable from the review environment). Harrison 2014 found that OLRE fail to reduce bias in zero-inflated data. Harrison 2015 found that OLRE give biased slopes and intercepts under beta-binomial overdispersion and that both models do poorly with fewer than 5 RE levels, 'particularly for variance components'. Both are ecology simulation studies.
 
 
-Evidence checked. Script scratchpad/L3adv/scripts/a4.py (link-shape fit and probit identity). WebSearch results for Harrison 2014 and 2015 (UCL Discovery abstract records).
+Evidence checked. Script \<workdir>/L3adv/scripts/a4.py (link-shape fit and probit identity). Web search results for Harrison 2014 and 2015 (UCL Discovery abstract records).
 
 
 ### L3-09 Many zeros do not mean zero inflation, and pre-fit zero-excess checks against a marginal Poisson are invalid with clustering
@@ -1290,7 +1290,7 @@ Claim. Random intercepts and covariates produce more zeros than a Poisson with t
 Handling. Stream B must not warn 'zero inflation' from raw zero shares. It reports the zero share overall and per cluster, plus whether exposure varies. Stream A runs the simulation-based zero test only after the dispersion check, reports observed zeros against the simulated distribution and states that a zero-inflation component is a modelling decision requiring rationale. Residuals for zero-inflated or hurdle fits use the mixture CDF.
 
 
-Parity. The zero test is simulation-based: distribution tier, or tolerance tier with injected uniforms. Script: scratchpad/L3/scripts/t1.py
+Parity. The zero test is simulation-based: distribution tier, or tolerance tier with injected uniforms. Script: \<workdir>/L3/scripts/t1.py
 
 
 Verifier's correction. Do not run dispersion and zero tests in sequence. Prespecify a small candidate set (e.g. Poisson, NB2, ZINB or hurdle when there is a substantive rationale for structural zeros), report the zero and dispersion diagnostics for each candidate and log any data-driven switch under L3-21. For hurdle models, list lognormal and beta_family with ziformula alongside the truncated families and ziGamma.
@@ -1299,7 +1299,7 @@ Verifier's correction. Do not run dispersion and zero tests in sequence. Prespec
 Verifier's reasoning. The core point holds. A Poisson GLMM without zero inflation had an observed zero share of 0.505, against 0.249 from a Poisson at the marginal mean and about 0.47 expected under the model. Warton (2005) is confirmed (negative binomial without zero inflation fitted best), but that study was of multivariate abundance data, not GLMMs. In glmmTMB, beta_family with a ziformula allows 0 <= y < 1 (source), and hurdle = truncated family or ziGamma or lognormal plus ziformula. The weak point is the order 'zero test only after dispersion has been addressed'. The DHARMa vignette notes that zero inflation looks like overdispersion in standard residual plots. Fixing dispersion first (switching to NB) can absorb or mask structural zeros, and switching on the basis of the test results is outcome-dependent.
 
 
-Evidence checked. Script scratchpad/L3adv/scripts/a2.py. glmmTMB family.R (beta_family initialize: 'y values must be 0 <= y < 1' when ziformula is given). DHARMa.Rmd line 421. WebSearch for the Warton 2005 abstract.
+Evidence checked. Script \<workdir>/L3adv/scripts/a2.py. glmmTMB family.R (beta_family initialize: 'y values must be 0 <= y < 1' when ziformula is given). DHARMa.Rmd line 421. Web search for the Warton 2005 abstract.
 
 
 ### L3-10 Aggregated binomial vs Bernoulli rows: identical estimates but non-comparable log-likelihoods, residual df and dispersion statistics
@@ -1313,13 +1313,13 @@ Claim. The same data as (successes, trials) rows or as 0/1 rows give identical b
 Handling. Store a canonical representation (successes, trials, an aggregation key) in the shared spec. Validate integer k, integer n >= 1 and 0 <= k <= n, and drop and report rows with n=0. Report the representation used. Block information-criterion comparisons between models fitted in different representations. In Stream B, suggest aggregation when the design allows it (it gives faster fits and makes dispersion checks possible), and say when it is impossible.
 
 
-Parity. Exact tier for preprocessing. The shared spec fixes whether logLik includes the binomial coefficient (choose to include it). Python must implement the same constant so that cross-language logLik and AIC agree within tolerance. Script: scratchpad/L3/scripts/t1.py
+Parity. Exact tier for preprocessing. The shared spec fixes whether logLik includes the binomial coefficient (choose to include it). Python must implement the same constant so that cross-language logLik and AIC agree within tolerance. Script: \<workdir>/L3/scripts/t1.py
 
 
 Verifier's reasoning. Verified. In statsmodels, the aggregated minus Bernoulli log-likelihood equalled sum log C(m,k) exactly (844.1289 both ways), so statsmodels includes the binomial constant. R's binomial aic uses dbinom(round(m*y), round(m), mu, log=TRUE), so it includes the constant too. glmmTMB documents both prob ~ ..., weights=N and cbind(successes, failures). DHARMa stops with an error asking users to remove zero-weight binomial observations (n=0). The conditions for GLMM equivalence are correct: under Laplace, the conditional likelihood differs only by a constant, so estimates match.
 
 
-Evidence checked. Script scratchpad/L3adv/scripts/a2.py. r-source family.R line 359. glmmTMB.R line 1263. DHARMa simulateResiduals.R line 74.
+Evidence checked. Script \<workdir>/L3adv/scripts/a2.py. r-source family.R line 359. glmmTMB.R line 1263. DHARMa simulateResiduals.R line 74.
 
 
 ### L3-11 Bounded and proportion outcomes: binomial when a denominator exists, beta only for the open interval and ordered beta for exact 0s and 1s
@@ -1342,7 +1342,7 @@ Verifier's correction. Recommend binomial with an observation- or person-level R
 Verifier's reasoning. (b) is confirmed in the source ('y values must be 0 < y < 1' without zi, 0 <= y < 1 with zi). (c) The squeeze formula is the standard Smithson & Verkuilen one, and its dependence on N is right. ordbeta is listed under glmmTMB 1.1.5, and the documentation notes it does not rescale automatically. Two gaps remain. First, zero/one-inflated beta is not available in glmmTMB (beta_family with zi allows only 0), so the recommendation needs an engine qualifier. Second, recommending a plain binomial whenever a denominator exists is anticonservative when there is unmodelled person- or item-level heterogeneity. In my simulation (additive on the logit scale with person noise SD 0.5, n trials = 20), a binomial GLM without REs rejected a null A:B interaction 11.5% of the time at alpha .05. Also, detecting values in [0,1] and counting boundary values read y (T1).
 
 
-Evidence checked. glmmTMB family.R (beta_family, ordbeta docs) and the NEWS.Rd 1.1.5 section. Simulation scratchpad/L3adv/scripts/a7.py.
+Evidence checked. glmmTMB family.R (beta_family, ordbeta docs) and the NEWS.Rd 1.1.5 section. Simulation \<workdir>/L3adv/scripts/a7.py.
 
 
 ### L3-12 Ceiling and floor effects in test scores create scale-dependent ('removable') interactions and compress variance
@@ -1356,7 +1356,7 @@ Claim. Near a bound, additive effects on the latent (logit) scale become interac
 Handling. From declared min/max possible scores, report the share at each bound overall, per design cell and per cluster, with a configurable threshold (default 15%, citing its origin). When item-level data exist, recommend a crossed person x item binomial GLMM (explanatory IRT, De Boeck et al. 2011). Otherwise, recommend binomial with trials or an ordinal or ordered-beta model. When an interaction is tested on a bounded scale, report it on both scales and add a removable-interaction warning.
 
 
-Parity. Exact tier for the boundary shares. Script: scratchpad/L3/scripts/t2.py
+Parity. Exact tier for the boundary shares. Script: \<workdir>/L3/scripts/t2.py
 
 
 Verifier's correction. Report boundary shares overall and per cluster as T1, and per-cell shares as T2. Compare the interaction on both scales using models that account for clustering (binomial GLMM with person and item REs, or beta-binomial), and add a removable-interaction note.
@@ -1365,7 +1365,7 @@ Verifier's correction. Report boundary shares overall and per cluster as T1, and
 Verifier's reasoning. The result reproduced qualitatively. With logit-additive effects near the ceiling, OLS on proportions rejected A:B in 95% of 200 replicates. The Terwee et al. (2007) >15% floor/ceiling criterion is confirmed via reproductions of their criteria table. There are three problems. (1) The binomial comparator was a GLM that ignores person-level heterogeneity, which is anticonservative (11.5% rejection at nominal 5% in my run). The comparator should be a GLMM or beta-binomial. (2) The logit scale is also a choice, and the absence of an interaction there is not privileged. The point is that the interaction is removable and therefore not interpretable as a claim about latent processes. (3) Boundary shares per design cell condition y on X, so under L3-21's own definitions they are outcome-associational (T2), not outcome-marginal.
 
 
-Evidence checked. Simulation scratchpad/L3adv/scripts/a7.py. WebSearch for the Terwee 15% criterion (secondary reproductions of the table).
+Evidence checked. Simulation \<workdir>/L3adv/scripts/a7.py. Web search for the Terwee 15% criterion (secondary reproductions of the table).
 
 
 ### L3-13 Ordinal and Likert outcomes: detect them, recommend cumulative-link GLMMs and fix the cutpoint sign convention
@@ -1388,7 +1388,7 @@ Verifier's correction. Replace the per-split LP with a check on the cumulative-l
 Verifier's reasoning. The engine facts are confirmed in glmmTMB family.R. The ordinal response may be an ordered factor 'or 1-based integer category codes'. The default link is logit, with probit and cloglog available. There are K-1 thresholds (softmax-parameterised internally). REML is 'unsettled; it is allowed but warns', and the source issues warning('variance is not well-defined for the ordinal family'). The linear predictor enters as theta_j - eta. statsmodels OrderedModel also uses F(cut_k - x beta), so the two target engines already agree on sign. The Liddell & Kruschke claims, including that averaging items does not help, were confirmed via the abstract. The flaw is in the handling: 'run the separation LP on each binary split' is the wrong criterion for a proportional-odds model (see L3-03). In my test, per-split quasi-separation coexisted with a finite cumulative-logit MLE.
 
 
-Evidence checked. glmmTMB family.R lines 152 and 526-545. statsmodels ordinal_model.py lines 50-60. Script scratchpad/L3adv/scripts/a4.py. WebSearch for the Liddell & Kruschke abstract.
+Evidence checked. glmmTMB family.R lines 152 and 526-545. statsmodels ordinal_model.py lines 50-60. Script \<workdir>/L3adv/scripts/a4.py. Web search for the Liddell & Kruschke abstract.
 
 
 ### L3-14 Response times: positivity, deadline censoring (MNAR), trimming provenance and which estimand each RT model targets
@@ -1411,7 +1411,7 @@ Verifier's correction. As a minor point, state in the estimand label that, with 
 Verifier's reasoning. The software claims are confirmed. glmmTMB lognormal stops with 'y values must be > 0 (may be =0 if ziformula is specified)'. The cpp source parameterises by data-scale mean and SD, with log-scale variance = log(1+(sd/mu)^2). Phi is therefore the raw-scale SD, and a constant phi implies a varying CV, unlike lmer(log y). R's Gamma family stops on non-positive values. The censoring/MNAR argument and the point about conditioning on accuracy are standard and correct. I confirmed Lo & Andrews (2015) as a Frontiers paper advocating GLMMs on raw RTs over transformation, but I did not verify its identity-link Gamma/IG specifics, since the search results did not show them.
 
 
-Evidence checked. glmmTMB family.R lognormal(). glmmTMB.cpp lines 1213-1225. r-source family.R line 478. WebSearch for Lo & Andrews.
+Evidence checked. glmmTMB family.R lognormal(). glmmTMB.cpp lines 1213-1225. r-source family.R line 478. Web search for Lo & Andrews.
 
 
 ### L3-15 Offsets and exposure: detect them, validate them and carry them through simulation and residuals
@@ -1425,7 +1425,7 @@ Claim. Counts whose opportunity varies (minutes observed, words read, attempts m
 Handling. In Stream B, flag count outcomes with a candidate exposure or denominator column. Validate exposure > 0 with no missing values, and report how much exposure varies within and between clusters. Choose rate vs binomial by whether k <= n is structural. The shared spec holds a single offset representation (variable plus transform) that the formula parser translates. Detect duplicated offsets. Stream A passes the offset into every prediction, simulation and residual computation. An optional exploratory check fits log(exposure) as a covariate (its coefficient should be about 1 under the rate model). This check is outcome-dependent and must be labelled as such.
 
 
-Parity. Exact tier for the offset vector fed to the engines. A golden test with varying exposure checks that both languages yield the same linear predictor. Script: scratchpad/L3/scripts/t2.py
+Parity. Exact tier for the offset vector fed to the engines. A golden test with varying exposure checks that both languages yield the same linear predictor. Script: \<workdir>/L3/scripts/t2.py
 
 
 Verifier's correction. Add that a mistaken exposure=log(e) shifts the intercept and can also fail outright when e < 1.
@@ -1434,7 +1434,7 @@ Verifier's correction. Add that a mistaken exposure=log(e) shifts the intercept 
 Verifier's reasoning. glmer.Rd line 85 says of the offset: 'if more than one is specified their sum is used'. In statsmodels GLM Poisson, offset=log(e) and exposure=e gave identical estimates (0.195, 0.495). Passing exposure=log(e) moved the intercept to 1.256. When any e < 1, it fails outright, because log of a negative value gives NaN ('NaN, inf or invalid value detected in endog'). The rate-versus-binomial distinction and the log(exposure)-as-covariate check are sound.
 
 
-Evidence checked. lme4 man/glmer.Rd line 85. Scripts scratchpad/L3adv/scripts/a2.py and a3.py.
+Evidence checked. lme4 man/glmer.Rd line 85. Scripts \<workdir>/L3adv/scripts/a2.py and a3.py.
 
 
 ### L3-16 Weights mean different things in each engine and family, and sampling weights are not prior weights
@@ -1448,7 +1448,7 @@ Claim. lme4 weights are precision weights: Var(y|b) = sigma^2 W^{-1}. Rescaling 
 Handling. Require a declared weight semantics: precision, frequency, trials or sampling. Refuse sampling weights for the lme4 and glmmTMB adapters, or point to dedicated methods. Warn when glmmTMB non-binomial weights do not average 1. Offer a rescaling-invariance check (refit with 2w). Show the weight semantics in the report.
 
 
-Parity. The Python adapter must implement the declared semantics explicitly. A golden fixture with mean(w) not equal to 1 catches silent semantic mismatches. Script: scratchpad/L3/scripts/t5.py
+Parity. The Python adapter must implement the declared semantics explicitly. A golden fixture with mean(w) not equal to 1 catches silent semantic mismatches. Script: \<workdir>/L3/scripts/t5.py
 
 
 Verifier's correction. Say that lmer weights are precision weights (invariant to rescaling apart from sigma). glmer weights are prior weights: trials for proportion responses, and log-likelihood multipliers for Poisson and similar families, where rescaling changes SEs. glmmTMB weights are trials only for a numeric binomial response. Otherwise, they multiply the log-likelihood, including for factor and cbind binomial responses. Golden fixtures should cover each of these cases.
@@ -1457,7 +1457,7 @@ Verifier's correction. Say that lmer weights are precision weights (invariant to
 Verifier's reasoning. The algebra for a Gaussian model with multiplier weights versus precision weights is correct: the difference is ((n - sum w)/2) log(2 pi sigma^2) + const, so the two agree iff sum w = n. The glmmTMB source does tmp_loglik *= weights(i), and the documentation says 'Not automatically scaled to have sum 1'. The claim overgeneralises in two ways. (1) The statement that lme4 weights are precision weights, whose rescaling leaves beta and SEs unchanged, holds for lmer only. In glmer, prior weights for Poisson and similar families multiply the log-likelihood (R's poisson aic is -2*sum(dpois(y,mu,log=TRUE)*wt)), so rescaling changes SEs. (2) In glmmTMB, binomial weights act as sizes only for a numeric (proportion or 0/1) response. For a factor response, size is set to 1, and for cbind(s,f), size = s+f. In both cases, the weights remain log-likelihood multipliers (glmmTMB.R lines 371-389). I did not re-run the numerical b1/SE comparison, and I did not verify the WeMix vignette.
 
 
-Evidence checked. glmmTMB.cpp line 1306. glmmTMB.R lines 371-389 and 1229. r-source stats/R/family.R line 165. Files in scratchpad/L3adv/dl/.
+Evidence checked. glmmTMB.cpp line 1306. glmmTMB.R lines 371-389 and 1229. r-source stats/R/family.R line 165. Files in \<workdir>/L3adv/dl/.
 
 
 ### L3-17 Laplace-approximation accuracy for binary and ordinal GLMMs with small clusters
@@ -1480,7 +1480,7 @@ Verifier's correction. As a minor change, present the flag as advisory and cite 
 Verifier's reasoning. In glmer.Rd, nAGQ defaults to 1 (Laplace) and nAGQ=0 is 'faster but less exact'. lmer.R line 279 stops with 'nAGQ > 1 is only available for models with a single, scalar random-effects term'. glmmTMB integrates with TMB's Laplace approximation and has no quadrature argument. Joe (2008) is confirmed via its abstract: bias is driven by discreteness, binary and ordinal outcomes are worse than counts, counts concentrated near 0 are worse and bias shrinks with cluster size. The abstract also says the Laplace approximation is often adequate even for small clusters, so the flag should stay advisory.
 
 
-Evidence checked. lme4 man/glmer.Rd lines 58-66 and 124-127. lme4 R/lmer.R line 279. WebSearch for the Joe 2008 abstract.
+Evidence checked. lme4 man/glmer.Rd lines 58-66 and 124-127. lme4 R/lmer.R line 279. Web search for the Joe 2008 abstract.
 
 
 ### L3-18 Label GLMM coefficients as cluster-specific and compute population-averaged effects by quadrature
@@ -1494,7 +1494,7 @@ Claim. With a non-identity link, GLMM fixed effects are subject-specific (condit
 Handling. Label coefficients and odds or rate ratios 'conditional on random effects = 0' in reports. Optionally output marginalised predictions and contrasts computed by deterministic Gauss-Hermite integration over the estimated RE distribution, rather than by simulation, and state the integration settings.
 
 
-Parity. Quadrature is deterministic, so marginal effects fall in the numerical-tolerance tier given the same estimates and number of nodes. Script: scratchpad/L3/scripts/t3.py
+Parity. Quadrature is deterministic, so marginal effects fall in the numerical-tolerance tier given the same estimates and number of nodes. Script: \<workdir>/L3/scripts/t3.py
 
 
 Verifier's correction. Population-averaged logit effects depend on the covariate distribution and on where in the distribution of eta they are evaluated. Report marginal contrasts by quadrature averaged over the observed covariate values, not a single attenuation factor. With crossed or multiple REs, integrate over the summed RE variance at each prediction point.
@@ -1503,7 +1503,7 @@ Verifier's correction. Population-averaged logit effects depend on the covariate
 Verifier's reasoning. c = 16 sqrt(3)/(15 pi) is about 0.588, and the log-link statements are right. But the attenuation of a logit GLMM is not a single number, because the marginal model is not exactly logistic. By Gauss-Hermite integration (80 nodes), the local attenuation of the logit slope was 0.826 (sigma=1) and 0.606 (sigma=2) at eta=0. At eta=3, it was 0.927 and 0.691, where the approximation (0.862, 0.648) overstates attenuation. A least-squares fit over eta in [-3,3] gave 0.852 and 0.624. The approximation understates attenuation only near the centre.
 
 
-Evidence checked. Script scratchpad/L3adv/scripts/a3.py.
+Evidence checked. Script \<workdir>/L3adv/scripts/a3.py.
 
 
 ### L3-19 GLMM R² and ICC depend on a choice of distribution-specific variance that must be recorded
@@ -1523,10 +1523,10 @@ Parity. Exact tier once the method and inputs are fixed. Both packages implement
 Verifier's correction. Add the trigamma value (4.93 at lambda=0.5, giving marginal R2 = 0.052) to show the range across methods.
 
 
-Verifier's reasoning. The arithmetic is correct: 1/lambda = 2 and ln(1+1/lambda) = 1.0986 at lambda=0.5, giving marginal R2 of 0.107 and 0.158. The trigamma value is 4.935, giving 0.052, so the spread is even wider than stated. The MuMIn documentation lists the delta, lognormal and trigamma methods and says 'Trigamma-estimate is recommended whenever available'. A WebSearch summary of Harrison (2014)'s abstract says ignoring overdispersion can lead to overestimated r2 / predictive power.
+Verifier's reasoning. The arithmetic is correct: 1/lambda = 2 and ln(1+1/lambda) = 1.0986 at lambda=0.5, giving marginal R2 of 0.107 and 0.158. The trigamma value is 4.935, giving 0.052, so the spread is even wider than stated. The MuMIn documentation lists the delta, lognormal and trigamma methods and says 'Trigamma-estimate is recommended whenever available'. A summary from a web search of Harrison (2014)'s abstract says ignoring overdispersion can lead to overestimated r2 / predictive power.
 
 
-Evidence checked. Script scratchpad/L3adv/scripts/a4.py. cran/MuMIn man/r.squaredGLMM.Rd lines 75-80.
+Evidence checked. Script \<workdir>/L3adv/scripts/a4.py. cran/MuMIn man/r.squaredGLMM.Rd lines 75-80.
 
 
 ### L3-20 How much information a binary outcome carries: minority events per cluster and per cell, and clusters with no outcome variation
@@ -1549,7 +1549,7 @@ Verifier's correction. Report per-cluster trial and minority counts and the shar
 Verifier's reasoning. That constant clusters contribute little to their own slopes and inflate intercept variance is consistent with my experiment. With 20 of 30 clusters constant (10 trials each), the profile maximum was at an RE SD of about 10 on the logit scale. With all clusters constant, it kept rising with SD. But 'favour singular fits' is not demonstrated. The intercept variance moves away from 0, and singularity would come from slope variances or correlations. That remains unverified. 'Information grows with minority events, not N' is a heuristic, and events-per-variable rules are contested. Per-design-cell event counts condition y on X, so under L3-21 they are not outcome-marginal.
 
 
-Evidence checked. Script scratchpad/L3adv/scripts/a6.py.
+Evidence checked. Script \<workdir>/L3adv/scripts/a6.py.
 
 
 ### L3-21 Outcome-blind mode cannot run the checks that matter most for GLMMs: split checks into tiers and preregister contingencies
@@ -1572,7 +1572,7 @@ Verifier's correction. Define the tiers by what is read. T0 reads no y, T1 reads
 Verifier's reasoning. The tier idea is sound, but the reviewer's own items contradict it. Per-cell boundary shares (L3-12), per-cell event counts (L3-20) and type inference from observed support (L3-01) all read y, and the per-cell ones condition y on X. Preregistered decision rules make adaptation transparent but do not remove its data dependence, so inference after selection is still conditional. The example rule 'p < .01 and ratio > 1.5' is also fragile: dispersion p-values are trivially small with large n, and they have a non-uniform null when residuals are conditional on BLUPs (L3-05). Applying rules in sequence (dispersion, then zero inflation) interacts badly (L3-09). P17 is still useful for GLMMs, because design-only checks such as rank deficiency, cluster sizes and maximum possible events per cell matter a great deal.
 
 
-Evidence checked. Internal consistency check against L3-01, L3-12 and L3-20. Supporting experiments in scratchpad/L3adv/scripts/a2.py (conditional-residual null).
+Evidence checked. Internal consistency check against L3-01, L3-12 and L3-20. Supporting experiments in \<workdir>/L3adv/scripts/a2.py (conditional-residual null).
 
 
 ### L3-22 Stream A check registry keyed by engine x family x link x extra components, with a canonical dispersion parameterisation
@@ -1595,7 +1595,7 @@ Verifier's correction. The Poisson limit is phi -> infinity for nbinom2 (theta_g
 Verifier's reasoning. The glmmTMB variance functions are confirmed in family.R: nbinom2 V = mu + mu^2/phi, nbinom1 V = mu(1+phi) and betabinomial V = mu(1-mu)(n(phi+n)/(phi+1)). The statsmodels GLM NegativeBinomial family has alpha = 1.0 fixed by default (variance(2) = 6), whereas the discrete statsmodels NegativeBinomial model estimates alpha (0.109 in my fit). What 'a default Python NB fit' means therefore depends on which class is used. The statement 'phi or theta heading to infinity means Poisson is adequate' is wrong for nbinom1: the documentation says its Poisson limit is phi = 0 and that phi has opposite meanings in nbinom1 and nbinom2.
 
 
-Evidence checked. glmmTMB family.R documentation block (nbinom1 note on the meaning of phi). statsmodels 0.15.0 experiment: scratchpad/L3adv/scripts/a3.py.
+Evidence checked. glmmTMB family.R documentation block (nbinom1 note on the meaning of phi). statsmodels 0.15.0 experiment: \<workdir>/L3adv/scripts/a3.py.
 
 
 ## L4 Fitting, convergence, singularity and inference
@@ -1667,7 +1667,7 @@ Verifier's correction. Define singularity as rank deficiency (the number of near
 Verifier's reasoning. The core point is right. isSingular.Rd says that for dimension >= 3 a fit can be singular with no variance near 0 and no correlation near +/-1, and that rePCA gives the SDs of orthogonal components and the rotations. I built my own example: x4 = (x1+x2+x3)/sqrt(3) gives SDs of 1, max |r| = 0.577, eigenvalues (0,1,1,2) and Cholesky diagonal (1,1,1,0). Reordering the terms to (x4,x1,x2,x3) moves the zero onto x3, so the flagged term does depend on order. Three things are missing or overstated. (i) In lme4 >= 2.0-1, isSingular is an S3 generic with separate methods for diag, cs and ar1 structures, so 'tests whether a Cholesky-diagonal theta < 1e-4' is accurate only for unstructured terms. (ii) rePCA works on the relative covariance, so its eigenvalues and loadings depend on the predictors' units. I found that rescaling a slope by 1000 changes the min/max eigenvalue ratio from 4.7e-4 to 4.7e-10. (iii) Exact rank is invariant under any non-singular reparameterisation Z -> ZA. Near-null eigenvalues and 'which terms load' are not: they change with centring and contrast coding, and the 'scale-free form' of L4-04 removes the unit effect but not the coding effect.
 
 
-Evidence checked. Read https://raw.githubusercontent.com/cran/lme4/master/man/isSingular.Rd and https://raw.githubusercontent.com/cran/lme4/master/man/rePCA.Rd. Read the 2.0-1 entry ('isSingular() is now an S3 generic ... Covariance.diag/cs/ar1') in https://raw.githubusercontent.com/lme4/lme4/master/inst/NEWS.Rd. Ran scratchpad/L4adv/scripts/a3_sing.py: eigenvalues (0,1,1,2), Cholesky diagonal (1,1,1,0) in order 1234 and (1,0.82,0.71,0) in order 4123, and eigenvalue ratio 4.7e-4 vs 4.7e-10 after rescaling by 1000.
+Evidence checked. Read https://raw.githubusercontent.com/cran/lme4/master/man/isSingular.Rd and https://raw.githubusercontent.com/cran/lme4/master/man/rePCA.Rd. Read the 2.0-1 entry ('isSingular() is now an S3 generic ... Covariance.diag/cs/ar1') in https://raw.githubusercontent.com/lme4/lme4/master/inst/NEWS.Rd. Ran \<workdir>/L4adv/scripts/a3_sing.py: eigenvalues (0,1,1,2), Cholesky diagonal (1,1,1,0) in order 1234 and (1,0.82,0.71,0) in order 4123, and eigenvalue ratio 4.7e-4 vs 4.7e-10 after rescaling by 1000.
 
 
 ### L4-04 lme4's singularity tolerance depends on the predictor's units: rescaling a random-slope covariate can create or remove a 'singular' flag
@@ -1690,7 +1690,7 @@ Verifier's correction. xtol_abs is 1e-8 by default. Use D = diag(sqrt(mean(z_j^2
 Verifier's reasoning. The mechanism is right. The slope Cholesky element is sd2*sqrt(1-rho^2)/sigma, getSingTol() is 1e-4 and rescaling seconds to milliseconds divides theta by 1000. My check gave theta22 = 2.2e-2 -> 2.2e-5. A singular flag also skips the derivative checks. Three parts are wrong. (i) nloptwrap's xtol_abs default is 1e-8, not 1e-6, so at theta = 5e-5 the tolerance is 0.02% of the parameter, not 2%. (ii) The proposed criterion D Sigma D / sigma^2 with D = 'SDs of the Z columns' fails for random intercepts: the intercept column is constant, its SD is 0 and the intercept variance vanishes from the criterion. A root-mean-square scale or the induced marginal variance is needed. Even then, the criterion and the correlation-matrix eigenvalues depend on centring the slope covariate (the intercept-slope covariance changes), so the criterion is free of units but not of parameterisation. (iii) lme4's autoscale (>= 1.1-38) does not cure this. It scales only the fixed-effects X columns (all non-intercept columns, dummies included) and leaves Z untouched, and checkScaleX does not inspect Z ('TODO: check scale of Z columns?').
 
 
-Evidence checked. Read https://raw.githubusercontent.com/cran/lme4/master/R/utilities.R (getSingTol 1e-4, nloptwrap xtol_abs 1e-8). Read https://raw.githubusercontent.com/cran/lme4/master/R/modular.R: the autoscale block scales X[,-1] only, and the checkScaleX comment says Z is not checked. Arithmetic check in scratchpad/L4adv/scripts/a3_sing.py.
+Evidence checked. Read https://raw.githubusercontent.com/cran/lme4/master/R/utilities.R (getSingTol 1e-4, nloptwrap xtol_abs 1e-8). Read https://raw.githubusercontent.com/cran/lme4/master/R/modular.R: the autoscale block scales X[,-1] only, and the checkScaleX comment says Z is not checked. Arithmetic check in \<workdir>/L4adv/scripts/a3_sing.py.
 
 
 ### L4-05 glmmTMB cannot reach the boundary: singular fits show up as huge negative log-SDs, NA/NaN SEs and NA log-likelihoods
@@ -1782,7 +1782,7 @@ Verifier's correction. Treat a singular ML refit as information attached to the 
 Verifier's reasoning. I reproduced the closed-form probabilities independently. For the balanced one-way model, ML is zero iff F <= K/(K-1) and REML is zero iff F <= 1, with F ~ (1+n*lambda) F(K-1, K(n-1)). For K = 6 and n = 5, this gives 0.251/0.187, 0.439/0.348 and 0.661/0.561. The source adds support for the handling: lme4's refitML() (used by anova) re-optimises with bobyqa and never calls checkConv, so a singular or poorly converged ML refit produces no lme4 message. The statement 'ML is shrunk towards the boundary relative to REML' holds exactly in this balanced case and typically elsewhere, but it is not a general theorem for every sample in unbalanced or multi-component models. A singular ML refit also does not by itself invalidate the LRT, because the boundary MLE is legitimate. The flag should therefore be informational.
 
 
-Evidence checked. Ran scratchpad/L4adv/scripts/a1_oneway.py, which reproduces 0.251/0.187, 0.439/0.348 and 0.661/0.561. Read refitML.merMod in https://raw.githubusercontent.com/cran/lme4/master/R/lmer.R (optwrap with bobyqa, no checkConv).
+Evidence checked. Ran \<workdir>/L4adv/scripts/a1_oneway.py, which reproduces 0.251/0.187, 0.439/0.348 and 0.661/0.561. Read refitML.merMod in https://raw.githubusercontent.com/cran/lme4/master/R/lmer.R (optwrap with bobyqa, no checkConv).
 
 
 ### L4-09 Negative LRT statistics are silently set to zero by both R engines' anova methods
@@ -1851,7 +1851,7 @@ Verifier's correction. No correction to the lme4/lmerTest part. Label the glmmTM
 Verifier's reasoning. I reimplemented the computation independently: REML deviance in (theta, sigma), central-difference Hessian, pseudo-inverse with eigenvalues > 1e-8 kept, and a numerical Jacobian of L'Cov(beta)L. The setup had K = 10, n = 6, one cluster-level predictor, N = 60 and p = 2. Every interior fit gave df = 8.00 = K - 2, including theta-hat = 0.098. Every boundary fit (theta-hat = 0) gave df = 58.00 = N - p. As theta-hat -> 0+, the df does not converge to N - p. It jumps discontinuously, because Var(theta) grows as the curvature vanishes while dCov/dtheta shrinks. A tiny change in the data can therefore move a between-cluster test from 8 to 58 df. I did not verify the sentence about glmmTMB's log-SD parameterisation. The proposed design-based df matches the between-within method supported by Li & Redden (2015).
 
 
-Evidence checked. Ran scratchpad/L4adv/scripts/a2_satt.py and scratchpad/L4adv/scripts/a2b.py: df = 8.00 for theta-hat in [0.098, 1.05] and df = 58.00 at theta-hat = 0. Read https://raw.githubusercontent.com/cran/lmerTest/master/R/lmer.R.
+Evidence checked. Ran \<workdir>/L4adv/scripts/a2_satt.py and \<workdir>/L4adv/scripts/a2b.py: df = 8.00 for theta-hat in [0.098, 1.05] and df = 58.00 at theta-hat = 0. Read https://raw.githubusercontent.com/cran/lmerTest/master/R/lmer.R.
 
 
 ### L4-12 Boundary tests for variance components: the 50:50 chi-bar-square is asymptotic and is itself conservative with few clusters
@@ -1874,7 +1874,7 @@ Verifier's correction. Cite Stram & Lee (1995) as well. Describe RLRsim as exact
 Verifier's reasoning. The simulation numbers reproduce with 400k replicates. K = 6 gives P0 = 0.661 (ML) / 0.562 (REML), naive size 0.012/0.019 and mixture size 0.024/0.039. The mixture size is 0.036/0.045 for K = 30 and 0.041/0.047 for K = 100. Both R anova methods use plain pchisq with df equal to the parameter-count difference. There are three gaps. (i) Stram & Lee published a correction (Biometrics 51(3):1196, 1995), which the item does not cite. Anyone implementing the k vs k+1 rule should check it. (ii) I could not verify that Self & Liang give a case that is 'not a chi-square mixture at all' (the PDF host was blocked). Their multi-boundary cases that I recall are chi-bar-square mixtures with information-dependent weights. (iii) RLRsim's exact (R)LRT is exact for one variance component. With further variance components, it treats the others as known (an approximation), so it is not 'exact' in that case. On the handling, printing naive, mixture and 'best' p-values side by side invites picking one after the fact, so one primary p-value should be declared in advance.
 
 
-Evidence checked. Ran scratchpad/L4adv/scripts/a1_oneway.py. Read https://raw.githubusercontent.com/cran/lme4/master/R/lmer.R and https://raw.githubusercontent.com/cran/glmmTMB/master/R/methods.R (pchisq). A web search found 'Corrections: Variance Component Testing in the Longitudinal Mixed Effects Model', Biometrics 51(3):1196 (https://www.bohrium.com/paper-details/corrections-variance-component-testing-in-the-longitudinal-mixed-effects-model/812074914021376002-922).
+Evidence checked. Ran \<workdir>/L4adv/scripts/a1_oneway.py. Read https://raw.githubusercontent.com/cran/lme4/master/R/lmer.R and https://raw.githubusercontent.com/cran/glmmTMB/master/R/methods.R (pchisq). A web search found 'Corrections: Variance Component Testing in the Longitudinal Mixed Effects Model', Biometrics 51(3):1196 (https://www.bohrium.com/paper-details/corrections-variance-component-testing-in-the-longitudinal-mixed-effects-model/812074914021376002-922).
 
 
 ### L4-13 Parametric bootstrap LRT done properly: refit failures, Monte Carlo error, p-values never zero, cross-language checks in distribution
@@ -2032,7 +2032,7 @@ Verifier's correction. Replace the defaults with nloptwrap ftol_abs = xtol_abs =
 Verifier's reasoning. The statsmodels illustration reproduces exactly when I re-run it: lbfgs reports converged = True with llf -96.2406 and r = -0.967, while powell and nm reach llf -96.2214 and r = -1.000. The fixed effect beta_x is identical to 6 decimals, and the SEs differ in the third decimal. The sqrt(2*delta/lambda) arithmetic (0.045) is right. One stated default is wrong: nloptwrap's ftol_abs and xtol_abs have defaulted to 1e-8 since about 1.1-22/23. The 1e-6 values come from the stale ?convergence page. Nelder_Mead FtolAbs = 1e-5 is correct. The quadratic metric 0.5 d'Hd is invalid at a constrained (boundary) optimum, where the gradient is non-zero and H may be singular. The handling's exclusion rule (5) partly covers this.
 
 
-Evidence checked. Re-ran scratchpad/L4/scripts/t5_flat.py with statsmodels 0.15.0 in my own venv, with the same output. Read https://raw.githubusercontent.com/cran/lme4/master/R/utilities.R (nloptwrap defaults), the 1.1-22 entry in https://raw.githubusercontent.com/lme4/lme4/master/inst/NEWS.Rd, and https://raw.githubusercontent.com/cran/lme4/master/R/optimizer.R (FtolAbs 1e-5).
+Evidence checked. Re-ran \<workdir>/L4/scripts/t5_flat.py with statsmodels 0.15.0 in my own venv, with the same output. Read https://raw.githubusercontent.com/cran/lme4/master/R/utilities.R (nloptwrap defaults), the 1.1-22 entry in https://raw.githubusercontent.com/lme4/lme4/master/inst/NEWS.Rd, and https://raw.githubusercontent.com/cran/lme4/master/R/optimizer.R (FtolAbs 1e-5).
 
 
 ### L4-20 Expected-disagreement registry keyed by engine and version, so parity tests do not demand agreement where none is expected
@@ -2104,7 +2104,7 @@ Verifier's correction. Keep the three-family taxonomy and the estimand-dependent
 Verifier's reasoning. The algebra holds. Var(r) = V - X(X'V^-1X)^-1X'. With R = sigma^2 I, e_hat = sigma^2 P y and Var(e_hat) = sigma^4 P V P = sigma^4 P, because PVP = P. I checked numerically that sigma^2 P = I - H, where H is the Henderson hat matrix of the conditional fit (max error 2e-16). Secondary sources and the abstract confirm the Schielzeth et al. (2020) summary that estimates are generally robust and that components that violate assumptions lose precision but stay unbiased. They also confirm that random-effect variances are slightly inflated for bimodal distributions and that omitted random effects shift variance to other levels. Secondary sources confirm the Verbeke & Lesaffre (1997) consistency result, but I could not read the full text. Three points are overstated or missing. (1) The 29% Shapiro-Wilk rejection rate belongs to one extreme design, with sizes 1 to 50 and ICC 0.13 (I got 35% with known theta). It shows that raw BLUPs pool unequal variances, but not that 'the null distribution is wrong for LMM residuals' in general. After standardisation by sqrt(lambda_j sigma_u^2), the rejection rate was 3.5%. The general problems are dependence, plug-in parameters and N-dependent power. (2) Consistency of point estimates under a non-normal random-effects distribution says nothing about the model-based SEs. (3) The DHARMa vignette itself tells users to extract the random effects and 'run e.g. a Shapiro test'. That is the practice this item warns against, so the report should say explicitly why it differs from DHARMa.
 
 
-Evidence checked. Sims in scratchpad/L5adv/b.py: known-theta BLUPs, Shapiro-Wilk 35% raw vs 3.5% standardised. Hat-matrix identity in scratchpad/L5adv/h.py. Schielzeth summary via WebSearch (scholars.uky.edu, ntnuopen.ntnu.no records). Verbeke & Lesaffre 1997 bibliographic details and consistency result via WebSearch (documentserver.uhasselt.be/handle/1942/4667, arxiv.org/html/2411.19384v1). DHARMa vignette source (github florianhartig/DHARMa, vignettes/DHARMa.Rmd, line 268). I did not check Nobre & Singer or Hilden-Minton.
+Evidence checked. Sims in \<workdir>/L5adv/b.py: known-theta BLUPs, Shapiro-Wilk 35% raw vs 3.5% standardised. Hat-matrix identity in \<workdir>/L5adv/h.py. Schielzeth summary via web search (scholars.uky.edu, ntnuopen.ntnu.no records). Verbeke & Lesaffre 1997 bibliographic details and consistency result via web search (documentserver.uhasselt.be/handle/1942/4667, arxiv.org/html/2411.19384v1). DHARMa vignette source (github florianhartig/DHARMa, vignettes/DHARMa.Rmd, line 268). I did not check Nobre & Singer or Hilden-Minton.
 
 
 ### L5-02 Exact orthogonality: built-in upward trend against conditional fitted values, no linear trend against included predictors
@@ -2127,7 +2127,7 @@ Verifier's correction. State that the size of the upward slope against the condi
 Verifier's reasoning. X'P = 0 gives X'e_hat = sigma^2 X'P y = 0. Because b_hat = G Z'P y, a cluster-level column x = Z w in a random-intercept model gives w'b_hat = sigma_u^2 x'P y = 0, for any R. E[e_hat'Z b_hat] = sigma^2 tr(P Z G Z' P V) = sigma^2 tr(P Z G Z'), which is >= 0. The lme4 Rd confirms that plot.merMod defaults to resid(., type='pearson') ~ fitted(.). In my statsmodels replication, max|X'e_hat| was 1.7e-13 and |sum w_j b_hat_j| was 3.7e-14. corr(e_hat, conditional fit) was 0.133 (the reviewer reported 0.18, from a different design) and corr(e_hat, X beta_hat) was 3e-18. Two minor caveats apply. The size of the slope depends on the design (ICC, cluster sizes, R2 of X). glmmTMB obtains beta_hat by joint numerical optimisation rather than an exact GLS solve, so the unit-test tolerance must be looser there. For GLMMs, the identity holds only approximately (in working-residual form at PIRLS convergence).
 
 
-Evidence checked. scratchpad/L5adv/a.py: 100 REML fits, 60 clusters of size 1-10, ICC 0.5. Default form checked in lme4 man/plot.merMod.Rd on GitHub (raw.githubusercontent.com/lme4/lme4/master/man/plot.merMod.Rd).
+Evidence checked. \<workdir>/L5adv/a.py: 100 REML fits, 60 clusters of size 1-10, ICC 0.5. Default form checked in lme4 man/plot.merMod.Rd on GitHub (raw.githubusercontent.com/lme4/lme4/master/man/plot.merMod.Rd).
 
 
 ### L5-03 Conditional residual variance shrinks in small clusters: raw or Pearson residuals produce false group-level heteroscedasticity
@@ -2150,7 +2150,7 @@ Verifier's correction. Define the studentised conditional residual as e_hat_i / 
 Verifier's reasoning. The variance formula follows from e_ij = (1 - lambda) u + eps_ij - lambda ebar_j. My replication gave mean e_hat^2 = 0.486, 0.711, 0.748, 0.787, 0.902 for n_j = 1, 2, 3, 5, 10 (theory 0.50 to 0.91). The handling has two weak points. (1) 'Extended for leverage as in Nobre & Singer' is redundant. sigma^2 P = I - H already includes fixed-effect and random-effect leverage, so e_hat / sqrt(sigma^4 P_ii) = e_hat / (sigma sqrt(1 - h_ii)). lme4's hatvalues.merMod already computes h_ii sparsely. (2) Studentisation equalises variances but does not remove confounding. In singleton clusters, the studentised e_hat and b_hat are the same quantity up to sign and scale. Small-cluster spread comparisons therefore still mix level-1 and level-2 heteroscedasticity, and the item does not say so. The max/min > 2 trigger is an arbitrary convention.
 
 
-Evidence checked. scratchpad/L5adv/a.py (variance by size). scratchpad/L5adv/h.py (H = I - sigma^2 P, max error 2e-16). lme4 source R/lmer.R hatvalues.merMod (uses L, Lambdat, Zt, RX, RZX) on GitHub. I did not check Nobre & Singer.
+Evidence checked. \<workdir>/L5adv/a.py (variance by size). \<workdir>/L5adv/h.py (H = I - sigma^2 P, max error 2e-16). lme4 source R/lmer.R hatvalues.merMod (uses L, Lambdat, Zt, RX, RZX) on GitHub. I did not check Nobre & Singer.
 
 
 ### L5-04 BLUP QQ plots: unbalance creates false heavy tails, shrinkage hides real non-normality, and the obvious standardisation is wrong
@@ -2173,7 +2173,7 @@ Verifier's correction. Compute Var(b_hat_j) from the contract (G Z'PZ G blocks),
 Verifier's reasoning. Several parts check out. Var(b_hat) = G Z'P Z G = G - PEV (Henderson). In a random-intercept model, Var(b_hat_j) = lambda_j sigma_u^2, Var(b_hat_j / sqrt(PEV_j)) = lambda_j / (1 - lambda_j) and the error share is 1 - lambda_j. My known-theta replication gave raw Shapiro-Wilk 35% and excess kurtosis 0.91, against 3.5% and -0.05 after standardisation. There are four problems. (1) The Mahalanobis-vs-chi^2_q screen needs a full-rank Var(b_hat_j). With random slopes and n_j = 1, or a slope covariate that is constant within a cluster, Var(b_hat_j) has rank < q. (2) Engine condVar does not mean the same thing across engines. The lme4 Rd says postVar is 'conditional on the estimates of the model parameters', so G - condVar_lme4 = G Z'V^-1 Z G. glmmTMB's condVar comes from TMB sdreport, which adds a J V(theta_hat) J' parameter-uncertainty term (generalised delta method). G - condVar_glmmTMB is therefore not Var(b_hat) and need not be positive semi-definite. The gap from G Z'PZ G is also driven by clusters with high leverage on beta, not only by having few clusters. (3) The McCulloch & Neuhaus point is overstated. Their companion work finds the unconditional MSE of prediction fairly robust, with losses for extreme cases such as a two-point distribution with large variance. What suffers is the shape of the predicted-effect distribution and cluster-specific prediction for extreme clusters. (4) All formulas are Gaussian-only, and GLMMs have no closed form.
 
 
-Evidence checked. scratchpad/L5adv/b.py (1000 reps, sizes {1,2,5,20,50} x 20, ICC 0.13). lme4 man/ranef.Rd ('conditional on the estimates of the model parameters'). glmmTMB R/methods.R ranef uses summary(object$sdr,'random'). TMB R/sdreport.R documentation of the J V(theta) J' term (all on raw.githubusercontent.com). McCulloch & Neuhaus via WebSearch (projecteuclid.org/euclid.ss/1320066927, arxiv 1201.1980).
+Evidence checked. \<workdir>/L5adv/b.py (1000 reps, sizes {1,2,5,20,50} x 20, ICC 0.13). lme4 man/ranef.Rd ('conditional on the estimates of the model parameters'). glmmTMB R/methods.R ranef uses summary(object$sdr,'random'). TMB R/sdreport.R documentation of the J V(theta) J' term (all on raw.githubusercontent.com). McCulloch & Neuhaus via web search (projecteuclid.org/euclid.ss/1320066927, arxiv 1201.1980).
 
 
 ### L5-05 Report the fraction of confounding and gate distributional checks on it
@@ -2196,7 +2196,7 @@ Verifier's correction. Keep the fraction of confounding as an assessability inpu
 Verifier's reasoning. The confounding decomposition is correct: e_hat = sigma^2 P Z b + sigma^2 P eps, with total variance sigma^4 P. My algebra reproduces the per-observation formula, with values 0.50 (n = 1, ICC 0.5) and 0.0091 (n = 10). Three caveats apply. (1) I could not retrieve the Loy & Hofmann (2015) full text. The bibliographic details are confirmed, but not their exact trace-ratio definition or the attribution of 'rotated random effects' to that paper. The search tied the least-confounded construction to Hilden-Minton (1995) and to Loy's dissertation (generalised eigen-decomposition). (2) The fraction of confounding depends on theta_hat, and that is circular when the variance components themselves are in question. Near a singular fit, it becomes unstable. (3) The documentation should state that least-confounded residuals have reduced dimension and cannot remove confounding entirely when the hat structure does not allow it.
 
 
-Evidence checked. Analytic check of the single-observation formula. WebSearch confirmed the JCGS 24(4):1191-1209 citation (aloy.rbind.io/scholarship) and the HLMdiag JSS 56(5) residual taxonomy. The definitions in the full text were not verified.
+Evidence checked. Analytic check of the single-observation formula. Web search confirmed the JCGS 24(4):1191-1209 citation (aloy.rbind.io/scholarship) and the HLMdiag JSS 56(5) residual taxonomy. The definitions in the full text were not verified.
 
 
 ### L5-06 Simulation-based quantile residuals: the conditioning choice decides what is tested, and observation-level uniformity tests are uncalibrated
@@ -2219,7 +2219,7 @@ Verifier's correction. State that with true parameters, unconditional observatio
 Verifier's reasoning. My replication with true parameters and analytic PITs (nsim effectively infinite) confirms the pattern. Unconditional observation-level KS rejected 40.2% (J = 40, n = 10, ICC 0.5), 81% (J = 20, n = 20, ICC 0.8) and 11.4% (ICC 0.1). Conditional PIT variance was 0.0789 and 0.0809, below 1/12, and KS rejected 0.4% and 0.1%. Cluster-aggregated KS rejected 5.0%, 5.6% and 4.5%. With true parameters, the direction is predictable. Dependence always inflates rejection, and the inflation grows with ICC and cluster size. Only plug-in estimation makes the direction unpredictable. Robins et al. (2000) is confirmed: plug-in p-values are conservative and concentrated around 1/2 when the statistic's mean depends on theta. One fact bearing on the item is missing. DHARMa 0.5.0 and later (current 0.5.1) defaults to conditional simulation on all random effects and recommends dispersion tests only under conditional simulation. Its vignette also says residuals 'should be flat regardless of how many hierarchical levels we re-simulate'. The underdispersed conditional PITs shown here contradict that for Gaussian LMMs with finite clusters, because shrinkage makes Var(e_hat) < sigma^2. A DHARMa-style conditional dispersion test is therefore biased towards 'underdispersion', and the parity design must not copy that default without saying so.
 
 
-Evidence checked. scratchpad/L5adv/d.py (2000 reps per design). DHARMa vignette source and DESCRIPTION (version 0.5.1) from github florianhartig/DHARMa, lines 245-283 and 396-398. Robins et al. abstract via WebSearch (statweb.rutgers.edu/ztan/material/robins-vandervaart-ventura.pdf). I did not check Dunn & Smyth.
+Evidence checked. \<workdir>/L5adv/d.py (2000 reps per design). DHARMa vignette source and DESCRIPTION (version 0.5.1) from github florianhartig/DHARMa, lines 245-283 and 396-398. Robins et al. abstract via web search (statweb.rutgers.edu/ztan/material/robins-vandervaart-ventura.pdf). I did not check Dunn & Smyth.
 
 
 ### L5-07 Binary outcomes: observation-level dispersion is undefined and raw residual plots carry almost no information
@@ -2265,7 +2265,7 @@ Verifier's correction. Make simulate-and-refit (or size-stratified) calibration 
 Verifier's reasoning. I replicated (a) with theta fixed at the truth, which makes the GLS deletion exact. Mean D was 0.013, 0.019, 0.031, 0.047 and P(D > 0.1) was 1.6%, 2.2%, 4.9%, 11.9% for sizes 2, 5, 20, 50, in line with the claim. I did not rerun (b), but the mechanism is sound. With theta held fixed, deletion only removes information, so SE(beta_w) rises. A refit that collapses sigma_u^2 lowers it. As for the handling, much of the size dependence is real information, so uncalibrated ranks still put large clusters at the top. The 'calibrated if needed' clause should therefore be the default whenever cluster sizes differ markedly. The cited references were not individually verified.
 
 
-Evidence checked. scratchpad/L5adv/e.py (300 reps, 40 clusters, sizes 2/5/20/50 x 10, p = 3).
+Evidence checked. \<workdir>/L5adv/e.py (300 reps, 40 clusters, sizes 2/5/20/50 x 10, p = 3).
 
 
 ### L5-09 Level-1 and level-2 outliers cannot be told apart in very small clusters
@@ -2311,7 +2311,7 @@ Verifier's correction. An omitted random slope appears as conditional-residual s
 Verifier's reasoning. I replicated the SD-ratio figures (2000 reps, 50 groups): median and 90th percentile 18.1 and 46.8 (n = 3), 6.0 and 9.9 (n = 5), 2.1 and 2.4 (n = 20). Searches confirm the Aronow arXiv note: under a correctly specified semiparametric model, robust and classical SEs can diverge, so the gap is not in general a misspecification test. The omitted-random-slope mechanism is misstated. For conditional residuals from a random-intercept fit, the random intercept absorbs u_1j xbar_j, so spread grows with the within-cluster deviation |x - xbar_j|, not with distance from x's reference point. For marginal residuals, the variance is quadratic in x with its minimum at -sigma_01/sigma_1^2, which in general is not the reference point either. In my simulation, Spearman |e_hat| was 0.047 against |x| and 0.147 against |x - xbar_j|.
 
 
-Evidence checked. scratchpad/L5adv/b.py (SD ratios). scratchpad/L5adv/c.py (omitted slope). Aronow note and King & Roberts via WebSearch (arxiv.org/abs/1609.01774, gking.harvard.edu publication page).
+Evidence checked. \<workdir>/L5adv/b.py (SD ratios). \<workdir>/L5adv/c.py (omitted slope). Aronow note and King & Roberts via web search (arxiv.org/abs/1609.01774, gking.harvard.edu publication page).
 
 
 ### L5-11 Autocorrelation: conditional residuals are negatively autocorrelated by construction and can reverse the sign of true serial correlation
@@ -2334,7 +2334,7 @@ Verifier's correction. In the remediation text, say that glmmTMB autocorrelation
 Verifier's reasoning. I replicated with true theta, 60 balanced clusters and 300 reps. Lag-1 correlation was -0.235 (n = 5, ICC 0.8), -0.124 (n = 5, ICC 0.2, analytic -0.125), -0.104 (n = 10, ICC 0.8, limit -0.111) and -0.047 under AR(1) with rho = 0.3, with the sign reversed. The -1/(n - 1) limit follows from within-cluster demeaning. An omitted time slope gives conditional residuals u_1j (t - tbar_j), which are positively correlated at short lags. A minor point on the handling is that glmmTMB's ar1()/ou() are random-effect covariance structures. Emulating residual autocorrelation applies them to an observation-level term, which raises identifiability issues with the residual variance. The DHARMa vignette also warns that conditional residuals of pure AR1/OU models can show extreme patterns. The Diggle reference was not verified.
 
 
-Evidence checked. scratchpad/L5adv/c.py. DHARMa vignette table on AR1/OU conditional residuals (github source, lines 258-264).
+Evidence checked. \<workdir>/L5adv/c.py. DHARMa vignette table on AR1/OU conditional residuals (github source, lines 258-264).
 
 
 ### L5-12 Functional form and contextual effects: check BLUPs against cluster means, not only residuals against predictors
@@ -2357,7 +2357,7 @@ Verifier's correction. State that omitting the cluster mean yields a design-depe
 Verifier's reasoning. The orthogonality points and the diagnostic (b_hat against xbar_j) are correct. 'The model silently reported the within effect' is design-specific. The random-intercept GLS/REML slope is a precision-weighted blend of the within and between slopes, and the weight depends on n_j and the ICC. With within 0.3 and between 1.3, my REML fits gave 0.591 (J = 60, n = 2), 0.708 (J = 200, n = 2, sigma_u^2 = 0.2) and 0.379 (J = 60, n = 8). The omitted contextual effect therefore produces an uninterpretable mixture that can sit anywhere between the two slopes. The cited references were not verified.
 
 
-Evidence checked. scratchpad/L5adv/f.py (known theta) and g.py (statsmodels REML, 60 reps per design).
+Evidence checked. \<workdir>/L5adv/f.py (known theta) and g.py (statsmodels REML, 60 reps per design).
 
 
 ### L5-13 Simulation envelopes must be simultaneous (global), not pointwise
@@ -2380,7 +2380,7 @@ Verifier's correction. Default to the extreme-rank-length (or continuous-rank) g
 Verifier's reasoning. I replicated the false-alarm figures: 0.476 (n = 50) and 0.704 (n = 400). Two conditions are missing. (1) Global rank envelopes need many simulations. The GET package documentation recommends nsim = 2499 for the rank envelope test on a single function, while extreme-rank-length or continuous measures need fewer. With simulate-and-refit, the rank envelope would need thousands of refits, so the default B and the ordering measure must be chosen together. (2) Envelopes from a model fitted to the same data are a Monte Carlo test of a composite null with plug-in parameters, and therefore conservative (Robins et al. 2000). That fits the item's 'descriptive, not pass/fail' framing but should be stated.
 
 
-Evidence checked. scratchpad/L5adv/b.py (999 reference sims, 2000 reps). WebSearch on Myllymäki et al. 2017 (research.aalto.fi record) and GET docs (rdrr.io/cran/GET/man/GET-package.html, nsim = 2499).
+Evidence checked. \<workdir>/L5adv/b.py (999 reference sims, 2000 reps). Web search on Myllymäki et al. 2017 (research.aalto.fi record) and GET docs (rdrr.io/cran/GET/man/GET-package.html, nsim = 2499).
 
 
 ### L5-14 Lineup protocol that keeps its inferential validity inside an automated report
@@ -2403,7 +2403,7 @@ Verifier's correction. Label the lineup p-value as approximate (plug-in null). R
 Verifier's reasoning. Majumder et al. (2013) is confirmed: lineups perform about as well as conventional tests, better under contamination and with higher power for large effects. Li et al. (2024), JCGS 33:1497-1511, is confirmed: conventional tests are too sensitive, and the observer should not see the data plot before the lineup. Loy, Hofmann & Cook (2017) is listed as arXiv 1502.06988. Two conditions are missing. (1) The 1/m p-value also requires the null panels to be exchangeable with the observed panel under H0. With panels drawn from a parametric bootstrap at estimated parameters, this holds only approximately (composite null), so the p-value is approximate. (2) The analyst who specified and fitted the model has usually already seen the data and residual patterns. Repeated lineups of the same data shown to the same viewer are also not independent. The 'hidden until pick' mode helps, but it does not make the analyst a naive viewer. Delegating the pick to a colleague or crowd viewers is closer to the protocol.
 
 
-Evidence checked. WebSearch: Majumder et al. abstract (ideas.repec.org/a/taf/jnlasa/v108y2013i503p942-956.html). Li et al. (arxiv.org/abs/2308.05964, ANU record). Loy et al. arXiv 1502.06988 listed in results. Buja et al. 2009 not verified.
+Evidence checked. Web search: Majumder et al. abstract (ideas.repec.org/a/taf/jnlasa/v108y2013i503p942-956.html). Li et al. (arxiv.org/abs/2308.05964, ANU record). Loy et al. arXiv 1502.06988 listed in results. Buja et al. 2009 not verified.
 
 
 ### L5-15 Multiplicity across many diagnostics: expect flags under a correct model and calibrate at the family level
@@ -2426,7 +2426,7 @@ Verifier's correction. Replace 'will usually show at least one flag' with: the n
 Verifier's reasoning. The arithmetic is right: 1 - 0.95^k = 0.401, 0.642, 0.785 and 0.923. 'A 30-check report will usually show at least one flag' does not follow, however. Positive dependence among diagnostics usually lowers the familywise rate below the independence value, and actual per-check rates range from about 0% to about 81% (L5-06 replication). The expected number of flags therefore cannot be stated without the calibration that the handling already proposes. The handling itself is sound.
 
 
-Evidence checked. Direct computation. Rejection-rate range from scratchpad/L5adv/d.py.
+Evidence checked. Direct computation. Rejection-rate range from \<workdir>/L5adv/d.py.
 
 
 ### L5-16 Grade severity by assessability, surprise and impact on declared estimands, not by significance
@@ -2449,7 +2449,7 @@ Verifier's correction. Use two orthogonal fields: assessability (not assessable 
 Verifier's reasoning. Grading by impact on declared estimands rather than by significance is well motivated, and the Schielzeth et al. (2020) robustness summary for fixed effects is confirmed. That non-normality 'matters for prediction intervals' is sound reasoning, but it is not a Schielzeth finding. The ordered scale has a design flaw. It puts an epistemic dimension (assessability) on the same axis as severity. 'Not assessable' is not less severe than 'consistent with model'. 'Consistent with model' under low assessability or low power is easily read as reassurance. 'Decision-changing', defined by a CI crossing 0, brings back a significance threshold. Impact also depends on which alternative model the sensitivity refit uses, and that choice is itself a researcher degree of freedom.
 
 
-Evidence checked. Conceptual analysis. Schielzeth summary via WebSearch (scholars.uky.edu record).
+Evidence checked. Conceptual analysis. Schielzeth summary via web search (scholars.uky.edu record).
 
 
 ### L5-17 Prevent diagnostic-driven data dredging: no automatic re-specification, a logged specification history, pre-declared diagnostic plans
@@ -2564,7 +2564,7 @@ Verifier's correction. Implement diag_P through hat values (1 - h_ii)/sigma^2 fr
 Verifier's reasoning. The memory figure is right: 50,000^2 x 8 bytes = 20 GB. A method-based adapter with dense test references is sound. Two points need sharpening. (1) With R = sigma^2 I, sigma^2 P = I - H, where H is the conditional hat matrix (verified numerically). So diag_P = (1 - h_ii)/sigma^2, and lme4's hatvalues.merMod already computes h_ii sparsely from L, Lambdat, Zt, RX and RZX. (2) Crossed designs do not need block-diagonal V, because sparse Cholesky of the q x q penalised system (lme4's approach) handles nested and crossed designs alike. Only the block-diagonal shortcuts are restricted to nested designs. The Hodges reference was not verified.
 
 
-Evidence checked. scratchpad/L5adv/h.py (max |H - (I - sigma^2 P)| = 2.2e-16). lme4 R/lmer.R hatvalues.merMod source on GitHub.
+Evidence checked. \<workdir>/L5adv/h.py (max |H - (I - sigma^2 P)| = 2.2e-16). lme4 R/lmer.R hatvalues.merMod source on GitHub.
 
 
 ### L5-22 Predictive checks need discrepancy statistics the model does not fit by construction
@@ -2587,7 +2587,7 @@ Verifier's correction. Remove or demote the between/within SD ratio. State that 
 Verifier's reasoning. The principle (a discrepancy statistic must not be fitted by construction) and the Robins et al. citation are confirmed. The details have three errors. (1) Cluster means are not reproduced under conditional simulation. Simulated cluster means centre on mu + b_hat_j, but the observed ybar_j lies (1 - lambda_j)(ybar_j - mu) further out. Conditional simulation therefore makes the observed cluster means look systematically over-dispersed. That is a built-in false signal, not an uninformative statistic. (2) The overall mean and total variance are only approximately reproduced, because GLS gives 1'V^-1 r = 0, not 1'r = 0. (3) The first example in the handling, SD of cluster means relative to pooled within-cluster SD, is essentially a function of the ANOVA variance-component estimators, which equal REML in balanced designs. It is therefore close to fitted by construction and has little power. A double bootstrap also costs about B^2 refits.
 
 
-Evidence checked. Analytic reasoning from b_hat_j = lambda_j (ybar_j - mu). Robins et al. abstract via WebSearch (statweb.rutgers.edu/ztan/material/robins-vandervaart-ventura.pdf).
+Evidence checked. Analytic reasoning from b_hat_j = lambda_j (ybar_j - mu). Robins et al. abstract via web search (statweb.rutgers.edu/ztan/material/robins-vandervaart-ventura.pdf).
 
 
 ## L6 Software architecture, packaging and reporting
@@ -2613,7 +2613,7 @@ Verifier's correction. Keep compiling YAML to schema-validated JSON, but justify
 Verifier's reasoning. The PyYAML behaviour is as stated. I reproduced every case with PyYAML 6.0.3: 1e-3 and 1.0e3 load as strings, 1.0e+3 as 1000.0, no/NO as False, on as True and 1.10 as 1.1, and y/n stay strings. The R yaml grammar (implicit.re) does make y/Y/n/N booleans. But the example used to show a cross-language bug is wrong. R yaml's FLOATEXP rule also needs a '.' and a signed exponent, so `1e-3` is a string in R yaml too. That is a bug both languages share, not a parity divergence. The real divergences are elsewhere. y/n are booleans in R and strings in Python. R yaml allows thousands separators (DIGITSC = [0-9,], so '1,000' becomes an integer), whereas PyYAML keeps such values as strings. Underscores work the other way: '1_000' is 1000 in PyYAML and not an integer in R yaml. Version-like scalars are a further trap: `2026.1` and `2026.10` both load as the float 2026.1 in PyYAML, which affects the registry-version example in L6-02. Compiling to JSON is sound, and the Mustache precedent is confirmed: its README says the spec is developed as YAML and JSON versions are provided best-effort. JSON still leaves some type ambiguity. jsonlite reads `5` as integer and `5.0` as double, Python as int and float. jsonlite's simplifyVector also turns arrays of objects into data frames and null into NA. So the schema, not JSON alone, must fix the types, and both readers must turn off auto-simplification. The licensing remark is overstated. Listing lme4 (GPL) in Imports does not by itself force the R package to be GPL, because a compatible licence is enough.
 
 
-Evidence checked. Ran scratchpad/L6adv/t_yaml.py with PyYAML 6.0.3. Output: a:'1e-3', b:'1.0e3', c:1000.0, d:False, e:False, f:True, g:1.1, h:'y', i:'n', m(1_000):1000, n(2026.1):2026.1. Read the r-yaml implicit.re grammar (copy in scratchpad/L6/dl), in which FLOATEXP = SIGN? (DIGIT DIGITSC*)? "." DIGITSP* [eE] SIGN DIGIT+, BOOLYES and BOOLNO include y/Y/n/N, and INTCANON allows commas. Fetched the github.com/mustache/spec README, which states 'developed as a series of YAML files' and 'we also provide JSON versions of the specs on a best-effort basis'.
+Evidence checked. Ran \<workdir>/L6adv/t_yaml.py with PyYAML 6.0.3. Output: a:'1e-3', b:'1.0e3', c:1000.0, d:False, e:False, f:True, g:1.1, h:'y', i:'n', m(1_000):1000, n(2026.1):2026.1. Read the r-yaml implicit.re grammar (copy in \<workdir>/L6/dl), in which FLOATEXP = SIGN? (DIGIT DIGITSC*)? "." DIGITSP* [eE] SIGN DIGIT+, BOOLYES and BOOLNO include y/Y/n/N, and INTCANON allows commas. Fetched the github.com/mustache/spec README, which states 'developed as a series of YAML files' and 'we also provide JSON versions of the specs on a best-effort basis'.
 
 
 ### L6-02 Version the registry and each check separately from the packages, and record effective thresholds in every result
@@ -2636,7 +2636,7 @@ Verifier's correction. Give each check a check_version and record the effective 
 Verifier's reasoning. Versioning checks and the registry separately is sound, and I confirmed the CRAN wording: once a package is established, updates 'no more than every 1--2 months' seem appropriate. But 'the two packages' releases cannot be kept in sync' is overstated. They can be synchronised by releasing Python at CRAN's pace, at some cost in agility. The proposal also contradicts itself: it says 'semantic version' but then uses a calendar-style example, registry = '2026.1'. Unless that value is a string, YAML turns it into the float 2026.1, and '2026.10' collides with it (see L6-01). The 'major' rule (any existing check can change status) will apply to almost every threshold change, so semver numbers will grow fast and carry little information. Reporting 'not comparable' for whole results whenever the registry versions differ is too coarse, because comparability can be decided per check through (check_id, check_version) and the effective thresholds. Replaying old threshold snapshots is fine, provided thresholds are stored per check_version.
 
 
-Evidence checked. grep of the CRAN policy texinfo (eddelbuettel/crp copy in scratchpad/L6/dl/crp.texi), line 539: 'no more than every 1--2 months'. PyYAML loads 2026.1 as a float (L6adv/t_yaml.py).
+Evidence checked. grep of the CRAN policy texinfo (eddelbuettel/crp copy in \<workdir>/L6/dl/crp.texi), line 539: 'no more than every 1--2 months'. PyYAML loads 2026.1 as a float (L6adv/t_yaml.py).
 
 
 ### L6-03 'Exact parity for data audits' holds only for integer/string outputs: threshold flags and tolerance-based decisions flip across languages
@@ -2656,7 +2656,7 @@ Parity. Prevents spurious parity failures and spurious agreement, and makes the 
 Verifier's reasoning. I reproduced the core numerical claims. With x2 = x1 + 1e-9·noise and n = 200, numpy.linalg.matrix_rank returns 3. The relative tolerance σmax·max(n,p)·eps is 4.44e-14. |R_33|/||x2|| is 9.1e-10, far below the 1e-7 in ?qr (default LINPACK dqrdc2, tol = 1e-07), so a 1e-7 column-norm rule would flag x2. '0.1*3 != 0.3' is trivially true. I did not rerun the VIF last-digit example, but such discrepancies are expected. The handling (integer arithmetic for counts, stored comparators, a borderline band, rank and singularity algorithms specified in the registry, and lme4's own decision reported separately) is appropriate. One caveat concerns the report. Inside the band, the two languages can show users different flags, so the margin there should appear in the report as well as in the parity harness. lme4's own column dropping (via its check.rankX control) also uses a 1e-7 QR tolerance, so the shared rule should either reproduce it or explain why it differs.
 
 
-Evidence checked. Ran scratchpad/L6adv/t_num.py: matrix_rank = 3, |R_kk|/colnorm = 9.14e-10, sv ratio = 4.56e-10, tol = 4.44e-14. ?qr (r-source qr.Rd, copy in scratchpad/L6/dl): qr.default(x, tol = 1e-07, LAPACK = FALSE), LINPACK dqrdc2 by default.
+Evidence checked. Ran \<workdir>/L6adv/t_num.py: matrix_rank = 3, |R_kk|/colnorm = 9.14e-10, sv ratio = 4.56e-10, tol = 4.44e-14. ?qr (r-source qr.Rd, copy in \<workdir>/L6/dl): qr.default(x, tol = 1e-07, LAPACK = FALSE), LINPACK dqrdc2 by default.
 
 
 ### L6-04 Simulation-based diagnostics: split simulate() from summarise() so the deterministic part is tested exactly
@@ -2679,7 +2679,7 @@ Verifier's correction. P35's headline should be 'RNG streams are impractical to 
 Verifier's reasoning. The R RNG facts match ?Random: Mersenne-Twister with seed scrambling, Inversion for normals and the sample.kind 'Rejection' default since R 3.6.0. numpy default_rng uses PCG64. Splitting simulate() from summarise() is sound. For discrete outcomes, the PIT with given uniforms, min + u·(max − min) with min/max = ecdf(sim)(y−1) and ecdf(sim)(y), involves only counts divided by nsim, so exact agreement is achievable. There are three overstatements. (1) 'RNG streams cannot be matched' is not strictly true. numpy still provides MT19937, and R's set.seed scrambling and its 32-bit unif_rand could be reimplemented. It is impractical and fragile, not impossible. (2) Distributional tests of simulate() across languages compare simulators fed with different fitted parameters, since the two engines' fits differ. Feed both simulators shared parameters from the fixture, or test each against the known generating distribution. (3) The simulation semantics are model logic, not RNG, and must be fixed in the registry: conditional versus unconditional simulation (resample b or condition on b̂, see lme4's re.form), whether to include dispersion and zero-inflation, and the integer-response rule. Otherwise, the 'distributional tier' compares different estimands. A fixed seed makes CI deterministic, but any upstream change in an engine or numpy can shift it, which is acceptable if documented.
 
 
-Evidence checked. grep of r-source Random.Rd (copy in scratchpad/L6/dl/RNG.Rd): 'sample.kind can be "Rounding" or "Rejection"', with the pre-3.6.0 non-uniformity note and the seed scrambling text. The derivation of the discrete PIT is from first principles, not run.
+Evidence checked. grep of r-source Random.Rd (copy in \<workdir>/L6/dl/RNG.Rd): 'sample.kind can be "Rounding" or "Rejection"', with the pre-3.6.0 non-uniformity note and the seed scrambling text. The derivation of the discrete PIT is from first principles, not run.
 
 
 ### L6-05 Fit parity: compare objectives and cross-evaluate them rather than parameters (the REML log-likelihood depends on how X is parameterised)
@@ -2702,7 +2702,7 @@ Verifier's correction. Use objective-based parity with cross-evaluation for Gaus
 Verifier's reasoning. I verified the empirical claim with statsmodels 0.15.0. Rescaling x to 10x shifted the REML llf by −2.3025851 (= −log 10) and the ML llf by −2.8e-14, and changed the variance by 1.4e-16. In general, a reparameterisation X → XA shifts the REML llf by −log|det A|, so changing contrasts (treatment versus sum) shifts it too, not only scaling. A parameterisation-invariant REML (adding ½log|X'X|) could be defined in the registry as the parity quantity. Cross-evaluation is feasible for LMMs. MixedLM.loglike(params, profile_fe=True) profiles out β and σ², as lme4's devFunOnly does for lmer, but it needs θ mapped across engines: θ_lme4 = vech(chol(cov_re/σ²)) in lme4's ordering. The handling has three gaps. (1) For GLMMs, statsmodels has no Laplace or AGQ likelihood (its Bayesian mixed GLMs are variational), so tier 2 is effectively LMM-only across languages. Within R, lme4 and glmmTMB differ in their approximations, parameter sets and constants. (2) An absolute deviance tolerance of 1e-4 ignores the scale of the deviance and the optimisers' own tolerances. It should be relative or tied to the optimiser. (3) Advising never to compare REML across fixed-effect structures is standard, but 'print the caveat whenever two REML fits are tabulated' does not stop the comparison. The report should refuse to compute REML-based LRT or AIC differences across different X.
 
 
-Evidence checked. Ran scratchpad/L6adv/t_opt.py: REML shift = -2.3025850929940646 vs -log10 = -2.302585092994046, ML shift = -2.8e-14, variance difference = 1.4e-16, inspect.signature(MixedLM.loglike) = (params, profile_fe=True).
+Evidence checked. Ran \<workdir>/L6adv/t_opt.py: REML shift = -2.3025850929940646 vs -log10 = -2.302585092994046, ML shift = -2.8e-14, variance difference = 1.4e-16, inspect.signature(MixedLM.loglike) = (params, profile_fe=True).
 
 
 ### L6-06 Fitted-model contract must fix units and parameterisation, use sparse matrices, use canonical column names and declare capabilities
@@ -2725,7 +2725,7 @@ Verifier's correction. Write the scale relation per family: Σ_b = σ²ΛΛ' for
 Verifier's reasoning. I verified the statsmodels part: on my data, MixedLMResults.params['g Var'] equals cov_re/scale (1.6615e-10 = 1.9324e-10/1.1630). For column names, patsy gives 'x:cond[T.B]', and statsmodels with formulaic and ordering='sort' gives 'cond[T.B]:x'. R's 'x:condB' is standard model.matrix naming. The claim about lme4's θ is right only for lmer, where Σ_b = σ²ΛΛ'. For glmer (binomial or Poisson), there is no σ², so Σ_b = ΛΛ'. glmmTMB uses yet another parameterisation (log-SDs plus transformed correlation parameters) and has several model components (conditional, zero-inflation, dispersion), each with its own β and vcov. A contract keyed only on 'σ² or dispersion' and one β, vcov(β) cannot represent glmmTMB zero-inflated or dispersion models. The rest of the handling (absolute covariance matrices, sparse X/Z, row indices, capability flags, contract_version) is sound.
 
 
-Evidence checked. Ran scratchpad/L6adv/t_opt.py: params 'g Var' = 1.66149e-10, cov_re = 1.93236e-10, scale = 1.16303, ratio = 1.66149e-10. With ordering 'sort', the exog_names include 'cond[T.B]:x'. The glmer and glmmTMB parameterisation comes from knowledge of lme4 and glmmTMB. I did not fetch it in this session.
+Evidence checked. Ran \<workdir>/L6adv/t_opt.py: params 'g Var' = 1.66149e-10, cov_re = 1.93236e-10, scale = 1.16303, ratio = 1.66149e-10. With ordering 'sort', the exog_names include 'cond[T.B]:x'. The glmer and glmmTMB parameterisation comes from knowledge of lme4 and glmmTMB. I did not fetch it during the review.
 
 
 ### L6-07 Do not translate lme4 formulas into statsmodels formula strings: parse to a canonical AST and build design matrices yourself
@@ -2748,7 +2748,7 @@ Verifier's correction. Rest the AST-first design on the global formula_engine an
 Verifier's reasoning. I reproduced the observations. patsy raises SyntaxError for `class`. For `school.id`, it raises an error, though the type I saw was PatsyError (wrapping the evaluation failure), not a bare NameError. formulaic accepts both. patsy's standardize() defaults to ddof = 0 and formulaic's scale() matches ddof = 1. statsmodels.formula.options exposes formula_engine (default patsy) and ordering (default legacy). With formulaic and ordering 'none', `x:cond + cond + x` gives Intercept, x:cond[A], x:cond[B], x:cond[C], cond[T.B], cond[T.C], with no x column, a different parameterisation from R's. But reasons (a) and (b) are overstated as arguments against translation. I checked that patsy handles both names with Q('class') and Q('school.id') and that standardize(x, ddof=1) matches R. The decisive reasons are the process-global options and the ordering semantics, plus the need for exact control over contrasts. The recommended route (canonical AST, building X and Z yourself) is sound and directly supported, since statsmodels MixedLM accepts endog/exog/exog_re/exog_vc arrays without a formula. Building Z yourself also means you must map crossed random effects onto statsmodels' variance-component structure. That mapping is out of scope for me but costly to implement.
 
 
-Evidence checked. Ran scratchpad/L6adv/t_form.py and t_opt.py (statsmodels 0.15.0, patsy 1.0.3, formulaic 1.2.2). patsy 'y ~ class' gives SyntaxError and 'y ~ school.id' gives PatsyError, while Q('class') and Q('school.id') work. standardize(x) matches R: False, standardize(x, ddof=1): True, formulaic scale(x): True. ordering='none' gives ['Intercept','x:cond[A]','x:cond[B]','x:cond[C]','cond[T.B]','cond[T.C]'].
+Evidence checked. Ran \<workdir>/L6adv/t_form.py and t_opt.py (statsmodels 0.15.0, patsy 1.0.3, formulaic 1.2.2). patsy 'y ~ class' gives SyntaxError and 'y ~ school.id' gives PatsyError, while Q('class') and Q('school.id') work. standardize(x) matches R: False, standardize(x, ddof=1): True, formulaic scale(x): True. ordering='none' gives ['Intercept','x:cond[A]','x:cond[B]','x:cond[C]','cond[T.B]','cond[T.C]'].
 
 
 ### L6-08 Default factor-level order (and so the reference level) depends on language and locale, and Unicode or whitespace variants silently split levels
@@ -2771,7 +2771,7 @@ Verifier's correction. Use existing factor levels or user-declared levels first,
 Verifier's reasoning. The mechanism is right. factor() computes levels with order(y) (factor.R). ?order says that method 'auto' means radix only for short non-character vectors and shell otherwise, and that, except for radix, the character sort order depends on the locale's collating sequence. Python and pandas sort by code point, and NFC/NFD forms are distinct categories. There are four caveats. (1) In C or C.UTF-8 locales, which are common in Docker and CI, R also gives code-point order, so CI may never show the divergence that users on en_US see. Test under a non-C locale. (2) The proposed default (code-point order via radix) is an intended departure from what R users get from lm() or lmer() on the same data. Users comparing with their own lmer() call will see different reference levels. The package must write the levels into the data it passes to lme4 and state prominently that it does so. (3) Many R users pass factors whose levels were already set (read.csv no longer creates factors by default since R 4.0, but readr or haven labelled imports often set levels). Existing factor levels must be respected as 'user-declared'. (4) Flagging collisions after case folding risks false positives where case is meaningful (e.g. item codes 'a1' and 'A1'). Make it a note, not a warning. The 'sorts lexicographically' check for numeric-looking strings is valuable.
 
 
-Evidence checked. grep of r-source factor.R (line 28: ind <- order(y)) and order.Rd (lines 44-46 and 60-61: auto means radix for short non-character vectors, otherwise shell, and except for radix the order depends on the locale collating sequence). Copies in scratchpad/L6/dl. The earlier t1.py output in scratchpad/L6 shows pandas making 2 categories for NFC vs NFD.
+Evidence checked. grep of r-source factor.R (line 28: ind <- order(y)) and order.Rd (lines 44-46 and 60-61: auto means radix for short non-character vectors, otherwise shell, and except for radix the order depends on the locale collating sequence). Copies in \<workdir>/L6/dl. The earlier t1.py output in \<workdir>/L6 shows pandas making 2 categories for NFC vs NFD.
 
 
 ### L6-09 Default JSON writers in both languages silently lose precision or change the shape of results
@@ -2794,7 +2794,7 @@ Verifier's correction. Restate the precision risk: with the defaults, values rou
 Verifier's reasoning. The claim is mostly confirmed. toJSON defaults to digits = 4 and auto_unbox = FALSE. Non-finite numerics become "NA", "NaN", "Inf" and "-Inf" strings. digits = NA uses '%.15g', and in my test 93,909 of 100,000 normal draws failed to round-trip, versus 0 with '%.17g'. json.dumps writes NaN, and numpy.int64 raises TypeError. pandas to_json writes 1.234567890123456e-7 as 0.0000001235. But the consequence for tiny variances is overstated. jsonlite's num_to_char uses fixed decimals only when 1e-5 < |x| < 2^31. For |x| <= 1e-5, it falls back to '%.*g' with ceil(max(1, log10|x|) + digits) = 5 significant digits. So a near-zero variance such as 1e-10, the typical singular-fit value, is written about right (1.0000e-10), not as 0. Only values roughly between 1e-5 and 1e-4 collapse to 0 or 0.0001. Also, 'doubles with 17 significant digits (Python: repr)' is inconsistent. repr writes the shortest round-tripping string, which in my test never matched '%.17g' text (0 of 1,000). Both round-trip bitwise, but the JSON text differs between languages, so any hash or text diff of the JSON files fails. I(17) is valid in jsonlite (sig_digits = min(17, digits)).
 
 
-Evidence checked. Read jsonlite src/num_to_char.c (copy in scratchpad/L6/dl): the branch `precision > -1 && precision < 10 && fabs(val) < 2147483647 && fabs(val) > 1e-5` uses fixed decimals, otherwise `decimals = ceil(fmin(17, fmax(1, log10(fabs(val))) + precision))` with '%.*g', and NA digits gives '%.15g'. toJSON.R defaults: digits = 4, auto_unbox = FALSE. Ran scratchpad/L6adv/t_num.py: %.15g fails 93909, %.17g fails 0, repr == %.17g text 0/1000, pandas gives {"0":0.0000001235}, int64 gives TypeError and json.dumps(nan) gives NaN.
+Evidence checked. Read jsonlite src/num_to_char.c (copy in \<workdir>/L6/dl): the branch `precision > -1 && precision < 10 && fabs(val) < 2147483647 && fabs(val) > 1e-5` uses fixed decimals, otherwise `decimals = ceil(fmin(17, fmax(1, log10(fabs(val))) + precision))` with '%.*g', and NA digits gives '%.15g'. toJSON.R defaults: digits = 4, auto_unbox = FALSE. Ran \<workdir>/L6adv/t_num.py: %.15g fails 93909, %.17g fails 0, repr == %.17g text 0/1000, pandas gives {"0":0.0000001235}, int64 gives TypeError and json.dumps(nan) gives NaN.
 
 
 ### L6-10 Two-layer parity harness: committed goldens inside each package, live cross-language diff in monorepo CI only
@@ -2817,7 +2817,7 @@ Verifier's correction. Keep both layers. Make layer 1 exercise every feature wit
 Verifier's reasoning. The two-layer split is sound, and the CRAN text is confirmed: 'Checking the package should take as little CPU time as possible'. But the same paragraph continues: 'do ensure that the checks that are left do exercise all the features of the package'. Layer 1 therefore cannot be so thin that it skips whole features on CRAN, and a tiny lmer fit per feature is still needed. 'Neither environment has the other language' is better put as 'cannot be relied on': CRAN machines may have Python, but a package cannot depend on it. An unaddressed risk is that goldens produced by the package itself and 'regenerated in a reviewed commit' can record bugs as expected output. At least some goldens must be validated independently (the textbook reference implementation from L6-05, hand-computed counts or parameter recovery), not only checked for agreement between R and Python. Golden JSON files shipped in the R package count towards the CRAN size guidance (5 MB for data, 10 MB tarball, both confirmed), so keep them small.
 
 
-Evidence checked. grep of the CRAN policy copy (scratchpad/L6/dl/crp.texi, lines 225-262): 'as little CPU time as possible ... do ensure that the checks that are left do exercise all the features of the package', 5MB data/documentation and tarballs 'should if possible not exceed 10MB'.
+Evidence checked. grep of the CRAN policy copy (\<workdir>/L6/dl/crp.texi, lines 225-262): 'as little CPU time as possible ... do ensure that the checks that are left do exercise all the features of the package', 5MB data/documentation and tarballs 'should if possible not exceed 10MB'.
 
 
 ### L6-11 One logic-less HTML template shared across languages, with all formatting done in a shared view model, strict escaping and a Quarto export that never refits
@@ -2840,7 +2840,7 @@ Verifier's correction. Use Mustache with spec-tested renderers: whisker in R, py
 Verifier's reasoning. I confirmed that the Mustache spec is language-agnostic, with YAML and JSON test files, and that its HTML-escaping test escapes & " < >. whisker is GPL-3 (version 0.4.1, published 2022-12-05). chevron's last release is 0.14.0 (2 January 2021). The claim misses a maintained Python option. pystache 0.6.8 (March 2025, MIT) states that it passes all tests of spec v1.1.3, so an in-house renderer is not the only fallback. Escaping is incomplete for some contexts. The spec's escaping does not cover single quotes, nor contexts other than HTML text and double-quoted attributes. Strings placed inside <script> (e.g. inline JSON for widgets), URLs, CSS or single-quoted attributes need context-specific encoding: escaping '</' in inline JSON and validating that data URIs are base64. The template must restrict interpolation to text and double-quoted attributes. The 'shared view-model builder' is one specification implemented twice, so formatting can still diverge (R format() and signif() versus Python round() and f-strings). Use printf-style formatting, which both delegate to C, and add parity tests on the formatted strings. Plot-input parity is a good idea.
 
 
-Evidence checked. WebFetch of github.com/mustache/spec (README: YAML source plus JSON versions) and raw specs/interpolation.yml (the HTML Escaping test renders '& " < >' as '&amp; &quot; &lt; &gt;', and the single quote is not mentioned). WebFetch of the raw cran/whisker DESCRIPTION: License GPL-3, Version 0.4.1, published 2022-12-05. pypi.org/project/chevron: 0.14.0, 2 January 2021, MIT. pypi.org/project/pystache: 0.6.8, 18 March 2025, MIT, 'passes all tests in version 1.1.3 of the spec'.
+Evidence checked. Direct download of github.com/mustache/spec (README: YAML source plus JSON versions) and raw specs/interpolation.yml (the HTML Escaping test renders '& " < >' as '&amp; &quot; &lt; &gt;', and the single quote is not mentioned). Direct download of the raw cran/whisker DESCRIPTION: License GPL-3, Version 0.4.1, published 2022-12-05. pypi.org/project/chevron: 0.14.0, 2 January 2021, MIT. pypi.org/project/pystache: 0.6.8, 18 March 2025, MIT, 'passes all tests in version 1.1.3 of the spec'.
 
 
 ### L6-12 QQ plotting positions (and therefore envelopes and lineups) differ by default between R, scipy and statsmodels
@@ -2863,7 +2863,7 @@ Verifier's correction. Fix the plotting positions in the registry so the figures
 Verifier's reasoning. The numbers are confirmed. For n = 20, the lowest theoretical quantile is −1.960 under R's ppoints rule (a = 3/8 for n <= 10, else 1/2), −1.824 under scipy probplot's Filliben rule and −1.668 under statsmodels ProbPlot (a = 0). The maximum scipy-versus-R gap is 0.136, and the statsmodels-versus-R gap reaches 0.292. HF type 7 is R's default and numpy's 'linear'. But 'any points-outside-the-band count inherits this discrepancy' is wrong for the usual pointwise envelope. The envelope for the i-th order statistic is built from the i-th order statistics of the simulated residual sets and compared with the i-th observed order statistic. The x-coordinate (plotting position) does not enter, so the count is invariant to the plotting-position rule. The same holds within a lineup, where null and real panels share positions. Plotting positions do matter for the drawn picture, for any QQ reference line fitted by regression on the theoretical quantiles and for envelopes built analytically from normal theory (e.g. confidence bands that depend on p_i).
 
 
-Evidence checked. Ran scratchpad/L6adv/t_num.py: lowest R -1.960, scipy -1.824, sm -1.668. Max diff scipy-R 0.136, sm-R 0.292. ppoints.Rd: ppoints(n, a = if(n <= 10) 3/8 else 1/2). The invariance argument follows from how a rank-wise envelope is constructed.
+Evidence checked. Ran \<workdir>/L6adv/t_num.py: lowest R -1.960, scipy -1.824, sm -1.668. Max diff scipy-R 0.136, sm-R 0.292. ppoints.Rd: ppoints(n, a = if(n <= 10) 3/8 else 1/2). The invariance argument follows from how a rank-wise envelope is constructed.
 
 
 ### L6-13 Treat the HTML/JSON report as a data export: privacy modes, pseudonymised unit labels, binned plots, no paths
@@ -2883,10 +2883,10 @@ Parity. Privacy mode and its parameters must be part of the registry so both pac
 Verifier's correction. In 'shareable' mode, aggregate rather than rasterise: hexbins or bins with a minimum count per bin, and quantile bands, never per-point rasters for small n. Apply secondary suppression (or suppress or round the margins) whenever small cells are masked. Treat raster output only as a size measure. Cite the GDPR recitals only after checking the text, and mention other regimes (e.g. FERPA).
 
 
-Verifier's reasoning. The general point stands: vector plots, widgets and ID tables embed row-level data. matplotlib SVG writes one element with coordinates per marker. I did not verify the 107 bytes per point (matplotlib is not on the allowed install list). I could not fetch the GDPR recital texts here: gdpr-info.eu and gdpr-text.com do not resolve in this session's network. My recollection of Recitals 26 and 38 matches the claim, but it is unverified here. The handling has two flaws. (1) 'Raster' is not a privacy control. A PNG scatter of a few hundred points lets anyone read each point's coordinates to pixel precision, so it reduces file size, not disclosure. Only aggregation (binning with minimum counts per bin, or quantile bands) reduces disclosure. (2) Showing small cells as '<k' while also publishing exact zeros, margins and verdicts from exact counts allows differencing: a suppressed cell can often be recovered from row and column totals minus the visible cells. Preventing that needs secondary suppression or perturbed margins. Plain GDPR framing is also EU/UK-specific, and other jurisdictions apply (e.g. FERPA for US school records). The 'no guarantee of anonymity' disclaimer is right.
+Verifier's reasoning. The general point stands: vector plots, widgets and ID tables embed row-level data. matplotlib SVG writes one element with coordinates per marker. I did not verify the 107 bytes per point (the review environment did not allow matplotlib to be installed). I could not fetch the GDPR recital texts here: gdpr-info.eu and gdpr-text.com do not resolve in the review environment's network. My recollection of Recitals 26 and 38 matches the claim, but it is unverified here. The handling has two flaws. (1) 'Raster' is not a privacy control. A PNG scatter of a few hundred points lets anyone read each point's coordinates to pixel precision, so it reduces file size, not disclosure. Only aggregation (binning with minimum counts per bin, or quantile bands) reduces disclosure. (2) Showing small cells as '<k' while also publishing exact zeros, margins and verdicts from exact counts allows differencing: a suppressed cell can often be recovered from row and column totals minus the visible cells. Preventing that needs secondary suppression or perturbed margins. Plain GDPR framing is also EU/UK-specific, and other jurisdictions apply (e.g. FERPA for US school records). The 'no guarantee of anonymity' disclaimer is right.
 
 
-Evidence checked. Tried WebFetch of gdpr-info.eu recitals 26 and 38 and gdpr-text.com recital 26: DNS resolution failed (host not in allowed network), so not verified. The SVG byte count was not reproduced. The differencing and raster arguments are analytical.
+Evidence checked. Tried direct download of gdpr-info.eu recitals 26 and 38 and gdpr-text.com recital 26: DNS resolution failed (host not in allowed network), so not verified. The SVG byte count was not reproduced. The differencing and raster arguments are analytical.
 
 
 ### L6-14 Accessibility: one registry-fixed palette, severity never by colour alone, alt text generated from the results, WCAG contrast checked in CI
@@ -2909,7 +2909,7 @@ Verifier's correction. Fix one palette in the registry, but check the WCAG contr
 Verifier's reasoning. I confirmed that palette.colors() defaults to palette = 'Okabe-Ito' and that matplotlib ships petroff10 and tableau-colorblind10 style files (both URLs return 200). But 'each language has its own CVD-aware default' is misleading. The defaults users get are ggplot2's hue palette and matplotlib's default prop_cycle 'tab10' (from matplotlibrc), and neither is a colour-vision-deficiency palette. R's palette() default is 'R4', and Petroff10 and Okabe-Ito are opt-in. The handling also contradicts itself: fixing Okabe-Ito and failing CI when any pair is below 3:1 cannot both hold. Against white, Okabe-Ito orange is 2.25:1, sky blue 2.31:1, yellow 1.32:1 and grey 2.85:1, all below SC 1.4.11's 3:1, and 27 of 36 colour pairs are below 3:1. SC 1.4.11 asks for 3:1 against adjacent colours (normally the background) for graphical objects needed to understand the content, not for every pair. Pair-wise distinctness under CVD is a separate goal, best met by redundant encoding (shape, line type, direct labels).
 
 
-Evidence checked. Ran scratchpad/L6adv/t_num.py (WCAG relative-luminance formula). Contrast vs white: #E69F00 2.25, #56B4E9 2.31, #009E73 3.42, #F0E442 1.32, #0072B2 5.19, #D55E00 3.87, #CC79A7 3.06, #999999 2.85, with 27 of 36 pairs below 3:1. palette.Rd: palette.colors(n = NULL, palette = "Okabe-Ito", ...). matplotlibrc on main: '#axes.prop_cycle: cycler(color='tab10')'. curl returned 200 for petroff10.mplstyle and tableau-colorblind10.mplstyle.
+Evidence checked. Ran \<workdir>/L6adv/t_num.py (WCAG relative-luminance formula). Contrast vs white: #E69F00 2.25, #56B4E9 2.31, #009E73 3.42, #F0E442 1.32, #0072B2 5.19, #D55E00 3.87, #CC79A7 3.06, #999999 2.85, with 27 of 36 pairs below 3:1. palette.Rd: palette.colors(n = NULL, palette = "Okabe-Ito", ...). matplotlibrc on main: '#axes.prop_cycle: cycler(color='tab10')'. curl returned 200 for petroff10.mplstyle and tableau-colorblind10.mplstyle.
 
 
 ### L6-15 CRAN constraints that shape the API: ≤2 cores, tempdir-only writes, no network, fast examples, conditional Suggests
@@ -2929,7 +2929,7 @@ Verifier's correction. Keep the handling, but also cap OpenMP and TMB threads (a
 Verifier's reasoning. I confirmed the quoted policy text: few-seconds examples, as little CPU time as possible, 'must never use more than two simultaneously', writes only to the session's temporary directory with tools::R_user_dir() allowed, Internet resources failing gracefully, 5 MB and 10 MB. R-ints confirms _R_CHECK_LIMIT_CORES_: it is TRUE for CRAN submission checks, and spawning more than 2 children through package parallel is then an error. R-exts says suggested packages, including recommended ones, should be used conditionally, with requireNamespace() preferred. The handling has three gaps. (1) _R_CHECK_LIMIT_CORES_ applies only to parallel's child processes. The two-cores rule also covers OpenMP threads (glmmTMB/TMB can run OpenMP via glmmTMBControl(parallel = ...)) and multithreaded BLAS, so these must be capped at 2 during checks as well, not only n_workers. (2) 'Heavy fits ... skipped on CRAN' must still leave CRAN checks exercising all features (the same policy paragraph). (3) The 10 MB limit is 'should if possible', not a hard limit.
 
 
-Evidence checked. grep of the CRAN policy copy (scratchpad/L6/dl/crp.texi lines 225-317): 'must never use more than two simultaneously', 'Examples should run for no more than a few seconds each', 'fail gracefully', R_user_dir, 5MB, 10MB. R-ints.texi lines 4123-4128 (_R_CHECK_LIMIT_CORES_). R-exts.texi lines 1076, 1107-1110: a recommended package in Suggests cannot be used unconditionally.
+Evidence checked. grep of the CRAN policy copy (\<workdir>/L6/dl/crp.texi lines 225-317): 'must never use more than two simultaneously', 'Examples should run for no more than a few seconds each', 'fail gracefully', R_user_dir, 5MB, 10MB. R-ints.texi lines 4123-4128 (_R_CHECK_LIMIT_CORES_). R-exts.texi lines 1076, 1107-1110: a recommended package in Suggests cannot be used unconditionally.
 
 
 ### L6-16 Dependency layering: pre-fit audits need no fitting engine, and engines, plotting and df methods are soft dependencies
@@ -2952,7 +2952,7 @@ Verifier's correction. Either accept lme4 as a hard dependency and drop the clai
 Verifier's reasoning. I confirmed with pip show that statsmodels 0.15.0 requires formulaic, numpy, packaging, pandas, patsy and scipy. The layering idea is sound, but the R side does not deliver what the claim promises. With lme4 in Imports, every user who only wants audits still installs lme4 and its compiled dependencies (Rcpp, RcppEigen, minqa, nloptr), so 'pre-fit audits need no fitting engine' holds for the code but not for installation. A second inconsistency is that the HTML report is core functionality but whisker is listed in Suggests, so the default report becomes 'not_available' unless an in-house renderer is also in core. The Python side is consistent if the core includes an in-house renderer. scipy may not be needed for pure audits, though it is cheap.
 
 
-Evidence checked. scratchpad/venv/bin/pip show statsmodels: 'Requires: formulaic, numpy, packaging, pandas, patsy, scipy'. lme4's compiled dependency chain is from general knowledge and was not checked in this session.
+Evidence checked. \<workdir>/venv/bin/pip show statsmodels: 'Requires: formulaic, numpy, packaging, pandas, patsy, scipy'. lme4's compiled dependency chain is from general knowledge and was not checked during the review.
 
 
 ### L6-17 Scale to millions of rows and thousands of groups, where memory is the binding constraint, and record every approximation
@@ -2975,7 +2975,7 @@ Verifier's correction. Base df fallbacks on estimated cost and on the number of 
 Verifier's reasoning. The arithmetic is right: a dense Z of 10^6 × 10^4 is 10^10 doubles or 80 GB, and a dense V at n = 10^6 is 8 TB. emmeans' models vignette confirms that pbkrtest is disabled above pbkrtest.limit = 3000 because the computation involves inverting an N×N matrix. It also has a separate lmerTest.limit for Satterthwaite. The SVG and PNG sizes were not verified. The df fallback sequence is harmful as written. Using N (observations) to fall back to asymptotic df is exactly wrong in the few-clusters, many-observations case (e.g. 10 schools × 500 pupils), where Wald z is most anticonservative (P26). Satterthwaite via lmerTest does not need N×N inverses for lmer fits and scales well, so the fallback should be keyed to cost and should not go to asymptotic when the number of clusters is small. Also, 'never pairwise over groups' misses crossed designs. Crossing and confounding audits for two crossed factors with 10^4 levels each would build a 10^8-cell dense table. Those tables must be sparse (counts of observed pairs only).
 
 
-Evidence checked. Read the emmeans models.Rmd copy (scratchpad/L6/dl, lines 336-347): 'inverting an N x N matrix ... pbkrtest is automatically disabled if N exceeds ... pbkrtest.limit ... factory default is 3000' and 'Similarly ... lmerTest.limit'. Memory arithmetic checked by hand. SVG and PNG sizes not reproduced.
+Evidence checked. Read the emmeans models.Rmd copy (\<workdir>/L6/dl, lines 336-347): 'inverting an N x N matrix ... pbkrtest is automatically disabled if N exceeds ... pbkrtest.limit ... factory default is 3000' and 'Similarly ... lmerTest.limit'. Memory arithmetic checked by hand. SVG and PNG sizes not reproduced.
 
 
 ### L6-18 Result object: one long table with a fixed schema and a status taxonomy that never turns 'could not check' into 'pass'
@@ -3021,7 +3021,7 @@ Verifier's correction. Hash semantic column types fixed by the registry, not sto
 Verifier's reasoning. I confirmed that R-ints says the serialisation header contains the format version and two R versions, so a hash of serialize() output depends on the R version and cannot match Python. The list of missing provenance items is sensible. But the canonical hash as specified will not match across languages for identical data, because storage types differ. (1) pandas turns an integer column with any missing value into float64, while R keeps it integer, so the type tags (int64 versus double) differ. (2) pandas float columns cannot tell NaN from NA, while R distinguishes NA_real_ from NaN. (3) Storage types also differ for R character versus pandas object, string or category dtype, for logicals and for Date and POSIXct versus datetime64 with time zones. (4) Including the level order in the hash means the same raw data under different default ordering (L6-08) hashes differently. That may be intended for the analysed design, but it conflates data identity with coding. The hash needs semantic types, not storage types.
 
 
-Evidence checked. Read R-ints.texi (copy in scratchpad/L6/dl, lines 1148-1154): the header holds 'three integers giving the version of the format and two R versions'. pandas' int-to-float upcasting with NA and its NaN/NA conflation are documented pandas behaviour and were not rerun here.
+Evidence checked. Read R-ints.texi (copy in \<workdir>/L6/dl, lines 1148-1154): the header holds 'three integers giving the version of the format and two R versions'. pandas' int-to-float upcasting with NA and its NaN/NA conflation are documented pandas behaviour and were not rerun here.
 
 
 ### L6-20 Plugin checks: namespaced IDs, declared contract requirements, explicit activation, excluded from parity claims
@@ -3044,7 +3044,7 @@ Verifier's correction. Distinguish discovery (reading metadata, safe) from loadi
 Verifier's reasoning. The PyPA entry-points specification and importlib.metadata are the standard Python mechanism, and R has no built-in equivalent, so an explicit registration call is reasonable. The claim contains one overstatement: discovery does not execute third-party code. Listing entry points with importlib.metadata.entry_points(group='mixdiag.checks') reads only installed metadata, and code runs only on EntryPoint.load(). The handling already loads only on opt-in, so it can safely list the available plugins without loading them. In R, registration in an extension package's .onLoad runs as soon as that namespace is loaded, even indirectly through another package's imports, so 'explicit activation' must be a separate step after registration. Namespaced IDs and excluding plugins from parity claims are sound.
 
 
-Evidence checked. The PyPA entry-points spec copy in scratchpad/L6/dl/entry-points.rst was available but not re-read in this session. The discovery-versus-load distinction is how importlib.metadata works (EntryPoint.load).
+Evidence checked. The PyPA entry-points spec copy in \<workdir>/L6/dl/entry-points.rst was available but not re-read during the review. The discovery-versus-load distinction is how importlib.metadata works (EntryPoint.load).
 
 
 ### L6-21 Generate per-check documentation, explain(id) and messages from the registry, with CI enforcing completeness
@@ -3116,7 +3116,7 @@ Verifier's correction. Separate three structures. (i) Label reuse: build an oute
 Verifier's reasoning. Case (a) is right: lme4 builds one level per distinct label, so reused class labels are merged across schools under (1|school)+(1|class), and school/class expands to school + school:class. Case (b) is wrong for the most common education situation. In longitudinal data, each occasion's outcome is measured in a single school. Occasions are then cross-classified by pupil and school, and (1|pupil)+(1|school) fits that structure directly in lme4 and glmmTMB, and in statsmodels via variance components. Multiple membership applies only when one outcome is attributed to several clusters, for example end-of-phase attainment for a pupil who attended two schools with weights. 'Cannot represent natively' is true only of that case. The claim that (1|school/class) is 'safe however the labels are coded' is false for case (c), because a teacher who teaches in two schools is split into two unrelated levels.
 
 
-Evidence checked. Browne, Goldstein & Rasbash, 'Multiple membership multiple classification (MMMC) models', Statistical Modelling 1 (2001) 103-124. Confirmed via WebSearch (statmod.org abstract page listing). The page itself was blocked for WebFetch. The cross-classification and school/class points follow from how lme4 builds factor levels. I did not run R.
+Evidence checked. Browne, Goldstein & Rasbash, 'Multiple membership multiple classification (MMMC) models', Statistical Modelling 1 (2001) 103-124. Confirmed via web search (statmod.org abstract page listing). The page itself was blocked for direct download. The cross-classification and school/class points follow from how lme4 builds factor levels. I did not run R.
 
 
 ### L7-02 Few schools: separate an incidental top level from the level of inference
@@ -3139,7 +3139,7 @@ Verifier's correction. Decide between fixed school dummies and a school random i
 Verifier's reasoning. These points are logically sound: school-level predictors are perfectly collinear with school dummies, and the evidence on a school-level effect is bounded by J. The McNeish & Wentzel (2017) reference exists (MBR 52(2), 200-215, seven methods for a small third level), but I could not confirm which methods they recommend or the '3-10 schools' range. The handling has two problems. First, 'show its effect on the remaining estimates' produces two fits and invites picking whichever one the user prefers. That is outcome-dependent model selection, unless the choice is made in outcome-blind mode or labelled as a sensitivity analysis. Second, fixed school dummies change the estimand of class- and pupil-level predictors to a purely within-school effect. Between-school variation in those predictors no longer contributes, which changes more than precision.
 
 
-Evidence checked. WebSearch confirmed the McNeish & Wentzel citation, the DOI 10.1080/00273171.2016.1262236 and the 'seven methods' framing. The full text was not accessible, so its conclusions were not verified.
+Evidence checked. Web search confirmed the McNeish & Wentzel citation, the DOI 10.1080/00273171.2016.1262236 and the 'seven methods' framing. The full text was not accessible, so its conclusions were not verified.
 
 
 ### L7-03 Cluster-randomised trials: the randomisation unit must be in the model, and df follow clusters
@@ -3162,7 +3162,7 @@ Verifier's correction. Require that the declared randomisation unit appears as a
 Verifier's reasoning. I reran t5_crt.py (statsmodels 0.15.0, 300 replicates) and got exactly the reported rates: school-only 0.317, OLS with school dummies 0.317, school+class 0.013. The core point holds: omitting the randomisation level is a first-order error. Problems: (1) The handling text 'Error if the randomisation unit, or a level above it, is missing' can be read as letting a school-only model pass, which is the 31.7% failure in the simulation. The randomisation unit itself must carry a random effect, or the analysis must be at that level. (2) A hard error blocks valid analyses: cluster-level analysis of class means, GEE or CR2 cluster-robust SEs clustered at the randomisation unit, or fixed school blocks. A school random effect is not required when schools are blocks. (3) The correct model rejected only 1.3%, so Wald z was conservative here, not anticonservative. P26's direction is not universal. (4) The CONSORT cluster extension item 17a asks for an intracluster correlation coefficient for each primary outcome, per checklist reproductions.
 
 
-Evidence checked. Re-ran scratchpad/L7/t5_crt.py, output {'school_only': 0.317, 'school+class': 0.013, 'ols': 0.317}. CONSORT item 17a wording seen via WebSearch in checklist reproductions (https://assets-eu.researchsquare.com/files/rs-17375/v1/Additional%20File%201.pdf). The Pustejovsky & Tipton arXiv paper was not opened.
+Evidence checked. Re-ran \<workdir>/L7/t5_crt.py, output {'school_only': 0.317, 'school+class': 0.013, 'ols': 0.317}. CONSORT item 17a wording seen via web search in checklist reproductions (https://assets-eu.researchsquare.com/files/rs-17375/v1/Additional%20File%201.pdf). The Pustejovsky & Tipton arXiv paper was not opened.
 
 
 ### L7-04 Multisite trials: within-site treatment, site-varying effects, single-arm sites and the estimand
@@ -3185,7 +3185,7 @@ Verifier's correction. Under random site intercepts, single-arm sites and unequa
 Verifier's reasoning. FIRC and the multisite framing are correct, and the citation is confirmed: Bloom, Raudenbush, Weiss & Porter (2017), JREE 10(4). Point (1) is wrong under the random-intercept model. A single-arm site does contribute to the treatment estimate through between-site (inter-block) information, which is why it can bias the estimate. Simulation: 20 sites, 5 control-only, 30 people each. The random-intercept estimate was 0.2607 with all sites and 0.2506 without the single-arm sites. The fixed-site estimate was 0.2506 either way. Single-arm sites contribute nothing only under fixed site intercepts. The same run also supports point (2): with equal 50/50 allocation, random-intercept and fixed-site estimates were identical (0.25056). Point (3) is correct in principle. On the handling, a Wald interval for the cross-site SD is poor near zero, so a profile, bootstrap or boundary-aware interval should be used.
 
 
-Evidence checked. scratchpad/L7adv/a2_multisite_eeg.py: 'RI all sites: 0.26066  RI two-arm sites only: 0.25056  fixed-site: 0.25056'. Bloom et al. citation confirmed by WebSearch (ies.ed.gov award page, MDRC award notice, uchicago PDF listing).
+Evidence checked. \<workdir>/L7adv/a2_multisite_eeg.py: 'RI all sites: 0.26066  RI two-arm sites only: 0.25056  fixed-site: 0.25056'. Bloom et al. citation confirmed by web search (ies.ed.gov award page, MDRC award notice, uchicago PDF listing).
 
 
 ### L7-05 Partially nested designs: grouping exists in one arm only
@@ -3208,7 +3208,7 @@ Verifier's correction. Advise (0+treat|group) with unique control IDs, plus arm-
 Verifier's reasoning. The partially nested design and the (0+treat|group) specification with unique control pseudo-IDs are right. lme4 drops rows with an NA grouping factor. With unique control IDs, the number of levels stays below the number of observations, so lmer's checks pass, and control rows have all-zero Z columns. The paper is confirmed: Bauer, Sterba & Hallfors (2008), MBR 43, 210-236. The handling is incomplete. Treated participants share a group experience, so their residual (level-1) variance usually differs from the controls'. The heteroscedastic-residual model is the standard partially nested specification in the follow-up literature, but I could not confirm it in the 2008 text itself. lme4 cannot fit arm-specific residual variances. glmmTMB can (dispformula = ~treat), and statsmodels MixedLM cannot directly. Detection by 'all clusters of size 1 in one arm' would also fire on cluster-randomised data where one arm is individually randomised for other reasons, so the design should be declared.
 
 
-Evidence checked. lme4 source R/modular.R (checkNlevels / checkZdims, fetched from GitHub). WebSearch confirmed the Bauer, Sterba & Hallfors 2008 citation (PMC2853949, Vanderbilt PDF). PMC itself was unreachable, so the residual-variance detail was not verified.
+Evidence checked. lme4 source R/modular.R (checkNlevels / checkZdims, fetched from GitHub). Web search confirmed the Bauer, Sterba & Hallfors 2008 citation (PMC2853949, Vanderbilt PDF). PMC itself was unreachable, so the residual-variance detail was not verified.
 
 
 ### L7-06 Singletons and tiny clusters (families with 1-2 children) are a design property, not an error
@@ -3231,7 +3231,7 @@ Verifier's correction. Do not block random slopes on median cluster size. A slop
 Verifier's reasoning. The Clarke (2008) findings are confirmed from the abstract: with two observations per group, the group-level variance is overestimated, and estimates are reliable with about five per group on average. Keeping singletons is right. The random-slope claim is wrong in general. Moment counting applies only when the predictor takes common values across clusters, as with fixed occasions. When a child-level x varies across families, slopes are identified from size-2 clusters. Simulation: 400 families of 2 with continuous x and a family random slope. Default, lbfgs, Powell and Nelder-Mead all reached llf -1248.08 with the same estimates (intercept variance 0.85, covariance 0.15, slope variance 0.27, residual 0.52) against truth (1, 0.2, 0.25, 0.49). Separately, lmer stops by default whenever nobs <= the number of random effects for a term (check.nobs.vs.nRE = 'stop'). Families of exactly 2 with (1+x|family) therefore error in lme4 even though the model is identified. The suite should explain that error, not reinforce it.
 
 
-Evidence checked. scratchpad/L7adv/a1_ident.py, part A. lme4 R/lmerControl.R and R/modular.R from GitHub: check.nobs.vs.nRE = 'stop', and wmsg uses unident <- n <= cmp.val when allow.n = FALSE (lmer). Clarke 2008 abstract via WebSearch (jech.bmj.com/content/62/8/752).
+Evidence checked. \<workdir>/L7adv/a1_ident.py, part A. lme4 R/lmerControl.R and R/modular.R from GitHub: check.nobs.vs.nRE = 'stop', and wmsg uses unident <- n <= cmp.val when allow.n = FALSE (lmer). Clarke 2008 abstract via web search (jech.bmj.com/content/62/8/752).
 
 
 ### L7-07 Within/between decomposition when clusters are tiny: who informs the within effect, and how unreliable the means are
@@ -3254,7 +3254,7 @@ Verifier's correction. Report ICC(2) only together with the sampling ratio: whet
 Verifier's reasoning. Part (a) is verified. On rerun, Mundlak within = FE within = two-child-only estimate = 0.40104, and singletons have xw = 0. This holds for random-intercept Gaussian models only, not with random slopes or in GLMMs. The ICC(2) arithmetic is right (0.333, 0.862). Part (b) overstates. Lüdtke et al. (2008) show that the bias of the manifest mean depends on the sampling ratio, and that the manifest approach can be more accurate when the sampling ratio approaches 100%. In family data where all children of each family are observed, the family mean has no sampling error, so applying the latent-covariate correction is inappropriate. The latent-covariate model also needs SEM-type software (Mplus, lavaan multilevel), not lme4, glmmTMB or statsmodels. Wang & Maxwell (2015) do cover detrending (Psych Methods 20, 63-83).
 
 
-Evidence checked. Re-ran scratchpad/L7/t1_families.py (0.40104 three times). Lüdtke 2008 abstract via WebSearch (acuresearchbank.acu.edu.au, statmodel.com), with the sampling-ratio finding. Wang & Maxwell 2015 abstract via WebSearch (library record mentioning detrending).
+Evidence checked. Re-ran \<workdir>/L7/t1_families.py (0.40104 three times). Lüdtke 2008 abstract via web search (acuresearchbank.acu.edu.au, statmodel.com), with the sampling-ratio finding. Wang & Maxwell 2015 abstract via web search (library record mentioning detrending).
 
 
 ### L7-08 Distinguishable dyads (parent-child): negative dependence, non-identified decompositions, APIM layout
@@ -3277,7 +3277,7 @@ Verifier's correction. Require a declared role variable and a distinguishable or
 Verifier's reasoning. I reproduced the numbers: r = -0.327, random-intercept variance 0.034 with converged False, and (0+role|dyad) variances 0.418 and 3.317 with residual 0.569. These match the observed 2x2 marginal covariance. Kenny's page confirms Pearson r for distinguishable dyads, and his materials note that variance-based methods cannot represent negative nonindependence. The glmmTMB documentation confirms that dispformula = ~0 fixes the Gaussian residual at a small value (default sqrt(.Machine$double.eps)). Gaps: (i) lmer refuses (0+role|dyad) on complete dyads by default, because nobs = nRE triggers check.nobs.vs.nRE = 'stop'. The flat-ridge problem therefore arises in statsmodels and glmmTMB, while lme4 errors. (ii) The detection rule ('cluster size <= 2 plus a within-cluster-varying role') also fires on indistinguishable dyads and on any pair with a covariate that differs (sibling sex, twin birth order). Those need the intraclass correlation, not Pearson r. (iii) On the Python side, statsmodels has no ready marginal model with an estimated unstructured 2x2 covariance.
 
 
-Evidence checked. Re-ran scratchpad/L7/t2_dyads.py. glmmTMB R/glmmTMB.R roxygen from GitHub. lme4 R/modular.R. Kenny via WebSearch (https://davidakenny.net/dyad.htm, bgsu.edu slides).
+Evidence checked. Re-ran \<workdir>/L7/t2_dyads.py. glmmTMB R/glmmTMB.R roxygen from GitHub. lme4 R/modular.R. Kenny via web search (https://davidakenny.net/dyad.htm, bgsu.edu slides).
 
 
 ### L7-09 Growth models: occasions per person, time metric and time centring
@@ -3300,7 +3300,7 @@ Verifier's correction. Identification fails only when every unit has the same tw
 Verifier's reasoning. The non-identification argument for two common occasions is right. My rerun reproduced the same REML llf -929.562 with slope variance from 0.259 to 0.396, all converged. Errors: (1) The 3-wave numbers are misreported. The slope variance is 0.272, and 0.121 is the intercept-slope covariance (the script prints [var0, cov, var1]). (2) 'Optimisers still report convergence' does not apply to lme4. lmer stops by default with 300 persons x 2 random effects = 600 = nobs. It also stops for the identified irregular-time 2-wave case. (3) The blocking rule 'most units have <= 2 occasions' is wrong. With 80% of persons at two waves and 20% at three, all optimisers agreed (llf -1013.335, slope variance about 0.29 against true 0.25). Identification depends on whether any units supply extra moments, not on the majority.
 
 
-Evidence checked. Re-ran scratchpad/L7/t3_twowave.py. New run scratchpad/L7adv/a1_ident.py, part B. lme4 source R/lmerControl.R and R/modular.R (check.nobs.vs.nRE).
+Evidence checked. Re-ran \<workdir>/L7/t3_twowave.py. New run \<workdir>/L7adv/a1_ident.py, part B. lme4 source R/lmerControl.R and R/modular.R (check.nobs.vs.nRE).
 
 
 ### L7-10 Attrition in longitudinal and cluster data: persons and clusters lost as well as rows, with MAR stated precisely
@@ -3323,7 +3323,7 @@ Verifier's correction. State that likelihood analysis is valid under MAR given t
 Verifier's reasoning. The accounting of persons, rows and clusters is right, as are the warning that MAR cannot be tested against MNAR and the time-invariant versus time-varying distinction. Three statements are imprecise or wrong. (1) Likelihood ignorability under MAR also needs a correctly specified joint model, including the covariance structure. When dropout depends on earlier outcomes, a misspecified random-effects or residual structure biases the fixed effects. (2) 'Missing covariates need MI or FIML' is too strong. Complete-case analysis of rows with missing covariates is unbiased for the regression coefficients when covariate missingness does not depend on the outcome given the covariates. It then costs efficiency, not validity. (3) Deleting occasions with a missing time-varying covariate does not 'turn covariate missingness into outcome missingness' in a way that inherits MAR. The deletion mechanism is whatever drives x's missingness. If that depends on y, the deletion is not ignorable. No sources were given and none were checked.
 
 
-Evidence checked. Reasoning from standard missing-data theory (ignorability conditions, and complete-case regression validity when missingness depends only on covariates). No web source confirmed in this session.
+Evidence checked. Reasoning from standard missing-data theory (ignorability conditions, and complete-case regression validity when missingness depends only on covariates). No web source confirmed during the review.
 
 
 ### L7-11 Residual autocorrelation with irregular timestamps: within-unit semivariogram, not a lag-1 ACF
@@ -3369,7 +3369,7 @@ Verifier's correction. Flag a lagged outcome with person-mean centring when T pe
 Verifier's reasoning. The Hamaker & Grasman (2015) finding is confirmed: cluster-mean centring generally biases the autoregressive (within) slope downward. The level-specific N point is sound. Caveats: (1) This is a Nickell-type small-T bias that shrinks as occasions per person grow, so the flag should scale with T. (2) Events are not necessarily nested in sessions within days, because sessions can cross midnight and local time zones move day boundaries. Session and day are then partially crossed, and the L7-01 classifier should be applied rather than assuming nesting. (3) A lagged outcome is outcome-dependent, so this flag cannot run in outcome-blind mode.
 
 
-Evidence checked. WebSearch on Hamaker & Grasman (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4310502/): 'cluster mean centering will in general lead to a downward bias in the parameter estimate of the within-cluster slope (i.e., the autoregressive relationship)'. The full text was not reachable, so the T-dependence is from general Nickell-bias theory.
+Evidence checked. Web search on Hamaker & Grasman (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4310502/): 'cluster mean centering will in general lead to a downward bias in the parameter estimate of the within-cluster slope (i.e., the autoregressive relationship)'. The full text was not reachable, so the T-dependence is from general Nickell-bias theory.
 
 
 ### L7-13 Informative cluster size and informative observation times (app usage, corpus word frequency)
@@ -3392,7 +3392,7 @@ Verifier's correction. Informative cluster size mainly distorts the intercept, c
 Verifier's reasoning. Both sources are confirmed: Seaman, Pavlou & Copas, Stat Med 33(30), 5371-5387 (UCL Discovery 1437178), and Pullenayegum & Lim, SMMR 25(6), 2992-3014, PMID 24855119. The claim that the LMM's 'fixed intercept and slopes target neither' average is overstated for within-cluster covariates. In a simulation with cluster size driven by the random intercept (200 clusters, 40 replicates), the LMM slope for within-cluster x was 0.494 (true 0.5), unaffected. The LMM intercept was 0.144, between the per-cluster mean (-0.011) and the per-observation mean (0.839), as claimed. The corpus 'word frequency = cluster size' identity holds only if frequency is counted from the analysed sample, not from an external norm such as SUBTLEX.
 
 
-Evidence checked. scratchpad/L7adv/a4_ics.py: 'LMM intercept 0.144  LMM slope 0.494  per-obs mean 0.839  mean of cluster means -0.011'. Both citations confirmed by WebSearch.
+Evidence checked. \<workdir>/L7adv/a4_ics.py: 'LMM intercept 0.144  LMM slope 0.494  per-obs mean 0.839  mean of cluster means -0.011'. Both citations confirmed by web search.
 
 
 ### L7-14 Counterbalanced (Latin-square) experiments and restriction of the one-observation-per-cell rule to Gaussian
@@ -3438,7 +3438,7 @@ Verifier's correction. Report N_items and N_subjects as the primary counts for i
 Verifier's reasoning. The two-way classification and level-table approach are correct, and so is the trial- versus item-level VIF weighting point. 'Report N_items and N_subjects as the sample sizes' is an approximation. In crossed designs, the precision and effective df of an item-level predictor depend on the item variance and on the subject-by-predictor slope variance and N_subjects, not on N_items alone (the Westfall/Judd/Kenny power framework). By-subject slopes for an item property are identifiable only if each subject sees several items that differ on that property, which fails in some list designs. The Barr et al. PDF URL is a standard host. The Judd, Westfall & Kenny 2012 PubMed ID was not checked (PubMed blocked).
 
 
-Evidence checked. Reasoning plus the design algebra of crossed random effects. Sources not re-verified (pubmed and pmc unreachable from this session).
+Evidence checked. Reasoning plus the design algebra of crossed random effects. Sources not re-verified (pubmed and pmc unreachable from the review environment).
 
 
 ### L7-16 Trial-level RT and accuracy data: scale of inference, exclusion provenance, sequential effects
@@ -3461,7 +3461,7 @@ Verifier's correction. Classify the interaction of interest as crossover or remo
 Verifier's reasoning. Lo & Andrews (2015) is confirmed (Front Psychol, DOI 10.3389/fpsyg.2015.01171). It argues that transformations distort additive relationships. Overstatements: (1) 'Whether an interaction exists depends on the scale' holds only for removable (non-crossover) interactions. Crossover interactions survive any monotone transformation. (2) The handling, 'refit on the alternative scale and flag a change in sign or significance', creates a garden of forking paths. It must be a pre-declared sensitivity analysis that never replaces the declared scale of inference. (3) A Gamma or inverse-Gaussian GLMM with identity link commits to a particular mean-variance relation and often has convergence problems, so it does not 'avoid' modelling choices. I could not confirm the paper's exact family and link recommendations, or the Baayen & Milin URL.
 
 
-Evidence checked. WebSearch on Lo & Andrews (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4528092/). The full text was not reachable. Scale invariance of crossover interactions is analytic.
+Evidence checked. Web search on Lo & Andrews (https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4528092/). The full text was not reachable. Scale invariance of crossover interactions is analytic.
 
 
 ### L7-17 Single-trial EEG: electrodes and time windows as repeated measures within trial, retained-trial counts, and baseline as covariate
@@ -3484,7 +3484,7 @@ Verifier's correction. Warn rather than error. Recommend ROI aggregation or per-
 Verifier's reasoning. Frömer et al. (2018) is confirmed: single-trial LMMs are 'robust to unequal numbers of observations per cell'. The handling's hard error is misleading. With average-referenced EEG, the values across all channels sum to zero within each trial. A subject:trial random intercept then has exactly zero variance, so the term the error demands carries no information. Channel residual dependence is spatially structured, with negative correlations under average reference, not compound symmetric. Simulation: 32 channels, 200 trials, strong common trial component. After average referencing, the maximum absolute trial mean was 3e-16, the mean off-diagonal channel correlation was -0.0322 (= -1/31) and the statsmodels trial random-intercept variance was 2.6e-11. A trial intercept captures only a common shift. With a channel subset or ROI, the sum-to-zero constraint loosens, but dependence remains structured.
 
 
-Evidence checked. scratchpad/L7adv/a2_multisite_eeg.py (EEG part). WebSearch on Frömer et al. 2018 (PMC5810264, Frontiers epub).
+Evidence checked. \<workdir>/L7adv/a2_multisite_eeg.py (EEG part). Web search on Frömer et al. 2018 (PMC5810264, Frontiers epub).
 
 
 ### L7-18 Corpus data: connectedness of crossed speakers x words, Zipfian dominance, unidentifiable rare-level effects
@@ -3507,7 +3507,7 @@ Verifier's correction. Report that each level's weight saturates under random ef
 Verifier's reasoning. The rank identity S+W-C is verified (rerun: 45, 65, C=3, rank 107), and the connectedness and component point is sound. Two overstatements: (b) With by-word random intercepts, fixed effects are not token-weighted. A word's weight on a word-level coefficient is roughly n_w/(sigma^2 + n_w tau^2), which saturates at 1/tau^2. High-frequency words therefore cannot dominate the way they would in OLS. Token weighting applies only when tau^2 is near 0. (c) For a single-token word, the BLUP shrinkage factor is tau^2/(tau^2+sigma^2). It is near zero only when the word variance is small relative to the residual, which is often but not always the case in RT data. The Lancaster eprint 59866 could not be identified.
 
 
-Evidence checked. Re-ran scratchpad/L7/t4_connect.py. The weight and shrinkage formulas are standard random-intercept algebra. WebSearch for eprints.lancs.ac.uk 59866 found no matching record.
+Evidence checked. Re-ran \<workdir>/L7/t4_connect.py. The weight and shrinkage formulas are standard random-intercept algebra. Web search for eprints.lancs.ac.uk 59866 found no matching record.
 
 
 ### L7-19 Duplicates must be judged against a declared observation key, not whole rows
@@ -3550,7 +3550,7 @@ Verifier's correction. Present the 15% figure as a psychometric reporting conven
 Verifier's reasoning. The ceiling mechanism is confirmed by simulation. With five waves, a 30-point maximum and a true intercept-slope covariance of 0, the share at ceiling rose through 0, 0.03, 0.18, 0.46 and 0.70, and the SD fell from 3.47 to 2.26. The fitted intercept-slope correlation was -0.70 on observed scores against 0.01 on latent scores. Caveats: Terwee et al. (2007) is a quality criterion for health-status questionnaires (positive rating <=15% at the extremes, negative >15%, per reproductions of the table), not a statistical threshold for choosing a model. A binomial model for sum scores assumes exchangeable items with one probability per person. When item-level responses exist, an item-level (explanatory IRT-type) GLMM is preferable, and beta-binomial handles residual over- or under-dispersion only partly.
 
 
-Evidence checked. scratchpad/L7adv/a3_ceiling.py. Terwee 2007 criterion via WebSearch (reproduced criteria tables, research.vu.nl copy).
+Evidence checked. \<workdir>/L7adv/a3_ceiling.py. Terwee 2007 criterion via web search (reproduced criteria tables, research.vu.nl copy).
 
 
 ### L7-21 Domain effect sizes with explicit variance denominators
@@ -3573,7 +3573,7 @@ Verifier's correction. Compute the effect sizes from unconditional (covariate-fr
 Verifier's reasoning. Hedges (2007), JEBS 32(4), 341-370, is the two-level source. Hedges (2011), JEBS 36(3), 346-380, defines five effect sizes for three-level designs, not three-level 'variants' of the same three. An important omission is that computing delta from a model that includes covariates uses residual (conditional) variance components. This inflates d relative to benchmarks, which assume unadjusted SDs. Denominators should come from unconditional variance components, or the adjustment should be stated. Hedges' SE formulas also assume specific designs (equal or known cluster sizes).
 
 
-Evidence checked. WebSearch confirmed Hedges 2011 (RePEc listing, Bohrium summary 'defines five effect sizes') and the Hedges 2007 citation (econpapers). The full texts were not accessed.
+Evidence checked. Web search confirmed Hedges 2011 (RePEc listing, Bohrium summary 'defines five effect sizes') and the Hedges 2007 citation (econpapers). The full texts were not accessed.
 
 
 ### L7-22 Declared design templates that drive the checks and are checked against the data

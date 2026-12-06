@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build lme4 2.1-0 (and the newer deps it needs) from the CRAN GitHub mirror into a private library.
 set -u
-B=/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A-verify
+B=<workdir>/A-verify
 cd $B/rsrc
 export MAKEFLAGS="-j4"
 for p in rbibutils Rdpack reformulas Rcpp lme4; do

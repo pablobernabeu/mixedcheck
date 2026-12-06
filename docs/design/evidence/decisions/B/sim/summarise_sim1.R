@@ -2,7 +2,7 @@
 # singular / nonconvergence rates of the maximal model.
 a <- commandArgs(trailingOnly = TRUE)
 pattern <- if (length(a)) a[1] else "^sim1_S.*\\.csv$"
-dir <- if (length(a) > 1) a[2] else "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out"
+dir <- if (length(a) > 1) a[2] else "<workdir>/B/sim/out"
 fs <- list.files(dir, pattern = pattern, full.names = TRUE)
 d <- do.call(rbind, lapply(fs, read.csv, stringsAsFactors = FALSE))
 d$rej <- as.integer(d$p < 0.05)

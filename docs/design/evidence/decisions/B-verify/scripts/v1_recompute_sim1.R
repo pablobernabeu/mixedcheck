@@ -2,7 +2,7 @@
 # Checks: (1) which files the published small-design summary used (original vs rerun);
 # (2) whether shared strategies reproduce exactly between original and rerun;
 # (3) paired power / Type I differences between rules with Monte Carlo SEs (paired, same data sets).
-B <- "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out"
+B <- "<workdir>/B/sim/out"
 rd <- function(dir, pat) { fs <- list.files(dir, pat, full.names = TRUE); do.call(rbind, lapply(fs, read.csv, stringsAsFactors = FALSE)) }
 orig <- rd(B, "^sim1_S24_I16_.*\\.csv$")
 rer  <- rd(file.path(B, "rerun"), "^sim1_S24_I16_.*\\.csv$")
@@ -40,4 +40,4 @@ out <- rbind(pd(rer, "backoff_sing_or_conv", "backoff_protected"), pd(rer, "lrt0
 out$design <- rep(c(rep("24x16", 5 * 8), rep("48x32", 3 * 4)), length.out = nrow(out))
 num <- sapply(out, is.numeric); out[num] <- lapply(out[num], round, 4)
 print(out, row.names = FALSE)
-write.csv(out, "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out/v1_paired_differences.csv", row.names = FALSE)
+write.csv(out, "<workdir>/B-verify/out/v1_paired_differences.csv", row.names = FALSE)

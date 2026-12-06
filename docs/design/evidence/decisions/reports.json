@@ -105,7 +105,7 @@
     "id": "A-E01",
     "claim": "The engine-independent reference objective (ML and REML with weights, Laplace and AGQ) reproduces lme4 1.1-35.1 and glmmTMB 1.1.8 criteria at their own estimates.",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/common.py; bench/validate_ref.py; output bench/out/validate_ref.txt",
+    "source": "<workdir>/A/bench/common.py; bench/validate_ref.py; output bench/out/validate_ref.txt",
     "result": "All LMMs agree within 4e-10 (including weighted lmer); Laplace agrees with glmmTMB to 1.5e-12. lme4's reported glmer logLik is 5.6e-4 (cbpp) and 2.9e-6 (owls) above the Laplace value at its own estimates."
    },
    {
@@ -168,7 +168,7 @@
     "id": "A-E10",
     "claim": "pymer4 0.9.2 cannot be installed by pip into a working state.",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/pymer4_import.log; dl/pymer4/src/pymer4/__init__.py; gh/pymer4_pyproject.toml",
+    "source": "<workdir>/A/pymer4_import.log; dl/pymer4/src/pymer4/__init__.py; gh/pymer4_pyproject.toml",
     "result": "The wheel declares no dependencies and the docs say 'Do NOT use pip'. Import raises PackageNotInstalledError for broom.mixed; it also requires lmerTest, emmeans, tidyverse, broom, arrow and report. CRAN is unreachable here."
    },
    {
@@ -248,14 +248,14 @@
     "doi_or_url": "https://doi.org/10.18637/jss.v067.i01",
     "status": "verified",
     "supports": "Definitions of the profiled deviance and REML criterion reproduced by the reference objective; lme4 as the reference engine",
-    "verified_fields": "Authors, year, title, journal, volume, issue, pages and DOI, from WebSearch results showing the jstatsoft.org article page and CRAN-mirror citation pages (jstatsoft.org itself was not reachable by WebFetch)"
+    "verified_fields": "Authors, year, title, journal, volume, issue, pages and DOI, from web-search results showing the jstatsoft.org article page and CRAN-mirror citation pages (jstatsoft.org itself was not reachable by web fetch)"
    },
    {
     "apa": "Brooks, M. E., Kristensen, K., van Benthem, K. J., Magnusson, A., Berg, C. W., Nielsen, A., Skaug, H. J., M\u00e4chler, M., & Bolker, B. M. (2017). glmmTMB balances speed and flexibility among packages for zero-inflated generalized linear mixed modeling. The R Journal, 9(2), 378\u2013400.",
     "doi_or_url": "https://doi.org/10.32614/RJ-2017-066",
     "status": "verified",
     "supports": "glmmTMB as the second R reference engine",
-    "verified_fields": "All fields, from WebSearch results showing the R Journal article page, the ETH research collection and a CRAN citation page"
+    "verified_fields": "All fields, from web-search results showing the R Journal article page, the ETH research collection and a CRAN citation page"
    },
    {
     "apa": "Seabold, S., & Perktold, J. (2010). statsmodels: Econometric and statistical modeling with Python. In Proceedings of the 9th Python in Science Conference (pp. 92\u201396).",
@@ -269,21 +269,21 @@
     "doi_or_url": "https://doi.org/10.21105/joss.00862",
     "status": "verified",
     "supports": "pymer4 design (lme4 through rpy2)",
-    "verified_fields": "All fields, from the WebSearch result showing the JOSS paper page"
+    "verified_fields": "All fields, from the web-search result showing the JOSS paper page"
    },
    {
     "apa": "Sigrist, F. (2022). Gaussian process boosting. Journal of Machine Learning Research, 23(232), 1\u201346.",
     "doi_or_url": "https://jmlr.org/papers/v23/20-322.html",
     "status": "verified",
     "supports": "The GPBoost/gpboost engine",
-    "verified_fields": "Author, year, title, journal, volume, issue and pages, from the WebSearch result showing the JMLR listing and PDF header. JMLR issues no DOIs"
+    "verified_fields": "Author, year, title, journal, volume, issue and pages, from the web-search result showing the JMLR listing and PDF header. JMLR issues no DOIs"
    },
    {
     "apa": "Kuznetsova, A., Brockhoff, P. B., & Christensen, R. H. B. (2017). lmerTest package: Tests in linear mixed effects models. Journal of Statistical Software, 82(13), 1\u201326.",
     "doi_or_url": "https://doi.org/10.18637/jss.v082.i13",
     "status": "verified",
     "supports": "Satterthwaite df, which glmm and mixedlm emulate",
-    "verified_fields": "All fields, from WebSearch results showing the DTU Orbit record and the jstatsoft.org page"
+    "verified_fields": "All fields, from web-search results showing the DTU Orbit record and the jstatsoft.org page"
    },
    {
     "apa": "Halekoh, U., & H\u00f8jsgaard, S. (2014). A Kenward-Roger approximation and parametric bootstrap methods for tests in linear mixed models \u2013 The R package pbkrtest. Journal of Statistical Software, 59(9).",
@@ -297,21 +297,21 @@
     "doi_or_url": "https://doi.org/10.1080/10618600.1995.10474663",
     "status": "verified",
     "supports": "Laplace and adaptive Gauss\u2013Hermite definitions used in the reference GLMM objective",
-    "verified_fields": "All fields, from WebSearch results showing the MaRDI and Scilit records; full text not read"
+    "verified_fields": "All fields, from web-search results showing the MaRDI and Scilit records; full text not read"
    },
    {
     "apa": "Harville, D. A. (1977). Maximum likelihood approaches to variance component estimation and to related problems. Journal of the American Statistical Association, 72(358), 320\u2013338.",
     "doi_or_url": "https://doi.org/10.1080/01621459.1977.10480998",
     "status": "verified",
     "supports": "The REML criterion used in the reference objective",
-    "verified_fields": "All fields, from WebSearch results showing the JSTOR record (one secondary list gives pp. 320\u2013340); full text not read"
+    "verified_fields": "All fields, from web-search results showing the JSTOR record (one secondary list gives pp. 320\u2013340); full text not read"
    },
    {
     "apa": "Belenky, G., Wesensten, N. J., Thorne, D. R., Thomas, M. L., Sing, H. C., Redmond, D. P., Russo, M. B., & Balkin, T. J. (2003). Patterns of performance degradation and restoration during sleep restriction and subsequent recovery: A sleep dose-response study. Journal of Sleep Research, 12(1), 1\u201312.",
     "doi_or_url": "https://doi.org/10.1046/j.1365-2869.2003.00337.x",
     "status": "verified",
     "supports": "Source of the sleepstudy benchmark data",
-    "verified_fields": "All fields, from the WebSearch result showing PubMed 12603781"
+    "verified_fields": "All fields, from the web-search result showing PubMed 12603781"
    },
    {
     "apa": "Lesnoff, M., Laval, G., Bonnet, P., Abdicho, S., Workalemahu, A., Kifle, D., Peyraud, A., Lancelot, R., & Thiaucourt, F. (2004). Within-herd spread of contagious bovine pleuropneumonia in Ethiopian highlands. Preventive Veterinary Medicine, 64, 27\u201340.",
@@ -328,7 +328,7 @@
     "verified_fields": "Authors, year, title, journal, volume, issue and pages, from the UNIL Serval and Fribourg repository records. DOI not verified, so it is omitted"
    }
   ],
-  "open_items_for_local_session": [
+  "open_items_for_local_work": [
    {
     "item": "HPC conformance study on ARC htc (SLURM array), with results in /data/educ-intract/educ1242/. Run every benchmark design with 200 to 500 replicates, plus J <= q, Bernoulli crossed and near-singular variants, across lme4 2.1-0, glmmTMB 1.1.15.2, statsmodels 0.15.0, mixedlm and glmm at their latest versions. Add large-n timing and memory runs (1e5 to 1e6 rows, 1e3 to 1e4 groups). Report the rate of non-optimal convergence per engine with Monte Carlo SEs.",
     "kind": "hpc_run",
@@ -371,36 +371,36 @@
    }
   ],
   "files": [
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/capability_table.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/maintenance_table.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/contract_and_tiers.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/benchmark_table.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/benchmark_table.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/engine_summary.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/timing_and_class_summary.txt",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/comparison_rows.json",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/r_reference.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/r_reference.json",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/data",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/common.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/engines.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/run_one.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/drive.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/compare.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/rmap.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/validate_ref.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/capprobe.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/probe2.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/condvar_truth.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/probe_gpb2.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/bench/out",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/pymer4_import.log",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/rpy2_api_build.log",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/rpy2_366_api.log",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/apt_r_base_dev.log",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/pypi_summary.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/pypi",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A/gh"
+   "<workdir>/A/capability_table.md",
+   "<workdir>/A/maintenance_table.md",
+   "<workdir>/A/contract_and_tiers.md",
+   "<workdir>/A/bench/benchmark_table.md",
+   "<workdir>/A/bench/benchmark_table.csv",
+   "<workdir>/A/bench/engine_summary.md",
+   "<workdir>/A/bench/timing_and_class_summary.txt",
+   "<workdir>/A/bench/comparison_rows.json",
+   "<workdir>/A/bench/r_reference.R",
+   "<workdir>/A/bench/r_reference.json",
+   "<workdir>/A/bench/data",
+   "<workdir>/A/bench/common.py",
+   "<workdir>/A/bench/engines.py",
+   "<workdir>/A/bench/run_one.py",
+   "<workdir>/A/bench/drive.py",
+   "<workdir>/A/bench/compare.py",
+   "<workdir>/A/bench/rmap.py",
+   "<workdir>/A/bench/validate_ref.py",
+   "<workdir>/A/bench/capprobe.py",
+   "<workdir>/A/bench/probe2.py",
+   "<workdir>/A/bench/condvar_truth.py",
+   "<workdir>/A/bench/probe_gpb2.py",
+   "<workdir>/A/bench/out",
+   "<workdir>/A/pymer4_import.log",
+   "<workdir>/A/rpy2_api_build.log",
+   "<workdir>/A/rpy2_366_api.log",
+   "<workdir>/A/apt_r_base_dev.log",
+   "<workdir>/A/pypi_summary.py",
+   "<workdir>/A/pypi",
+   "<workdir>/A/gh"
   ]
  },
  "research:re-structure": {
@@ -538,7 +538,7 @@
     "id": "B-E01",
     "claim": "In a small crossed design, the choice of stopping rule moves Type I error from conservative to anticonservative",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/sim1_stopping_rules.R; .../sim/out/sim1_summary_small.csv",
+    "source": "<workdir>/B/sim/sim1_stopping_rules.R; .../sim/out/sim1_summary_small.csv",
     "result": "24 subjects x 16 items, 1,000 replicates per cell, Satterthwaite tests (lme4 1.1-35.1, lmerTest 3.1-3). Type I error for tau = 0/.1/.2/.4: maximal .025/.016/.037/.037; protected .032/.018/.040/.037; back-off on singular or non-convergent .043/.031/.055/.050; LRT(.2) .044/.033/.057/.043; AIC .047/.036/.059/.055; LRT(.05) .055/.042/.068/.080; intercepts only .059/.043/.084/.200."
    },
    {
@@ -1027,7 +1027,7 @@
     "verified_fields": "authors, year, title, journal, DOI; volume, issue and pages not found"
    }
   ],
-  "open_items_for_local_session": [
+  "open_items_for_local_work": [
    {
     "item": "Matuschek et al. (2017) full text: simulation design (numbers of subjects and items, slope-SD grid), the LRT alpha used (.2 is reported only by a secondary source), AIC behaviour, handling of non-convergence",
     "kind": "paywalled_paper",
@@ -1110,28 +1110,28 @@
    }
   ],
   "files": [
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/tables/literature_extraction.tsv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/tables/own_simulations.tsv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/tables/hpc_simulation_plan.tsv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/tables/reference_verification.tsv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/tables/streamB_q3_contract_example.json",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/sim1_stopping_rules.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/sim2_crosslevel.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/sim3_nuisance_order.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/sim4_zcp_coding.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/sim5_reml_masking.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/sim6_singular_df.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/summarise_sim1.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/summarise_sim23.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out/sim1_summary_small.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out/sim1_summary_large.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out/sim2_summary.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out/sim3_summary.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out/sim4_zcp_coding.txt",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out/sim5_reml_masking.txt",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out/sim6_singular_df.txt",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out/rerun",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/src"
+   "<workdir>/B/tables/literature_extraction.tsv",
+   "<workdir>/B/tables/own_simulations.tsv",
+   "<workdir>/B/tables/hpc_simulation_plan.tsv",
+   "<workdir>/B/tables/reference_verification.tsv",
+   "<workdir>/B/tables/streamB_q3_contract_example.json",
+   "<workdir>/B/sim/sim1_stopping_rules.R",
+   "<workdir>/B/sim/sim2_crosslevel.R",
+   "<workdir>/B/sim/sim3_nuisance_order.R",
+   "<workdir>/B/sim/sim4_zcp_coding.R",
+   "<workdir>/B/sim/sim5_reml_masking.R",
+   "<workdir>/B/sim/sim6_singular_df.R",
+   "<workdir>/B/sim/summarise_sim1.R",
+   "<workdir>/B/sim/summarise_sim23.R",
+   "<workdir>/B/sim/out/sim1_summary_small.csv",
+   "<workdir>/B/sim/out/sim1_summary_large.csv",
+   "<workdir>/B/sim/out/sim2_summary.csv",
+   "<workdir>/B/sim/out/sim3_summary.csv",
+   "<workdir>/B/sim/out/sim4_zcp_coding.txt",
+   "<workdir>/B/sim/out/sim5_reml_masking.txt",
+   "<workdir>/B/sim/out/sim6_singular_df.txt",
+   "<workdir>/B/sim/out/rerun",
+   "<workdir>/B/src"
   ]
  },
  "research:scope-reports": {
@@ -1269,7 +1269,7 @@
     "id": "C-E01",
     "kind": "experiment",
     "claim": "Fit and simulation cost per model class",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/scripts/class_cost.R; out/class_cost.csv and out/class_cost.log",
+    "source": "<workdir>/C/scripts/class_cost.R; out/class_cost.csv and out/class_cost.log",
     "result": "40 subjects x 40 items, maximal crossed RE, 1,600 rows, single-threaded, lme4 1.1-35.1 and glmmTMB 1.1.8. Median fit times: lmer 0.17 s; glmmTMB gaussian 0.39; glmer Bernoulli 1.39; glmmTMB Bernoulli 0.68; glmer Poisson 1.42; nbinom2 1.63; beta 1.28; ZIP 0.48; glmmTMB ar1 (800 rows) 0.30; nlme corAR1 0.02. 250 simulations took 0.17 s or less. Projected bootstrap grid (24 x 1,000 x 201 fits): lmer about 230 CPU-h, GLMMs about 920 to 2,190 CPU-h. Projections are inferences from these timings"
    },
    {
@@ -1304,14 +1304,14 @@
     "id": "C-E06",
     "kind": "literature",
     "claim": "GLMM use and reporting in psychology",
-    "source": "Bono et al. (2021) via WebSearch (PubMed 33967923, Frontiers full-text snippets)",
+    "source": "Bono et al. (2021) via web search (PubMed 33967923, Frontiers full-text snippets)",
     "result": "118 analyses from 80 articles (2018). 50% nominal and 36.4% interval or ratio outcomes. Family table: binomial 23 (19.5%), Poisson 11 (9.3%), NB 3 (2.5%). Overdispersion mentioned in 9.3%. Covariance structure reported in 10 of 72 analyses (13.9%). Distribution or link unstated in more than half. lme4 in 24 (64.9% of those reporting software)"
    },
    {
     "id": "C-E07",
     "kind": "literature",
     "claim": "Usage and reporting of LMMs, multilevel models, ordinal and Bayesian analyses",
-    "source": "WebSearch abstracts: Meteyard & Davies (2020); Luo et al. (2021); Dedrick et al. (2009); Liddell & Kruschke (2018); van de Schoot et al. (2017); Linck & Cunnings (2015)",
+    "source": "Web-search abstracts: Meteyard & Davies (2020); Luo et al. (2021); Dedrick et al. (2009); Liddell & Kruschke (2018); van de Schoot et al. (2017); Linck & Cunnings (2015)",
     "result": "Survey n = 163 and review of 400 LMM papers; 301 multilevel articles in 19 journals; 99 articles, mostly two-level; 100% of the ordinal analyses used metric models; 1,579 Bayesian psychology articles 1990-2015; binary outcomes not uncommon in L2 research"
    },
    {
@@ -1325,7 +1325,7 @@
     "id": "C-E09",
     "kind": "documentation",
     "claim": "Typst tags PDFs by default from 0.14",
-    "source": "WebSearch: typst.app changelog 0.14.0 and blog",
+    "source": "Web search: typst.app changelog 0.14.0 and blog",
     "result": "0.14.0 (2025-10-24): tagged by default; opt-in PDF/UA-1"
    },
    {
@@ -1374,7 +1374,7 @@
     "id": "C-E16",
     "kind": "policy",
     "claim": "UK output-checking thresholds and graph rules",
-    "source": "WebSearch snippets: ONS SRS guidance (Feb 2025); DfE SDC policy (June 2025); UK Data Service SDC Handbook v2.0; SACRO guide",
+    "source": "Web-search snippets: ONS SRS guidance (Feb 2025); DfE SDC policy (June 2025); UK Data Service SDC Handbook v2.0; SACRO guide",
     "result": "Default threshold of 10 under principles-based checking; scatter points typically one data subject; binned scatter generally non-disclosive; outliers generally not permitted; graphs follow table principles. Residuals section of the Handbook not read"
    },
    {
@@ -1388,7 +1388,7 @@
     "id": "C-E18",
     "kind": "policy",
     "claim": "GDPR recitals and ICO guidance",
-    "source": "WebSearch reproductions (gdpr-text.com, gdpr-info.eu) and secondary reports of the ICO guidance",
+    "source": "Web-search reproductions (gdpr-text.com, gdpr-info.eu) and secondary reports of the ICO guidance",
     "result": "Recital 26: pseudonymised data attributable with additional information are personal data, judged by 'all the means reasonably likely to be used, such as singling out'. Recital 38: children merit specific protection. ICO guidance published 28 March 2025 (identifiability spectrum, motivated intruder). Primary texts not opened"
    },
    {
@@ -1402,7 +1402,7 @@
     "id": "C-E20",
     "kind": "policy",
     "claim": "JARS-Quant items relevant to diagnostics",
-    "source": "WebSearch summaries of the APA JARS-Quant Table 1 and its mirrors",
+    "source": "Web-search summaries of the APA JARS-Quant Table 1 and its mirrors",
     "result": "Data diagnostics (exclusion, imputation, outlier handling, distribution analyses, transformations); analytic strategy; effect sizes and CIs; separate SEM and Bayesian modules but none for multilevel models"
    },
    {
@@ -1416,7 +1416,7 @@
     "id": "C-E22",
     "kind": "documentation",
     "claim": "Browser print gives a tagged PDF",
-    "source": "WebSearch: PDF Association article and Chromium blog (July 2020)",
+    "source": "Web search: PDF Association article and Chromium blog (July 2020)",
     "result": "Chrome 85 generates tagged PDFs with Save as PDF; no PDF/UA claim; headless mode needs specific flags. Partly verified"
    }
   ],
@@ -1426,7 +1426,7 @@
     "doi_or_url": "https://doi.org/10.1037/amp0000191",
     "status": "verified",
     "supports": "JARS-Quant data-diagnostics and analytic-strategy items",
-    "verified_fields": "All fields via WebSearch (APA press release, University of Kentucky and Drexel records)"
+    "verified_fields": "All fields via web search (APA press release, University of Kentucky and Drexel records)"
    },
    {
     "apa": "Bolker, B. M., Brooks, M. E., Clark, C. J., Geange, S. W., Poulsen, J. R., Stevens, M. H. H., & White, J.-S. S. (2009). Generalized linear mixed models: A practical guide for ecology and evolution. Trends in Ecology & Evolution, 24(3), 127\u2013135.",
@@ -1583,7 +1583,7 @@
     "verified_fields": "Authors and DOI from CITATION.cff at v1.11.9 (which still lists version 1.10); version and date from PyPI; DOI not resolved"
    }
   ],
-  "open_items_for_local_session": [
+  "open_items_for_local_work": [
    {
     "item": "Read the full texts: Meteyard & Davies (2020) Table 7 and Appendix 5; Bono et al. (2021) results tables; Luo et al. (2021); Dedrick et al. (2009); van de Schoot et al. (2017)",
     "kind": "paywalled_paper",
@@ -1627,28 +1627,28 @@
    {
     "item": "Verify Kleiber and Zeileis's rootogram paper before citing it for count models",
     "kind": "other",
-    "why": "Named in q5_plot_types.csv as a candidate but not verified in this session"
+    "why": "Named in q5_plot_types.csv as a candidate but not verified when the report was written"
    }
   ],
   "files": [
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/q2_model_class_matrix.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/q2_roadmap.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/q5_report_outputs.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/q5_plot_types.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/q5_standards_to_report_elements.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/q5_privacy_and_accessibility_defaults.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/references_C.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/scripts/class_cost.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/scripts/class_warn_rates.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/scripts/news_classes.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/scripts/plot_leakage.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/scripts/contrast.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/out/class_cost.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/out/class_warn_rates.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/out/class_warn_rates_raw.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/out/news_class_counts.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/out/contrast_okabe_ito.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/C/out/leak/plot_leakage.json"
+   "<workdir>/C/q2_model_class_matrix.csv",
+   "<workdir>/C/q2_roadmap.csv",
+   "<workdir>/C/q5_report_outputs.csv",
+   "<workdir>/C/q5_plot_types.csv",
+   "<workdir>/C/q5_standards_to_report_elements.csv",
+   "<workdir>/C/q5_privacy_and_accessibility_defaults.csv",
+   "<workdir>/C/references_C.csv",
+   "<workdir>/C/scripts/class_cost.R",
+   "<workdir>/C/scripts/class_warn_rates.R",
+   "<workdir>/C/scripts/news_classes.py",
+   "<workdir>/C/scripts/plot_leakage.py",
+   "<workdir>/C/scripts/contrast.py",
+   "<workdir>/C/out/class_cost.csv",
+   "<workdir>/C/out/class_warn_rates.csv",
+   "<workdir>/C/out/class_warn_rates_raw.csv",
+   "<workdir>/C/out/news_class_counts.csv",
+   "<workdir>/C/out/contrast_okabe_ito.csv",
+   "<workdir>/C/out/leak/plot_leakage.json"
   ]
  },
  "research:packaging-names-licence": {
@@ -1819,14 +1819,14 @@
     "id": "D-E01",
     "claim": "Current CRAN metadata of the 15 packages",
     "kind": "registry_metadata",
-    "source": "https://raw.githubusercontent.com/cran/<pkg>/master/DESCRIPTION; table /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/q6_package_table.md",
+    "source": "https://raw.githubusercontent.com/cran/<pkg>/master/DESCRIPTION; table <workdir>/D/out/q6_package_table.md",
     "result": "lme4 2.1-0 (2026-10-23): GPL (>= 2), compiled, R >= 3.6, LinkingTo Matrix (>= 1.5-0). glmmTMB 1.1.15.2: AGPL-3, compiled. reformulas 0.4.4: GPL-3. Matrix 1.7-6: R >= 4.4. performance 0.19.0, insight 1.7.0 and bayestestR 0.20.0: GPL-3, pure R. datawizard 1.5.0: MIT. DHARMa 0.5.0: GPL (>= 3), imports lme4, qgam and gap. HLMdiag 0.5.1: GPL-2, compiled, lme4 in Suggests. lmerTest 3.2-1 and pbkrtest 0.5.5: GPL (>= 2). jsonlite 2.0.0: MIT, compiled, no dependencies. whisker 0.4.1: GPL-3, last release 2022-12-05. quarto 1.5.1: MIT."
    },
    {
     "id": "D-E02",
     "claim": "Recursive hard-dependency footprint of plausible Imports sets",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/scripts/footprint.py; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/q6_footprint_sets.md",
+    "source": "<workdir>/D/scripts/footprint.py; <workdir>/D/out/q6_footprint_sets.md",
     "result": "Packages including LinkingTo, then compiled non-recommended: Matrix+jsonlite 3 (1). +lme4 14 (7; cmake for nloptr). +performance 18 (still 7). +DHARMa 94 (49; shiny, plotly, httpuv, curl, openssl via qgam and gap). +glmmTMB 65 (34). +lmerTest+pbkrtest 61 (31). +quarto 33 (18). +ggplot2 20 (8). Everything together 118 (59)."
    },
    {
@@ -1882,14 +1882,14 @@
     "id": "D-E10",
     "claim": "A package with engines in Suggests works and passes R CMD check",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/exp_suggests/ ; summary /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/q6_suggests_experiment.md",
+    "source": "<workdir>/D/exp_suggests/ ; summary <workdir>/D/out/q6_suggests_experiment.md",
     "result": "Run on R 4.3.3 with lme4 1.1-35.1 and glmmTMB 1.1.8. R CMD check exited 0 both normally and with _R_CHECK_DEPENDS_ONLY_=true; the remaining warnings came only from the demo (locale, missing Rd). Without lme4, the tests skipped Stream A. lmerMod, glmerMod, lmerModLmerTest, afex mixed and glmmTMB objects dispatched correctly without importing lme4. library() loaded 4 namespaces with Suggests and 12 with Imports (median 0.475 s against 0.644 s)."
    },
    {
     "id": "D-E11",
     "claim": "Name availability",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/scripts/name_check.py; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/name_availability.tsv; controls in name_controls.tsv; table in q7_names_and_monorepo.md",
+    "source": "<workdir>/D/scripts/name_check.py; <workdir>/D/out/name_availability.tsv; controls in name_controls.tsv; table in q7_names_and_monorepo.md",
     "result": "30 names were checked against the cran and bioc GitHub mirrors (git ls-remote; archived packages and case-insensitive matches confirmed with controls), the PyPI simple index (933,753 projects) with exact and ultranormalised matching, conda-forge channeldata (34,956 names) and the feedstock repositories. All were free except mmcheck, which is taken on PyPI. R-universe could not be reached. Web searches found nothing called lmecheck or mixedcheck; mixedcheck searches drift to the audio tools 'MixChecker' and 'Mix Check Studio'."
    },
    {
@@ -1973,7 +1973,7 @@
     "id": "D-E23",
     "claim": "requires_python of current releases",
     "kind": "registry_metadata",
-    "source": "https://pypi.org/pypi/<name>/json; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/scripts/last_supporting.py",
+    "source": "https://pypi.org/pypi/<name>/json; <workdir>/D/scripts/last_supporting.py",
     "result": "statsmodels 0.15.0 >= 3.10; numpy 2.5.4 >= 3.12; pandas 3.1.1 >= 3.11; scipy 1.18.1 >= 3.12; matplotlib 3.11.2 >= 3.11. On Python 3.10 the newest installable versions are numpy 2.2.6, scipy 1.15.3 and pandas 2.3.3; on 3.11 they are numpy 2.4.6, scipy 1.17.1 and pandas 3.1.1. numpy 2.3, scipy 1.16 and pandas 3.0 need >= 3.11."
    },
    {
@@ -1994,14 +1994,14 @@
     "id": "D-E26",
     "claim": "CRAN practice on licence combinations",
     "kind": "registry_metadata",
-    "source": "171 cached DESCRIPTION files under /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/dl/desc",
+    "source": "171 cached DESCRIPTION files under <workdir>/D/dl/desc",
     "result": "25 permissively licensed packages have GPL-family hard dependencies (for example datawizard imports insight; effectsize and see import performance and parameters; shiny, rmarkdown and quarto import htmltools; later, plyr and reshape2 link Rcpp). lme4 imports minqa (GPL-2) and reformulas (GPL-3). glmmTMB (AGPL-3) links TMB (GPL-2)."
    },
    {
     "id": "D-E27",
     "claim": "FSF view on GPL libraries and on MIT/Expat compatibility",
     "kind": "documentation",
-    "source": "WebSearch snippets of gnu.org/licenses/gpl-faq.html#IfLibraryIsGPL and of a GWDG mirror of license-list.html (gnu.org unreachable)",
+    "source": "Web-search snippets of gnu.org/licenses/gpl-faq.html#IfLibraryIsGPL and of a GWDG mirror of license-list.html (gnu.org unreachable)",
     "result": "Partly verified: the FSF says a program using a GPL library must be under the GPL or a GPL-compatible licence, and describes Expat as 'compatible with the GNU GPL'."
    },
    {
@@ -2022,7 +2022,7 @@
     "id": "D-E30",
     "claim": "Oxford open-source release rule",
     "kind": "policy",
-    "source": "WebSearch snippet of researchsupport.admin.ox.ac.uk/node/111126 (unreachable)",
+    "source": "Web-search snippet of researchsupport.admin.ox.ac.uk/node/111126 (unreachable)",
     "result": "Unverified: researchers may release software under an open-source licence with the approval of their head of department or a delegate, and should contact Oxford University Innovation if there is commercial potential. The IP policy is in Statute XVI Part B."
    }
   ],
@@ -2196,14 +2196,14 @@
     "verified_fields": "None; seen only as a search snippet, and the page was unreachable. Title approximate."
    }
   ],
-  "open_items_for_local_session": [
+  "open_items_for_local_work": [
    {
     "item": "On ARC (htc), run 'module spider R', 'module spider Python' and check that Apptainer is available. Time single-core source installs of (a) Matrix+jsonlite, (b) lme4 2.1-0 and (c) glmmTMB 1.1.15.2 into a scratch library, recording the R version and whether glmmTMB fails through Deriv's R >= 4.5 requirement.",
     "kind": "hpc_run",
-    "why": "Decides whether R >= 4.2 is workable on ARC or whether the simulations need a container. Also measures the real install cost behind the Imports-versus-Suggests choice. The background compile in this session was not permitted."
+    "why": "Decides whether R >= 4.2 is workable on ARC or whether the simulations need a container. Also measures the real install cost behind the Imports-versus-Suggests choice. The environment did not permit a background compile."
    },
    {
-    "item": "Re-run the Suggests demo (/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/exp_suggests) with current lme4 2.1-0 and glmmTMB 1.1.15.2 on R 4.6. In rocker/r-ver containers for R 4.2.0, 4.2.3 and 4.3.3, test whether install.packages('lme4') succeeds with the bundled Matrix.",
+    "item": "Re-run the Suggests demo (<workdir>/D/exp_suggests) with current lme4 2.1-0 and glmmTMB 1.1.15.2 on R 4.6. In rocker/r-ver containers for R 4.2.0, 4.2.3 and 4.3.3, test whether install.packages('lme4') succeeds with the bundled Matrix.",
     "kind": "other",
     "why": "This environment has lme4 1.1-35.1, glmmTMB 1.1.8 and no CRAN access. The finding that lme4 2.x cannot be installed on older R with its bundled Matrix is inferred from metadata, not run."
    },
@@ -2220,29 +2220,29 @@
    {
     "item": "Run pak::pkg_name_check('mixedcheck') and pak::pkg_name_check('lmecheck'), query the r-universe.dev search API, and confirm that the live CRAN policy matches revision 6985. Then choose the name and rename the GitHub repository before any public release.",
     "kind": "other",
-    "why": "R-universe, CRAN web pages and PyPI's prohibited-names list could not be checked from this session."
+    "why": "R-universe, CRAN web pages and PyPI's prohibited-names list could not be checked when the report was written."
    }
   ],
   "files": [
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/q6_package_table.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/q6_footprint_sets.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/footprint.json",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/q6_suggests_experiment.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/q7_names_and_monorepo.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/name_availability.tsv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/name_controls.tsv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/q10_versions.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/out/q10_licence.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/scripts/fetch_desc.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/scripts/footprint.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/scripts/show_desc.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/scripts/pypi_meta.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/scripts/last_supporting.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/scripts/name_check.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/exp_suggests/",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/dl/desc/",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/dl/policy/",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/dl/web/"
+   "<workdir>/D/out/q6_package_table.md",
+   "<workdir>/D/out/q6_footprint_sets.md",
+   "<workdir>/D/out/footprint.json",
+   "<workdir>/D/out/q6_suggests_experiment.md",
+   "<workdir>/D/out/q7_names_and_monorepo.md",
+   "<workdir>/D/out/name_availability.tsv",
+   "<workdir>/D/out/name_controls.tsv",
+   "<workdir>/D/out/q10_versions.md",
+   "<workdir>/D/out/q10_licence.md",
+   "<workdir>/D/scripts/fetch_desc.py",
+   "<workdir>/D/scripts/footprint.py",
+   "<workdir>/D/scripts/show_desc.py",
+   "<workdir>/D/scripts/pypi_meta.py",
+   "<workdir>/D/scripts/last_supporting.py",
+   "<workdir>/D/scripts/name_check.py",
+   "<workdir>/D/exp_suggests/",
+   "<workdir>/D/dl/desc/",
+   "<workdir>/D/dl/policy/",
+   "<workdir>/D/dl/web/"
   ]
  },
  "research:declarations-data": {
@@ -2251,7 +2251,7 @@
    {
     "question": "Q4",
     "decision": "Make declarations optional by default and required by mode. (1) Checks whose inputs the data fix exactly run from the data every time: label incidence (nested, crossed or partially crossed), within/between status, cluster sizes, rank and connectivity. (2) Checks that depend on things the data cannot reveal run only from a declaration. These are ID scope (reused local labels versus the same unit), the randomisation unit and blocking, the observation key, variable roles and their timing relative to assignment, focal estimands, dyad roles and the EEG reference. Without a declaration such a check reports 'not assessable' or 'ambiguous' and names the field to declare. It never guesses or silently recodes. (3) The schema enforces a minimal set in three situations: confirmatory goal, outcome-blind or preregistration export, and trial features. The set is units with id_scope for every nested_in, observation.key, variables (outcome and assigned) and estimands, plus assignment.unit for cluster_randomised, multisite, stepped_wedge and partially_nested. (4) Both languages get draft_design(), which writes a declaration pre-filled from inference, with each inferred entry marked as x-inferred. It counts as a declaration only after the user edits or accepts it, and its hash and timestamp go into provenance.",
-    "rationale": "The experiments show that the ambiguities that matter cannot be settled from data. Reused labels and genuine crossing give identical incidence (E-E01). Recovering them from the outcome is weak where it matters most, and the outcome is off limits in outcome-blind mode anyway. Inferring the randomisation unit fails after one miscoded row in 2,000 and always fails for stepped-wedge designs (E-E02). Inferring the observation key is circular, because continuous measures make rows unique (E-E03). Real teaching datasets carry these problems: in mlmRev::Exam, student IDs are local to school and 4 (school, student) pairs are duplicated (E-E03, E-E04). Every design tool reviewed takes structure as declared input and infers none of it: DeclareDesign/fabricatr, designr, faux, simr and mixedpower. randomizr checks declared nesting against data (E-E08 to E-E11). Requiring a declaration everywhere would block diagnose(fit) on models users have already fitted and quick exploratory use, and would add support load for a single maintainer. The fallback with 'inferred' wording follows the L7-22 verifier.",
+    "rationale": "The experiments show that the ambiguities that matter cannot be settled from data. Reused labels and genuine crossing give identical incidence (E-E01). Recovering them from the outcome is weak where it matters most, and the outcome is off limits in outcome-blind mode anyway. Inferring the randomisation unit fails after one miscoded row in 2,000 and always fails for stepped-wedge designs (E-E02). Inferring the observation key is circular, because continuous measures make rows unique (E-E03). Real teaching datasets carry these problems: in mlmRev::Exam, student IDs are local to school and 4 (school, student) pairs are duplicated (E-E03, E-E04). Every design tool reviewed takes structure as declared input and infers none of it: DeclareDesign/fabricatr, designr, faux, simr and mixedpower. randomizr checks declared nesting against data (E-E08 to E-E11). Requiring a declaration everywhere would block diagnose(fit) on models users have already fitted and quick exploratory use, and would add support load for a single maintainer. The fallback with 'inferred' wording follows the verification of L7-22.",
     "confidence": "high",
     "alternatives_rejected": [
      {
@@ -2275,7 +2275,7 @@
    },
    {
     "question": "Q4-schema-format",
-    "decision": "Use one canonical JSON declaration per dataset, validated by a JSON Schema (draft 2020-12) vendored byte-identically in both packages. The draft is /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/schema/design.schema.json. Its table block is a subset of Frictionless Table Schema v2: fields with type, categories and categoriesOrdered, missingValues including labelled sentinel codes, primaryKey and uniqueKeys. Frictionless tools can therefore read the CSV typing. Both readers apply the same strict rules: UTF-8 without BOM, NFC strings, duplicate keys rejected, null, NaN and Infinity rejected, and types coerced from the schema, never from the parser. The hash is SHA-256 of the RFC 8785 (JCS) canonical form. In the packages, validation consists of structural checks generated from the schema, so no V8 is needed in R and no rpds-py in Python. Full JSON Schema validation runs in monorepo CI and as an optional Python extra. YAML is accepted only for authoring: it is read with every scalar as a string, coerced by the schema and stored as JSON.",
+    "decision": "Use one canonical JSON declaration per dataset, validated by a JSON Schema (draft 2020-12) vendored byte-identically in both packages. The draft is <workdir>/E/schema/design.schema.json. Its table block is a subset of Frictionless Table Schema v2: fields with type, categories and categoriesOrdered, missingValues including labelled sentinel codes, primaryKey and uniqueKeys. Frictionless tools can therefore read the CSV typing. Both readers apply the same strict rules: UTF-8 without BOM, NFC strings, duplicate keys rejected, null, NaN and Infinity rejected, and types coerced from the schema, never from the parser. The hash is SHA-256 of the RFC 8785 (JCS) canonical form. In the packages, validation consists of structural checks generated from the schema, so no V8 is needed in R and no rpds-py in Python. Full JSON Schema validation runs in monorepo CI and as an optional Python extra. YAML is accepted only for authoring: it is read with every scalar as a string, coerced by the schema and stored as JSON.",
     "rationale": "A prototype showed identical SHA-256 hashes in R (jsonlite 1.8.8 plus a JCS serialiser of about 70 lines) and Python (json plus rfc8785 0.1.4) for 6 example declarations and an edge-case file (E-E05). It also showed identical parsed-table hashes for all 10 fixtures, using read.csv in R and pandas in Python driven by the declared types (E-E07). Three hazards would break parity without explicit rules. jsonlite keeps duplicate keys while Python keeps the last one. jsonlite returns named list() for {} and list() for []. In a C locale R printed <U+00FC> escapes and needed a hand-written shortest round-trip float formatter. YAML typing diverges between R yaml 2.3.8 and PyYAML 6.0.3 for y/n, 1_000, 1,000, 12:30 and dates. Both parsers turn NO into false, 007 into 7 and 2026.10 into 2026.1 (E-E06). Frictionless v2 already covers typing, level order, labelled missing values and keys (E-E12), but R frictionless 2.0.x does not yet support categories (E-E13). The JSON Schema validators carry heavy dependencies: V8/libv8 in R, rpds-py in Python (E-E20).",
     "confidence": "high",
     "alternatives_rejected": [
@@ -2297,7 +2297,7 @@
      },
      {
       "option": "A single design-type enum",
-      "why_not": "Cannot express combinations such as a longitudinal multisite cluster RCT (L7-22 verifier). Compositional feature tags with conditional requirements replace it."
+      "why_not": "Cannot express combinations such as a longitudinal multisite cluster RCT (verification of L7-22). Compositional feature tags with conditional requirements replace it."
      }
     ],
     "revisit_if": "R frictionless adds categories and fieldsMatch support, in which case consider shipping the declaration as a Data Package profile. Or a dependency-light JSON Schema validator becomes available in R."
@@ -2305,7 +2305,7 @@
    {
     "question": "Q4-schema-vocabulary",
     "decision": "Adopt draft vocabulary 0.1.0 with these blocks: schema_version (the only required field), goal, features (non-exclusive tags), table, units (name, columns, nested_in, id_scope, membership, role), crossings (with an optional list column), observation (unit, key, time with kind, within, ISO 8601 resolution and IANA time zone), assignment (column, unit, randomised, blocks, scheme, control_level, time_varying), variables (role, derived_from, bounds, measurement), estimands (id, term, kind, focal), dyad, eeg, imputation, provenance (created, author, outcome_seen attestation, data hash) and x-* extensions. Unknown keys are errors, so a misspelt nested_in cannot be silently ignored. The behaviour when each field is missing is listed in tables/q4_declaration_fields.csv.",
-    "rationale": "Each field maps onto a catalogue check or a reporting item. These include L1-01/L7-01 (id_scope), L7-03 and CONSORT cluster items 3a/7a/12a (assignment.unit, blocks), L1-15/L7-19 (key), L7-11/L7-12 (time zone and resolution), the critic gap on roles, L7-08 (dyad), L7-17 (eeg) and the multiple-imputation gap. The 6 examples validate. All 7 invalid files are rejected with specific messages, among them nested_in without id_scope, a typo key, and confirmatory goal without estimands.",
+    "rationale": "Each field maps onto a catalogue check or a reporting item. These include L1-01/L7-01 (id_scope), L7-03 and CONSORT cluster items 3a/7a/12a (assignment.unit, blocks), L1-15/L7-19 (key), L7-11/L7-12 (time zone and resolution), the completeness-check gap on roles, L7-08 (dyad), L7-17 (eeg) and the multiple-imputation gap. The 6 examples validate. All 7 invalid files are rejected with specific messages, among them nested_in without id_scope, a typo key, and confirmatory goal without estimands.",
     "confidence": "medium",
     "alternatives_rejected": [
      {
@@ -2360,12 +2360,12 @@
    {
     "question": "Q8-zoo",
     "decision": "Adopt the 30-fixture pathology zoo in tables/q8_pathology_zoo.csv, starting from the 10 prototyped fixtures: Z01 with its matched negative, Z02, Z04, Z07, Z08, Z09, Z11, Z13 and Z17. Each fixture has a seeded generator with its parameters, a tiny stored instance, a matched negative, a declaration whose table block types the CSV, the preliminary formula, by-construction expected findings with catalogue item links and a tier (T0/T1/T2), and a data hash. On ARC the same generators produce grids over J, n_j, imbalance and family, to estimate each check's false-flag rate under the matched negative and its detection rate under the planted problem. Results go to /data/educ-intract/educ1242/.",
-    "rationale": "An independent R recomputation reproduced all 11 by-construction quantities. Parsed-table hashes agree between R and Python for all 10 fixtures (E-E07). Every catalogue item that needs a positive and a negative case (L6-10) is covered, and the completeness critic's call for validation simulations is met.",
+    "rationale": "An independent R recomputation reproduced all 11 by-construction quantities. Parsed-table hashes agree between R and Python for all 10 fixtures (E-E07). Every catalogue item that needs a positive and a negative case (L6-10) is covered, and the completeness check's call for validation simulations is met.",
     "confidence": "high",
     "alternatives_rejected": [
      {
       "option": "Goldens produced by running the suite itself",
-      "why_not": "Risks approving existing bugs (L6-10 verifier). By-construction expectations are independent anchors."
+      "why_not": "Risks approving existing bugs (verification of L6-10). By-construction expectations are independent anchors."
      }
     ],
     "revisit_if": "The validation runs show a check with an uncontrolled false-flag rate. Its fixture grid then needs refinement before the threshold ships."
@@ -2376,49 +2376,49 @@
     "id": "E-E01",
     "claim": "Outcome-free data cannot distinguish reused class labels (true nesting) from genuine crossing, and the outcome distinguishes them reliably only when the label variance is large",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/exp1_reuse_vs_crossing.R; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp1_reuse_vs_crossing.csv",
+    "source": "<workdir>/E/scripts/exp1_reuse_vs_crossing.R; <workdir>/E/out/exp1_reuse_vs_crossing.csv",
     "result": "Identical incidence by construction (4 labels in all 20 schools, fill rate 1). The ML log-likelihood picked the true structure in 19.5 to 82.5% of replicates (ties 2.5 to 42%) at label SD 0.05 to 0.1, in 54.5 to 99.5% at SD 0.2, and in 96 to 100% at SD 0.4 with 20 schools (school SD 0.4, residual SD 1, 200 replicates per cell, lme4 1.1-35.1)"
    },
    {
     "id": "E-E02",
     "claim": "Inferring the randomisation unit as the coarsest level with constant treatment is brittle",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/exp2_randomisation_unit.py; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp2_randomisation_unit.csv",
+    "source": "<workdir>/E/scripts/exp2_randomisation_unit.py; <workdir>/E/out/exp2_randomisation_unit.csv",
     "result": "School-randomised CRT (1,200 rows): correct 100% with no errors, 54.7% with 0.05% miscoded rows, 0.2% with 0.5%. Stepped wedge: 0%. Individual randomisation in 10 mostly singleton families: wrongly inferred as family-level 8.2%. Unblocked class randomisation: at least 99.9% correct (2,000 replicates)"
    },
    {
     "id": "E-E03",
     "claim": "Inferring the observation key is circular, and a teaching dataset has local IDs and duplicate keys",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/exp3_key_inference.R; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp3_key_inference.csv; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp3_exam_duplicate_keys.txt",
+    "source": "<workdir>/E/scripts/exp3_key_inference.R; <workdir>/E/out/exp3_key_inference.csv; <workdir>/E/out/exp3_exam_duplicate_keys.txt",
     "result": "sleepstudy: Reaction alone is a minimal key. fhch2010: (id, item) is a key. Exam: every minimal key contains a score column; (school, student) has 4 duplicated pairs (8 rows), one pair of different sex; 322 of 650 student labels occur in more than one school"
    },
    {
     "id": "E-E04",
     "claim": "Public R datasets carry the structural pathologies the suite targets",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/exp4_public_data_structure.R; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp4_pair_audit.csv; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp4_cluster_sizes.csv",
+    "source": "<workdir>/E/scripts/exp4_public_data_structure.R; <workdir>/E/out/exp4_pair_audit.csv; <workdir>/E/out/exp4_cluster_sizes.csv",
     "result": "ScotsSec: 61.5% of primaries feed more than one secondary (1 component). star: class type constant in all 1,387 teacher x grade cells, 3.85% of students change school, 62.8% have more than one teacher. guImmun: 1,063 of 1,595 families are singletons. InstEval: fill rate 2.2%, connected. nlme::RatPupWeight: dose constant within all 27 litters"
    },
    {
     "id": "E-E05",
     "claim": "With strict reading rules and RFC 8785 canonicalisation, R and Python read declarations identically",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/decl_read.py; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/decl_read.R; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/schema",
+    "source": "<workdir>/E/scripts/decl_read.py; <workdir>/E/scripts/decl_read.R; <workdir>/E/schema",
     "result": "Identical SHA-256 for 6 examples and an edge-case file after two R fixes (C-locale <U+xxxx> escapes; shortest round-trip floats). jsonlite 1.8.8 keeps duplicate keys and returns named list() for {}. Python rejected all 7 schema-invalid files and the BOM, NFD and NaN cases; the R prototype (no schema validation) rejected null, duplicates, BOM, NFD and NaN"
    },
    {
     "id": "E-E06",
     "claim": "YAML parsers in R and Python type declaration-like scalars differently",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/yaml_compare.txt; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/yaml_r.tsv; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/yaml_pyyaml.tsv",
+    "source": "<workdir>/E/out/yaml_compare.txt; <workdir>/E/out/yaml_r.tsv; <workdir>/E/out/yaml_pyyaml.tsv",
     "result": "R yaml 2.3.8 vs PyYAML 6.0.3 differ on y and n (logical vs string), 1_000 (string vs 1000), 1,000 (NA with warning vs string), 12:30 (string vs 750) and 2026-11-07 (string vs date). Both turn NO into false, 007 into 7 and 2026.10 into 2026.1"
    },
    {
     "id": "E-E07",
     "claim": "Zoo fixtures with a Frictionless-typed table block parse identically in R and Python, and their by-construction expectations hold",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/zoo_generate.py; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/zoo_check.R; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/zoo_check_R.txt; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/table_hash_R.tsv",
+    "source": "<workdir>/E/scripts/zoo_generate.py; <workdir>/E/scripts/zoo_check.R; <workdir>/E/out/zoo_check_R.txt; <workdir>/E/out/table_hash_R.tsv",
     "result": "10 fixtures with 66,735 bytes of CSV; all 10 declarations validate; 11 of 11 quantities recomputed in R match; parsed-table hashes identical in R (read.csv) and Python (pandas 3.1.1) for 10 of 10"
    },
    {
@@ -2467,7 +2467,7 @@
     "id": "E-E14",
     "claim": "Versions and licences of the packages reviewed or used for data",
     "kind": "registry_metadata",
-    "source": "https://raw.githubusercontent.com/cran/<pkg>/master/DESCRIPTION (saved under /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/dl/desc)",
+    "source": "https://raw.githubusercontent.com/cran/<pkg>/master/DESCRIPTION (saved under <workdir>/E/dl/desc)",
     "result": "lme4 2.1-0 GPL (>= 2); nlme 3.1-172 GPL (>= 2); mlmRev 1.0-9 GPL (>= 2); languageR 1.6 GPL (>= 2); afex 1.5-1 GPL (>= 2); HistData 1.1.1 GPL; mixor 1.0.7 GPL (>= 2) with Depends R >= 4.6.0; OpenMx 2.22.11 Apache 2.0; eefAnalytics 1.1.5 AGPL (>= 3); DeclareDesign 2.0.0, fabricatr 2.0.0, randomizr 2.0.1, faux 1.2.4, frictionless 2.0.1, psychds 0.1.0 (needs Node.js >= 18) and openesm 0.2.1 MIT; designr 0.1.13 GPL-3; simr 1.0.11 GPL (>= 2); DDIwR 0.22 GPL (>= 3)"
    },
    {
@@ -2495,14 +2495,14 @@
     "id": "E-E18",
     "claim": "CRAN policy constraints on data and network use",
     "kind": "policy",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/L6/dl/crp.texi (mirror of https://github.com/eddelbuettel/crp, revision 6985, 2026-10-25)",
+    "source": "<workdir>/L6/dl/crp.texi (mirror of https://github.com/eddelbuettel/crp, revision 6985, 2026-10-25)",
     "result": "Copyright of all components must be clear; data and documentation should not exceed 5MB 'as a general rule'; tarballs 'should if possible not exceed 10MB'; Internet resources must fail gracefully; a separate data-only package is suggested for large data"
    },
    {
     "id": "E-E19",
     "claim": "PyPI size limits",
     "kind": "policy",
-    "source": "https://docs.pypi.org/project-management/storage-limits (via WebSearch snippet)",
+    "source": "https://docs.pypi.org/project-management/storage-limits (via web-search snippet)",
     "result": "Default limits of 100 MB per file and 10 GB per project; PyPI does not vet licences"
    },
    {
@@ -2516,28 +2516,28 @@
     "id": "E-E21",
     "claim": "CONSORT cluster reporting items map onto declaration fields; CONSORT 2025 has no aligned cluster extension yet",
     "kind": "literature",
-    "source": "WebSearch: PubMed 22951546 listing; Springer supplementary checklist copies; PubMed 40228833",
+    "source": "Web search: PubMed 22951546 listing; Springer supplementary checklist copies; PubMed 40228833",
     "result": "3a cluster definition, 7a number of clusters, cluster size and ICC with its uncertainty, 12a how clustering was taken into account, 17a ICC per primary outcome (from checklist copies). CONSORT 2025 (BMJ 389:e081123) has 30 items; according to a secondary source, existing extensions apply until aligned"
    },
    {
     "id": "E-E22",
     "claim": "No preregistration template specific to mixed models was found; domain templates exist",
     "kind": "literature",
-    "source": "WebSearch results (SFB1252 preregistration talk; APS, KU Leuven and MPG records)",
+    "source": "Web-search results (SFB1252 preregistration talk; APS, KU Leuven and MPG records)",
     "result": "Templates exist for ESM (Kirtley et al., 2021) and ERP (Paul et al., 2021) studies, and scienceverse makes hypotheses machine-readable (Lakens & DeBruine, 2021). General advice is to state the formula, the random-effects structure and the convergence fallback"
    },
    {
     "id": "E-E23",
     "claim": "Candidate open trial and multisite datasets have only partly confirmed licences",
     "kind": "documentation",
-    "source": "WebSearch snippets (osf.io/ux3eh, osf.io/4p8hz, datacompass.lshtm.ac.uk/4719 and 4333, eprints.soton.ac.uk/448205)",
+    "source": "Web-search snippets (osf.io/ux3eh, osf.io/4p8hz, datacompass.lshtm.ac.uk/4719 and 4333, eprints.soton.ac.uk/448205)",
     "result": "Many Labs 2: CC0 on page ux3eh, main data project 8cd4r licence not seen, PII reported in the full data. Snippets show CC BY 4.0 for OSF 4p8hz (16 classrooms in 8 schools, with in-game logs), the LSHTM WASH-in-schools files and Southampton LifeLab. None verified on the live record"
    },
    {
     "id": "E-E24",
     "claim": "DDI-CDI defines component roles but is heavy",
     "kind": "documentation",
-    "source": "WebSearch snippets of docs.ddialliance.org and the ddialliance.org announcement",
+    "source": "Web-search snippets of docs.ddialliance.org and the ddialliance.org announcement",
     "result": "DDI-CDI 1.0 was published in January 2025, with identifier, measure, attribute and dimension components in XML and RDF; the documentation host was unreachable for direct reading"
    }
   ],
@@ -2547,101 +2547,101 @@
     "doi_or_url": "https://doi.org/10.1017/S0003055419000194",
     "status": "verified",
     "supports": "MIDA framework; declaring a design before data collection supports preregistration",
-    "verified_fields": "Authors, year, title, journal, volume, issue, pages and DOI via WebSearch (Cambridge Core PDF, RePEc v113 i3 p838-859, Yale ISPS)"
+    "verified_fields": "Authors, year, title, journal, volume, issue, pages and DOI via web search (Cambridge Core PDF, RePEc v113 i3 p838-859, Yale ISPS)"
    },
    {
     "apa": "Blair, G., Coppock, A., & Humphreys, M. (2023). Research design in the social sciences: Declaration, diagnosis, and redesign. Princeton University Press.",
     "doi_or_url": "https://doi.org/10.1515/9780691199580",
     "status": "partly_verified",
     "supports": "Book on declaring, diagnosing and redesigning research designs",
-    "verified_fields": "Authors, title, publisher, year and ISBNs via WebSearch (UCLA page, library catalogues); e-book DOI from one catalogue; retailer dates conflict"
+    "verified_fields": "Authors, title, publisher, year and ISBNs via web search (UCLA page, library catalogues); e-book DOI from one catalogue; retailer dates conflict"
    },
    {
     "apa": "Campbell, M. K., Piaggio, G., Elbourne, D. R., & Altman, D. G. (2012). Consort 2010 statement: Extension to cluster randomised trials. BMJ, 345, e5661.",
     "doi_or_url": "https://doi.org/10.1136/bmj.e5661",
     "status": "verified",
     "supports": "Cluster-trial reporting items (cluster definition, randomisation unit, ICC) mapped onto declaration fields",
-    "verified_fields": "Authors, year, title, journal, volume, article number, DOI and PMID 22951546 via WebSearch; item wording only from checklist copies"
+    "verified_fields": "Authors, year, title, journal, volume, article number, DOI and PMID 22951546 via web search; item wording only from checklist copies"
    },
    {
     "apa": "DeBruine, L. M., & Barr, D. J. (2021). Understanding mixed-effects models through data simulation. Advances in Methods and Practices in Psychological Science, 4(1).",
     "doi_or_url": "https://doi.org/10.1177/2515245920965119",
     "status": "verified",
     "supports": "Simulating crossed designs with known parameters (faux); precedent for fixtures",
-    "verified_fields": "Authors, year, title, journal, volume, issue and DOI via WebSearch (Glasgow eprints 223488, APS journal page)"
+    "verified_fields": "Authors, year, title, journal, volume, issue and DOI via web search (Glasgow eprints 223488, APS journal page)"
    },
    {
     "apa": "Green, P., & MacLeod, C. J. (2016). SIMR: An R package for power analysis of generalized linear mixed models by simulation. Methods in Ecology and Evolution, 7(4), 493\u2013498.",
     "doi_or_url": "https://doi.org/10.1111/2041-210X.12504",
     "status": "verified",
     "supports": "simr takes structure from a fitted model; extend(along, within)",
-    "verified_fields": "Authors, year, title, journal, volume, issue, pages and DOI via WebSearch (CiNii, CiteDrive, library records)"
+    "verified_fields": "Authors, year, title, journal, volume, issue, pages and DOI via web search (CiNii, CiteDrive, library records)"
    },
    {
     "apa": "Hopewell, S., Chan, A.-W., Collins, G. S., et al. (2025). CONSORT 2025 statement: Updated guideline for reporting randomised trials. BMJ, 389, e081123.",
     "doi_or_url": "https://doi.org/10.1136/bmj-2024-081123",
     "status": "partly_verified",
     "supports": "CONSORT 2025 core statement; the cluster extension is not yet aligned",
-    "verified_fields": "First three authors, year, title, journal, volume, article number, DOI and PMID 40228833 via WebSearch; full author list not checked; one checklist copy gives volume 388"
+    "verified_fields": "First three authors, year, title, journal, volume, article number, DOI and PMID 40228833 via web search; full author list not checked; one checklist copy gives volume 388"
    },
    {
     "apa": "Kappenman, E. S., Farrens, J. L., Zhang, W., Stewart, A. X., & Luck, S. J. (2021). ERP CORE: An open resource for human event-related potential research. NeuroImage, 225, 117465.",
     "doi_or_url": "https://doi.org/10.1016/j.neuroimage.2020.117465",
     "status": "verified",
     "supports": "ERP CORE single-trial EEG resource and its CC BY-SA 4.0 terms",
-    "verified_fields": "Authors, year, title, journal, volume, article number and DOI via WebSearch (PMC7909723, DOAJ) and the eegverse/erpcore README"
+    "verified_fields": "Authors, year, title, journal, volume, article number and DOI via web search (PMC7909723, DOAJ) and the eegverse/erpcore README"
    },
    {
     "apa": "Kirtley, O. J., Lafit, G., Achterhof, R., Hiekkaranta, A. P., & Myin-Germeys, I. (2021). Making the black box transparent: A template and tutorial for registration of studies using experience-sampling methods. Advances in Methods and Practices in Psychological Science.",
     "doi_or_url": "https://doi.org/10.1177/2515245920924686",
     "status": "partly_verified",
     "supports": "ESM-specific registration template",
-    "verified_fields": "Authors, year, title, journal and DOI via WebSearch (APS page, KU Leuven Lirias, APS Observer); volume and issue not confirmed"
+    "verified_fields": "Authors, year, title, journal and DOI via web search (APS page, KU Leuven Lirias, APS Observer); volume and issue not confirmed"
    },
    {
     "apa": "Klein, R. A., Vianello, M., Hasselman, F., et al. (2018). Many Labs 2: Investigating variation in replicability across samples and settings. Advances in Methods and Practices in Psychological Science, 1(4), 443\u2013490.",
     "doi_or_url": "https://doi.org/10.1177/2515245918810225",
     "status": "partly_verified",
     "supports": "Multisite dataset candidate (CC0 on one OSF page)",
-    "verified_fields": "First three authors, year, title, journal, volume, issue, pages and DOI via WebSearch (SAGE, Northumbria, Tilburg, LSE records); full author list not checked"
+    "verified_fields": "First three authors, year, title, journal, volume, issue, pages and DOI via web search (SAGE, Northumbria, Tilburg, LSE records); full author list not checked"
    },
    {
     "apa": "Kumle, L., V\u00f5, M. L.-H., & Draschkow, D. (2021). Estimating power in (generalized) linear mixed models: An open introduction and tutorial in R. Behavior Research Methods, 53, 2528\u20132543.",
     "doi_or_url": "https://doi.org/10.3758/s13428-021-01546-0",
     "status": "partly_verified",
     "supports": "mixedpower declares the units to vary (simvar, R2var)",
-    "verified_fields": "Authors, year, title, journal, volume, pages and DOI via WebSearch (Oxford pages, PMC8613146); issue number not confirmed"
+    "verified_fields": "Authors, year, title, journal, volume, pages and DOI via web search (Oxford pages, PMC8613146); issue number not confirmed"
    },
    {
     "apa": "Lakens, D., & DeBruine, L. M. (2021). Improving transparency, falsifiability, and rigor by making hypothesis tests machine-readable. Advances in Methods and Practices in Psychological Science, 4(2).",
     "doi_or_url": "https://doi.org/10.1177/2515245920970949",
     "status": "verified",
     "supports": "Machine-readable hypotheses as a precedent for declared estimands",
-    "verified_fields": "Authors, year, title, journal, volume, issue and DOI via WebSearch (Glasgow eprints 381702, APS volume 4 issue 2 listing)"
+    "verified_fields": "Authors, year, title, journal, volume, issue and DOI via web search (Glasgow eprints 381702, APS volume 4 issue 2 listing)"
    },
    {
     "apa": "Meteyard, L., & Davies, R. A. I. (2020). Best practice guidance for linear mixed-effects models in psychological science. Journal of Memory and Language, 112, 104092.",
     "doi_or_url": "https://doi.org/10.1016/j.jml.2020.104092",
     "status": "verified",
     "supports": "Inconsistent LMM reporting (survey n = 163, review n = 400)",
-    "verified_fields": "Authors, year, title, journal, volume, article number and DOI via WebSearch (Lancaster eprints 140728, Reading CentAUR 88593)"
+    "verified_fields": "Authors, year, title, journal, volume, article number and DOI via web search (Lancaster eprints 140728, Reading CentAUR 88593)"
    },
    {
     "apa": "Paul, M., Govaart, G. H., & Schettino, A. (2021). Making ERP research more transparent: Guidelines for preregistration. International Journal of Psychophysiology, 164, 52\u201363.",
     "doi_or_url": "https://doi.org/10.1016/j.ijpsycho.2021.02.016",
     "status": "verified",
     "supports": "ERP-specific preregistration guidance",
-    "verified_fields": "Authors, year, title, journal, volume, pages and DOI via WebSearch (MPG PuRe, X-MOL, Peeref)"
+    "verified_fields": "Authors, year, title, journal, volume, pages and DOI via web search (MPG PuRe, X-MOL, Peeref)"
    },
    {
     "apa": "Siepe, B. S., Haslbeck, J., Kloft, M., B\u00fcchner, A., Zhang, Y., Fried, E. I., & Heck, D. W. (2026). Introducing openESM: A database of openly available experience sampling datasets. Behavior Research Methods, 58(8).",
     "doi_or_url": "https://doi.org/10.3758/s13428-026-03112-y",
     "status": "partly_verified",
     "supports": "openESM database with R and Python access",
-    "verified_fields": "Authors, year, title, journal, volume, issue and publisher DOI via WebSearch (HU Berlin edoc, Maastricht record); article number and Haslbeck's middle initials not confirmed"
+    "verified_fields": "Authors, year, title, journal, volume, issue and publisher DOI via web search (HU Berlin edoc, Maastricht record); article number and Haslbeck's middle initials not confirmed"
    }
   ],
-  "open_items_for_local_session": [
+  "open_items_for_local_work": [
    {
     "item": "Read Goldstein, Rasbash et al. (1993), 'A multilevel analysis of school examination results', Oxford Review of Education 19, 425-433 (source of mlmRev::Exam, per its Rd).",
     "kind": "paywalled_paper",
@@ -2670,7 +2670,7 @@
    {
     "item": "Validate each zoo check per fixture family: false-flag rate under the matched negative and detection rate under the planted problem, over grids of J, n_j, imbalance and family. Use SLURM job arrays on htc, with outputs in /data/educ-intract/educ1242/.",
     "kind": "hpc_run",
-    "why": "Thresholds and severities need operating characteristics before release (completeness-critic gap)."
+    "why": "Thresholds and severities need operating characteristics before release (completeness-check gap)."
    },
    {
     "item": "Build an ERP CORE N400 single-trial CSV (epochs, mean amplitude in a fixed window at a few channels, under both average and mastoid references) with MNE-Python, and release it as a CC BY-SA folder in the monorepo corpus.",
@@ -2685,7 +2685,7 @@
    {
     "item": "Complete the partial bibliographic checks: Kirtley et al. (2021) volume and issue, Kumle et al. (2021) issue, Siepe et al. (2026) article number and Haslbeck's initials, Blair et al. (2023) publication date, and the DDI-CDI class definitions.",
     "kind": "other",
-    "why": "The session's web-search budget was exhausted and docs.ddialliance.org was unreachable, so these could not be checked here."
+    "why": "The web-search budget was exhausted and docs.ddialliance.org was unreachable, so these could not be checked here."
    },
    {
     "item": "Test reading parity of the table block for polars, pyarrow-backed pandas and nullable dtypes. Also test R on Windows, and R under readr and data.table readers.",
@@ -2694,44 +2694,44 @@
    }
   ],
   "files": [
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/tables/q4_frameworks.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/tables/q4_inference_reliability.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/tables/q4_declaration_fields.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/tables/q8_datasets.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/tables/q8_domain_priority.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/tables/q8_pathology_zoo.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/tables/references_E.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/schema/design.schema.json",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/schema/examples",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/schema/invalid",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/schema/edge",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/schema/yaml/scalars.yaml",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/zoo",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/exp1_reuse_vs_crossing.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/exp2_randomisation_unit.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/exp3_key_inference.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/exp4_public_data_structure.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/decl_read.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/decl_read.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/yaml_compare.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/yaml_compare.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/zoo_generate.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/zoo_check.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/table_hash.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/table_hash.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/write_tables_q4.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/scripts/write_tables_q8.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp1_reuse_vs_crossing.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp2_randomisation_unit.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp3_key_inference.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp3_exam_duplicate_keys.txt",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp4_pair_audit.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/exp4_cluster_sizes.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/yaml_compare.txt",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/zoo_check_R.txt",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/table_hash_R.tsv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/table_hash_py.tsv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E/out/versions.txt"
+   "<workdir>/E/tables/q4_frameworks.csv",
+   "<workdir>/E/tables/q4_inference_reliability.csv",
+   "<workdir>/E/tables/q4_declaration_fields.csv",
+   "<workdir>/E/tables/q8_datasets.csv",
+   "<workdir>/E/tables/q8_domain_priority.csv",
+   "<workdir>/E/tables/q8_pathology_zoo.csv",
+   "<workdir>/E/tables/references_E.csv",
+   "<workdir>/E/schema/design.schema.json",
+   "<workdir>/E/schema/examples",
+   "<workdir>/E/schema/invalid",
+   "<workdir>/E/schema/edge",
+   "<workdir>/E/schema/yaml/scalars.yaml",
+   "<workdir>/E/zoo",
+   "<workdir>/E/scripts/exp1_reuse_vs_crossing.R",
+   "<workdir>/E/scripts/exp2_randomisation_unit.py",
+   "<workdir>/E/scripts/exp3_key_inference.R",
+   "<workdir>/E/scripts/exp4_public_data_structure.R",
+   "<workdir>/E/scripts/decl_read.py",
+   "<workdir>/E/scripts/decl_read.R",
+   "<workdir>/E/scripts/yaml_compare.py",
+   "<workdir>/E/scripts/yaml_compare.R",
+   "<workdir>/E/scripts/zoo_generate.py",
+   "<workdir>/E/scripts/zoo_check.R",
+   "<workdir>/E/scripts/table_hash.py",
+   "<workdir>/E/scripts/table_hash.R",
+   "<workdir>/E/scripts/write_tables_q4.py",
+   "<workdir>/E/scripts/write_tables_q8.py",
+   "<workdir>/E/out/exp1_reuse_vs_crossing.csv",
+   "<workdir>/E/out/exp2_randomisation_unit.csv",
+   "<workdir>/E/out/exp3_key_inference.csv",
+   "<workdir>/E/out/exp3_exam_duplicate_keys.txt",
+   "<workdir>/E/out/exp4_pair_audit.csv",
+   "<workdir>/E/out/exp4_cluster_sizes.csv",
+   "<workdir>/E/out/yaml_compare.txt",
+   "<workdir>/E/out/zoo_check_R.txt",
+   "<workdir>/E/out/table_hash_R.tsv",
+   "<workdir>/E/out/table_hash_py.tsv",
+   "<workdir>/E/out/versions.txt"
   ]
  },
  "research:paper-hpc": {
@@ -2831,42 +2831,42 @@
     "id": "F-E01",
     "claim": "Per-fit times for a representative grid of nested and crossed designs across lme4 and glmmTMB on this machine",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/time_grid.R \u2192 timing/out/timing_raw.csv (270 rows), sessionInfo.txt",
+    "source": "<workdir>/F/timing/time_grid.R \u2192 timing/out/timing_raw.csv (270 rows), sessionInfo.txt",
     "result": "152 s total. Nested (J 10\u2013100, m 5\u201350, CV 0/.5): lmer 0.024\u20130.132 s, glmer Bernoulli 0.07\u20130.84 s, glmmTMB Gaussian 0.12\u20130.64 s, glmmTMB Bernoulli 0.13\u20130.69 s. Crossed maximal 384/1,536/6,144 rows: lmer 0.087/0.314/1.757 s, glmer 0.34/0.98/8.43 s. Satterthwaite about 0.7\u00d7 and ML refit about 0.3\u20130.5\u00d7 an lmer fit; KR 1.46 s at 384 crossed rows; allFit 0.6\u20131.2 s; simulate(250) 0.01\u20130.28 s; peak memory under 300 MB"
    },
    {
     "id": "F-E02",
     "claim": "Hard but typical designs and concurrency cost",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/time_grid2.R \u2192 timing/out/timing_raw2.csv, throughput.csv",
+    "source": "<workdir>/F/timing/time_grid2.R \u2192 timing/out/timing_raw2.csv, throughput.csv",
     "result": "Crossed 2\u00d72 maximal (4\u00d74 covariance per factor) at 384/1,536 rows: lmer 0.72/4.09 s, zcp 0.16/0.80 s, glmmTMB Gaussian 0.96/2.80 s, glmmTMB Bernoulli 1.30/11.43 s, glmer Bernoulli 11.0/45.1 s (both with convergence warnings). Three-level: lmer 0.03\u20130.07 s. Growth with AR(1) in glmmTMB: 0.44\u20131.07 s. Four concurrent processes: median job 1.805 s vs 1.310 s serial (\u00d71.38). Total R timing about 4.5 min"
    },
    {
     "id": "F-E03",
     "claim": "statsmodels MixedLM cost for the Python parity runs",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/time_statsmodels.py, time_statsmodels_big.py \u2192 timing/out/timing_statsmodels*.csv (statsmodels 0.15.0, numpy 2.5.4, venv under r2/F)",
+    "source": "<workdir>/F/timing/time_statsmodels.py, time_statsmodels_big.py \u2192 timing/out/timing_statsmodels*.csv (statsmodels 0.15.0, numpy 2.5.4, venv under <workdir>/F)",
     "result": "Nested random slope: 0.02\u20130.22 s (50\u20135,000 rows). Crossed as variance components: 0.05\u20130.26 s (96\u2013384 rows), 0.95 s (1,536), 16.7 s (6,144), roughly quadratic growth; one small fit reported non-convergence"
    },
    {
     "id": "F-E04",
     "claim": "Extrapolated CPU budget and array sizing",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/budget/budget.R \u2192 budget_by_study.csv, budget_cells.csv, array_plan.csv, cost_model_powerlaw.csv",
+    "source": "<workdir>/F/budget/budget.R \u2192 budget_by_study.csv, budget_cells.csv, array_plan.csv, cost_model_powerlaw.csv",
     "result": "Phase 1 central 1,161 CPU-h (697\u20132,322) with key B's H1 capped at 1,536 rows, 1,931 uncapped. Phase 2: 269 (161\u2013537). Biggest items: V5-H1 662 (capped), V4 89, V3-crossed 87, V6 73. Multipliers 1.38 \u00d7 1.15 \u00d7 1.10. All tasks fit the 12 h short partition"
    },
    {
     "id": "F-E05",
     "claim": "The array driver is reproducible, idempotent and yields rates with Monte Carlo SEs",
     "kind": "experiment",
-    "source": "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/slurm/run_task.R, make_plan.R, collect.R, pilot_V1a/, pilot_out/, pilot_V1a_summary.csv",
+    "source": "<workdir>/F/slurm/run_task.R, make_plan.R, collect.R, pilot_V1a/, pilot_out/, pilot_V1a_summary.csv",
     "result": "4 cells \u00d7 500 reps in 16 chunks over 6 tasks; 16 s wall with 3 concurrent tasks; rerun skipped completed chunks in 0.9 s; one stored replicate regenerated bit-identically from (iseed, stream, substream). Singular-flag rate under a correct model with J = 10, m = 5: .64\u2013.69 (MCSE .021); J = 40: .36\u2013.44; rank criterion .67/.37/.72/.45; naive Bartlett .036\u2013.062 (MCSE about .01); Wald coverage .93\u2013.96"
    },
    {
     "id": "F-E06",
     "claim": "ARC partitions, nodes and job defaults",
     "kind": "documentation",
-    "source": "https://raw.githubusercontent.com/oxford-arc/arc-user-guide/main/docs/source/job-scheduling.rst and arc-systems.rst (saved under r2/F/src/arc)",
+    "source": "https://raw.githubusercontent.com/oxford-arc/arc-user-guide/main/docs/source/job-scheduling.rst and arc-systems.rst (saved under <workdir>/F/src/arc)",
     "result": "short 12 h, medium 48 h, long 30 days (scheduling page) vs 'unlimited' (systems page), devel 10 min, interactive 24 h (scheduling page) vs 4 h (systems page). htc short: 124 nodes / 7,872 cores, heterogeneous CPUs. Default 1 core and 8,000 MB per CPU; nodes are shared"
    },
    {
@@ -2908,14 +2908,14 @@
     "id": "F-E12",
     "claim": "JSS, BRM, AMPPS, Psychological Methods and JORS policies",
     "kind": "documentation",
-    "source": "WebSearch summaries of jstatsoft.org, link.springer.com/journal/13428, psychonomic.org, psychologicalscience.org, apa.org/pubs/journals/met, openresearchsoftware.metajnl.com, DOAJ (publisher hosts blocked from this session); table at r2/F/tables/venues.csv",
+    "source": "Web-search summaries of jstatsoft.org, link.springer.com/journal/13428, psychonomic.org, psychologicalscience.org, apa.org/pubs/journals/met, openresearchsoftware.metajnl.com, DOAJ (publisher hosts blocked when the report was written); table at <workdir>/F/tables/venues.csv",
     "result": "JSS: CC BY, GPL-compatible code, replication script, 53 weeks to publication (DOAJ). BRM: TOP Level 2, tutorials, median 223 days to acceptance (aggregator). AMPPS: fully OA, APC USD 1,000 vs 1,500 (conflict), code required for simulations. Psychological Methods: scope includes methods for analysing psychological data and reviews of statistical software. JORS: APC with conflicting amounts. All partly verified"
    },
    {
     "id": "F-E13",
     "claim": "Open-access agreements relevant to an Oxford author",
     "kind": "documentation",
-    "source": "WebSearch summaries of the Springer Nature press release (April 2026), chest.ac.uk APA pilot page and the ESAC registry",
+    "source": "Web-search summaries of the Springer Nature press release (April 2026), chest.ac.uk APA pilot page and the ESAC registry",
     "result": "Springer Nature\u2013Jisc agreement 2026\u20132028 with uncapped OA in more than 2,000 hybrid journals. APA\u2013Jisc OA pilot 1 Aug 2024 to 31 Jul 2026 with a cap; renewal tender published March 2026. No Jisc agreement found for the Association for Psychological Science (the 'aps2026jisc' entry is the American Physical Society). Oxford participation unconfirmed"
    },
    {
@@ -2929,22 +2929,22 @@
     "id": "F-E15",
     "claim": "Replicate counts that meet the Monte Carlo SE targets",
     "kind": "literature",
-    "source": "Morris et al. (2019) formulas; /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/tables/mcse_targets.csv",
+    "source": "Morris et al. (2019) formulas; <workdir>/F/tables/mcse_targets.csv",
     "result": "Rate .05 or coverage .95 with 2,000 reps: MCSE .0049 (1,900 needed for .005). Worst-case rate .5 with 1,000 reps: .0158; with 500: .0224. Family-wise .10 with 2,000: .0067. Bias MCSE with 1,000 reps: .032 \u00d7 EmpSE"
    },
    {
     "id": "F-E16",
     "claim": "Sibling key B's H1 cost estimate is too low by about 7\u00d7",
     "kind": "experiment",
-    "source": "budget/budget.R (V5-H1 rows) vs r2/B/tables/hpc_simulation_plan.tsv",
+    "source": "budget/budget.R (V5-H1 rows) vs <workdir>/B/tables/hpc_simulation_plan.tsv",
     "result": "B assumed 0.07 s per fit and estimated 200 CPU-h. With measured 2\u00d72 maximal lmer times (0.72 s at 384 rows, 4.1 s at 1,536, an extrapolated 23 s at 6,144) and 8 fits per replicate, H1 costs about 1,430 CPU-h central, or about 660 with 2\u00d72 cells capped at 1,536 rows"
    },
    {
     "id": "F-E17",
-    "claim": "Network constraints on verification in this session",
+    "claim": "Network constraints on verification",
     "kind": "experiment",
-    "source": "curl probes (one per host) and $HTTPS_PROXY/__agentproxy/status",
-    "result": "Reachable: raw.githubusercontent.com, api.github.com (per-repo gated), PyPI. Blocked: doi.org, Crossref, OpenAlex, PubMed/PMC, arXiv, OSF, Zenodo, all publisher sites, jstatsoft.org, joss.theoj.org, readthedocs, arc.ox.ac.uk. The shared WebSearch budget ran out near the end, so several check-specific papers remain unverified and are listed for the local session"
+    "source": "curl probes (one per host) and the status page of the network proxy",
+    "result": "Reachable: raw.githubusercontent.com, api.github.com (per-repo gated), PyPI. Blocked: doi.org, Crossref, OpenAlex, PubMed/PMC, arXiv, OSF, Zenodo, all publisher sites, jstatsoft.org, joss.theoj.org, readthedocs, arc.ox.ac.uk. The web-search budget ran out near the end, so several check-specific papers remain unverified and are listed for the local work"
    }
   ],
   "references": [
@@ -3103,7 +3103,7 @@
     "verified_fields": "Fields from the HLMdiag man/hlm_resid.Rd references; DOI not checked"
    }
   ],
-  "open_items_for_local_session": [
+  "open_items_for_local_work": [
    {
     "item": "HPC-0 calibration on htc: build the R library on an interactive Cascade Lake node; check MaxArraySize/MaxJobCount, QoS limits, mybalance and CPU feature names; run slurm/pilot_V1a as a 6-task array and compare per-fit times with this VM",
     "kind": "hpc_run",
@@ -3181,34 +3181,34 @@
    }
   ],
   "files": [
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/tables/validation_protocol.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/tables/mcse_targets.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/tables/venues.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/tables/open_items_local_session.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/tables/references_F.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/budget/budget.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/budget/budget_by_study.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/budget/budget_cells.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/budget/array_plan.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/budget/cost_model_powerlaw.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/budget/fit_cost_model.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/time_grid.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/time_grid2.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/time_statsmodels.py",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/out/timing_raw.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/out/timing_raw2.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/out/throughput.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/out/timing_statsmodels.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/timing/out/timing_statsmodels_big.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/slurm/lmc_array.sbatch",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/slurm/run_task.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/slurm/make_plan.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/slurm/collect.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/slurm/pilot_V1a/study.R",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/slurm/pilot_V1a_summary.csv",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/src/arc",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/src/joss_submitting.md",
-   "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F/src/rj_submissions.Rmd"
+   "<workdir>/F/tables/validation_protocol.csv",
+   "<workdir>/F/tables/mcse_targets.csv",
+   "<workdir>/F/tables/venues.csv",
+   "<workdir>/F/tables/open_items_local_session.csv",
+   "<workdir>/F/tables/references_F.csv",
+   "<workdir>/F/budget/budget.R",
+   "<workdir>/F/budget/budget_by_study.csv",
+   "<workdir>/F/budget/budget_cells.csv",
+   "<workdir>/F/budget/array_plan.csv",
+   "<workdir>/F/budget/cost_model_powerlaw.csv",
+   "<workdir>/F/budget/fit_cost_model.R",
+   "<workdir>/F/timing/time_grid.R",
+   "<workdir>/F/timing/time_grid2.R",
+   "<workdir>/F/timing/time_statsmodels.py",
+   "<workdir>/F/timing/out/timing_raw.csv",
+   "<workdir>/F/timing/out/timing_raw2.csv",
+   "<workdir>/F/timing/out/throughput.csv",
+   "<workdir>/F/timing/out/timing_statsmodels.csv",
+   "<workdir>/F/timing/out/timing_statsmodels_big.csv",
+   "<workdir>/F/slurm/lmc_array.sbatch",
+   "<workdir>/F/slurm/run_task.R",
+   "<workdir>/F/slurm/make_plan.R",
+   "<workdir>/F/slurm/collect.R",
+   "<workdir>/F/slurm/pilot_V1a/study.R",
+   "<workdir>/F/slurm/pilot_V1a_summary.csv",
+   "<workdir>/F/src/arc",
+   "<workdir>/F/src/joss_submitting.md",
+   "<workdir>/F/src/rj_submissions.Rmd"
   ]
  },
  "verify:re-structure": {
@@ -3217,7 +3217,7 @@
    {
     "question": "Q3.1 Single recommended formula, or ceiling + identifiability verdict + pre-specified ladder?",
     "verdict": "supported_with_changes",
-    "reasoning": "The decision follows from sources I re-read in current CRAN master. lme4's man/isSingular.Rd says there is 'not yet consensus' and lists five strategies. afex (vignette), RePsychLing (KB.Rmd), lmerTest::step (3.2-1) and buildmer (2.13) each implement a different, outcome-ordered procedure. Every Sim 1 number quoted is exact: I recomputed all cells from the raw replicate files, and the original and rerun files agree on all 51,800 shared rows (/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out/v1_recompute_sim1.txt). Two corrections. The maximal model's power deficit to the selection rules at tau <= .2 is 5.5-9.0 points, not 5-8. These power comparisons are not size-adjusted: the rules with more power also had higher realised Type I error. The survey and many-analyst figures (Meteyard & Davies; Coretta et al.) could not be checked here.",
+    "reasoning": "The decision follows from sources I re-read in current CRAN master. lme4's man/isSingular.Rd says there is 'not yet consensus' and lists five strategies. afex (vignette), RePsychLing (KB.Rmd), lmerTest::step (3.2-1) and buildmer (2.13) each implement a different, outcome-ordered procedure. Every Sim 1 number quoted is exact: I recomputed all cells from the raw replicate files, and the original and rerun files agree on all 51,800 shared rows (<workdir>/B-verify/out/v1_recompute_sim1.txt). Two corrections. The maximal model's power deficit to the selection rules at tau <= .2 is 5.5-9.0 points, not 5-8. These power comparisons are not size-adjusted: the rules with more power also had higher realised Type I error. The survey and many-analyst figures (Meteyard & Davies; Coretta et al.) could not be checked here.",
     "change": "Keep the plan object. State in both the plan and the report that the operating characteristics of 'rule R on ladder L' are known only for the simulated cells until H1 has run."
    },
    {
@@ -3229,7 +3229,7 @@
    {
     "question": "Q3.3 Default stopping rule and how to preregister it",
     "verdict": "supported_with_changes",
-    "reasoning": "The rule needs substantial fixes. (1) As written ('accept an unprotected rung only if ... no random-effects covariance block is rank-deficient'), SR-P steps past every unprotected rung whenever a PROTECTED slope is at zero. It then strips non-zero nuisance slopes, the same mechanism the report blames for SR-U's extra power. My simulation v2 used 30 units of 20, a nuisance slope SD of .3 and the ladder us -> diag -> protected (/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out/v2_summary_all.txt). SR-P as specified removed the nuisance slope in 40-45% of data sets when the focal slope SD was 0, and in 20-24% when it was .1. With the nuisance predictor correlated with the focal one (r = .5), this cost 2.6 power points (.796 vs .822, MCSE .56) and 1.8 points against a localised SR-P. With a nuisance SD of .5, the focal SE rose from .054 to .058 and Type I error fell to .029. (2) LRT(.2) and AIC were rejected on the evidence of their unprotected versions; Sims 1 and 2 contained no unprotected slopes at all. In v2, localised SR-P, protected LRT(.2) and protected AIC differed by at most .005 in all 14 cells, and Type I error for these rules and the ceiling ranged .032-.061. The evidence therefore supports the protected set, not one particular stopping rule. (3) Minor numerical errors: SR-U's gain is 4.0-4.7 points, not 4-7. The cost of protection reaches 7.8 points against AIC in the small design, and is 1.4-2.8 points in the large design, not 'about 1'. (4) The switching rule ignores multiplicity. With 2,000 replicates, a rule whose true rate is .05 exceeds .06 in a single cell with probability .020, and in at least one of 50 cells with probability .63 (out/v3_cost_and_multiplicity.txt). In v2 the ceiling itself reached .061. (5) In glmmTMB a singular protected rung often has a non-positive-definite Hessian with NA standard errors (catalogue L4-05), so SR-P is engine-dependent exactly at the protected rung.",
+    "reasoning": "The rule needs substantial fixes. (1) As written ('accept an unprotected rung only if ... no random-effects covariance block is rank-deficient'), SR-P steps past every unprotected rung whenever a PROTECTED slope is at zero. It then strips non-zero nuisance slopes, the same mechanism the report blames for SR-U's extra power. My simulation v2 used 30 units of 20, a nuisance slope SD of .3 and the ladder us -> diag -> protected (<workdir>/B-verify/out/v2_summary_all.txt). SR-P as specified removed the nuisance slope in 40-45% of data sets when the focal slope SD was 0, and in 20-24% when it was .1. With the nuisance predictor correlated with the focal one (r = .5), this cost 2.6 power points (.796 vs .822, MCSE .56) and 1.8 points against a localised SR-P. With a nuisance SD of .5, the focal SE rose from .054 to .058 and Type I error fell to .029. (2) LRT(.2) and AIC were rejected on the evidence of their unprotected versions; Sims 1 and 2 contained no unprotected slopes at all. In v2, localised SR-P, protected LRT(.2) and protected AIC differed by at most .005 in all 14 cells, and Type I error for these rules and the ceiling ranged .032-.061. The evidence therefore supports the protected set, not one particular stopping rule. (3) Minor numerical errors: SR-U's gain is 4.0-4.7 points, not 4-7. The cost of protection reaches 7.8 points against AIC in the small design, and is 1.4-2.8 points in the large design, not 'about 1'. (4) The switching rule ignores multiplicity. With 2,000 replicates, a rule whose true rate is .05 exceeds .06 in a single cell with probability .020, and in at least one of 50 cells with probability .63 (out/v3_cost_and_multiplicity.txt). In v2 the ceiling itself reached .061. (5) In glmmTMB a singular protected rung often has a non-positive-definite Hessian with NA standard errors (catalogue L4-05), so SR-P is engine-dependent exactly at the protected rung.",
     "change": "Localise the criterion: step down only on non-convergence, or when the boundary direction lies in unprotected parameters. An alternative is to remove exactly the zero-variance unprotected directions, which was inference-neutral in about 98% of fits in Sim 6. Accept boundary directions confined to protected terms. Describe the choice between SR-P and protected LRT(.2) as a value judgement to be settled by H1, not as an evidence-based default. Make the switching rule metamodel- or confidence-bound-based and relative to the ceiling or an oracle model. Specify how a singular protected rung is handled in glmmTMB: fix the variance at zero through map, or drop the zero direction."
    },
    {
@@ -3255,12 +3255,12 @@
    {
     "id": "B-E01",
     "verdict": "confirmed",
-    "how_checked": "Recomputed every small-design cell from the raw replicate CSVs with /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/scripts/v1_recompute_sim1.R. The published summary is reproduced exactly, and the original and rerun files agree on all 51,800 shared rows."
+    "how_checked": "Recomputed every small-design cell from the raw replicate CSVs with <workdir>/B-verify/scripts/v1_recompute_sim1.R. The published summary is reproduced exactly, and the original and rerun files agree on all 51,800 shared rows."
    },
    {
     "id": "B-E02",
     "verdict": "confirmed",
-    "how_checked": "Same recomputation, plus paired differences on the same data sets (/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out/v1_paired_differences.csv).",
+    "how_checked": "Same recomputation, plus paired differences on the same data sets (<workdir>/B-verify/out/v1_paired_differences.csv).",
     "correction": "The numbers are right. Paired power gaps over the protected rule at tau <= .2: SR-U +4.0 to +4.7 points (MCSE about .8), LRT(.2) +3.7 to +7.0, AIC +5.5 to +7.8. They are not size-adjusted: the protected rule's realised alpha was .018-.040."
    },
    {
@@ -3340,7 +3340,7 @@
    {
     "id": "B-E16",
     "verdict": "unverifiable",
-    "how_checked": "The Barr (2013) full text was unreachable: the WebSearch budget was exhausted and the publisher and PMC hosts are blocked."
+    "how_checked": "The Barr (2013) full text was unreachable: the web-search budget was exhausted and the publisher and PMC hosts are blocked."
    },
    {
     "id": "B-E17",
@@ -3434,7 +3434,7 @@
    {
     "apa": "Coretta, S., Casillas, J. V., Roessig, S., et al. (2023). Multidimensional signals and analytic flexibility. AMPPS, 6(3). https://doi.org/10.1177/25152459231162567",
     "verdict": "unverifiable",
-    "source_checked": "none reachable (WebSearch budget exhausted; Crossref, PubMed and publisher hosts blocked)"
+    "source_checked": "none reachable (web-search budget exhausted; Crossref, PubMed and publisher hosts blocked)"
    },
    {
     "apa": "Dutilh, G., Sarafoglou, A., & Wagenmakers, E.-J. (2021). Flexible yet fair: Blinding analyses in experimental psychology. Synthese, 198(Suppl. 23), 5745-5772. https://doi.org/10.1007/s11229-019-02456-7",
@@ -3631,17 +3631,17 @@
    }
   ],
   "missed_considerations": [
-   "SR-P as specified tests rank deficiency over all covariance blocks, so a protected slope at zero makes it strip non-zero nuisance slopes. In v2 this happened in 40-45% of data sets, costing up to 2.6 power points. The test has to be localised to unprotected terms (/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/scripts/v2_srp_global_vs_local.R).",
+   "SR-P as specified tests rank deficiency over all covariance blocks, so a protected slope at zero makes it strip non-zero nuisance slopes. In v2 this happened in 40-45% of data sets, costing up to 2.6 power points. The test has to be localised to unprotected terms (<workdir>/B-verify/scripts/v2_srp_global_vs_local.R).",
    "In v2, localised SR-P, protected LRT(.2) and protected AIC behaved the same (differences of at most .005). The protected set does the work, and the choice of default rule among protected rules is a judgement call.",
    "A singular fit is not a fitting failure (lme4 documentation). Stepping down a fixed ladder because of a zero-variance direction removes other, non-zero terms. Dropping exactly the zero directions, or keeping them, is the principled option; stepping down should be reserved for non-convergence.",
    "The switching rule ('any cell > .06') needs multiplicity control and a relative reference. With 2,000 replicates and 50 cells, P(at least one exceedance) is .63 for a rule whose true rate is .05, and in v2 the ceiling itself reached .061.",
-   "The HPC budget omits Kenward-Roger (about 21 s per fit at n = 1,536) and parametric-bootstrap inference (about 95 CPU-hours per cell). See /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out/v3_cost_and_multiplicity.txt.",
+   "The HPC budget omits Kenward-Roger (about 21 s per fit at n = 1,536) and parametric-bootstrap inference (about 95 CPU-hours per cell). See <workdir>/B-verify/out/v3_cost_and_multiplicity.txt.",
    "The protected rung behaves differently across engines. glmmTMB often has a non-positive-definite Hessian and NA standard errors at singular fits. In lme4 2.1-0, cs() with zero variances returns NA correlations with a warning.",
    "Sim 1 is a single balanced, complete Latin-square design with Gaussian outcomes and +-0.5 coding. There is no evidence yet for unbalanced or missing data, or for the few-cluster education designs the user cares most about (H5).",
    "The ladder depends on roles the user declares. Declaring every effect a nuisance yields an aggressive ladder, so the plan should record the role declarations and the report should flag an empty protected set.",
    "The power comparisons are not size-adjusted. Report size-adjusted power, or report power next to the realised Type I error.",
    "The claim that no published simulation evaluates a singular-triggered rule conflicts with the report's own extraction of Oberpriller et al. (2022).",
-   "Of the 42 references, 29 could not be checked in this session: the shared WebSearch budget was exhausted and Crossref, PubMed and publisher hosts are blocked. The content behind B-E16 to B-E21 and B-E23 to B-E28 is also unverified. Points to check locally: Barr (2013) Type I figures; Matuschek's alpha of .2; Heisig & Schaeffer's figures; Eager & Roy's 82%; Scandola & Tidoni's procedure; Sarafoglou's 120 teams; Coretta's 46 teams; Meteyard & Davies' 163 researchers and 400 papers; Verissimo's 'mismatch'; Roettger (2021). Details are in /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out/reference_verdicts.tsv and /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out/evidence_verdicts.tsv."
+   "Of the 42 references, 29 could not be checked when the report was written: the web-search budget was exhausted and Crossref, PubMed and publisher hosts are blocked. The content behind B-E16 to B-E21 and B-E23 to B-E28 is also unverified. Points to check locally: Barr (2013) Type I figures; Matuschek's alpha of .2; Heisig & Schaeffer's figures; Eager & Roy's 82%; Scandola & Tidoni's procedure; Sarafoglou's 120 teams; Coretta's 46 teams; Meteyard & Davies' 163 researchers and 400 papers; Verissimo's 'mismatch'; Roettger (2021). Details are in <workdir>/B-verify/out/reference_verdicts.tsv and <workdir>/B-verify/out/evidence_verdicts.tsv."
   ]
  },
  "verify:python-engines": {
@@ -3682,7 +3682,7 @@
    {
     "id": "A-E01",
     "verdict": "corrected",
-    "how_checked": "I wrote an independent objective (/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/A-verify/scripts/indep_obj.py) and evaluated it at all 52 R estimate sets. It agrees with A's common objective to within 4.4e-11 (out/check_ref_objective.txt). lme4's own deviance function at its estimates reproduces lme4's reported value (out/lme4_glmm_objcheck.txt).",
+    "how_checked": "I wrote an independent objective (<workdir>/A-verify/scripts/indep_obj.py) and evaluated it at all 52 R estimate sets. It agrees with A's common objective to within 4.4e-11 (out/check_ref_objective.txt). lme4's own deviance function at its estimates reproduces lme4's reported value (out/lme4_glmm_objcheck.txt).",
     "correction": "binxd is omitted: its reported Laplace value is the largest discrepancy, 1.6e-3, against 5.6e-4 for cbpp and 2.9e-6 for owls. The direction is also misstated: lme4 1.1-35.1's reported -2logL is above the exact Laplace value, so its logLik is below it. lme4 2.1-0's NEWS attributes the error to a stale factor."
    },
    {
@@ -3804,7 +3804,7 @@
     "apa": "Seabold, S., & Perktold, J. (2010). statsmodels: Econometric and statistical modeling with Python. In Proceedings of the 9th Python in Science Conference (pp. 92\u201396).",
     "verdict": "unverifiable",
     "source_checked": "statsmodels docs (index.rst, CITATION.cff) and the SciPy 2010 proceedings source (scipy_proceedings branch 2010, papers/seabold)",
-    "note": "Authors, title, year and proceedings confirmed. The pages and the DOI 10.25080/Majora-92bf1922-011 could not be checked: proceedings.scipy.org, doi.org and Crossref are unreachable, and the WebSearch budget was exhausted."
+    "note": "Authors, title, year and proceedings confirmed. The pages and the DOI 10.25080/Majora-92bf1922-011 could not be checked: proceedings.scipy.org, doi.org and Crossref are unreachable, and the web-search budget was exhausted."
    },
    {
     "apa": "Jolly, E. (2018). Pymer4: Connecting R and Python for linear mixed modeling. Journal of Open Source Software, 3(31), 862.",
@@ -3838,8 +3838,8 @@
    {
     "apa": "Harville, D. A. (1977). Maximum likelihood approaches to variance component estimation and to related problems. Journal of the American Statistical Association, 72(358), 320\u2013338.",
     "verdict": "unverifiable",
-    "source_checked": "No source reachable: JSTOR, doi.org and Crossref are blocked and the WebSearch budget was exhausted. The DOI prefix 10.1080/01621459 is that of JASA.",
-    "note": "Its use for the REML criterion is appropriate. The page range should be checked in the local session (320\u2013338 against 320\u2013340)."
+    "source_checked": "No source reachable: JSTOR, doi.org and Crossref are blocked and the web-search budget was exhausted. The DOI prefix 10.1080/01621459 is that of JASA.",
+    "note": "Its use for the REML criterion is appropriate. The page range should be checked in the local work (320\u2013338 against 320\u2013340)."
    },
    {
     "apa": "Belenky, G., Wesensten, N. J., Thorne, D. R., Thomas, M. L., Sing, H. C., Redmond, D. P., Russo, M. B., & Balkin, T. J. (2003). Patterns of performance degradation and restoration during sleep restriction and subsequent recovery: A sleep dose-response study. Journal of Sleep Research, 12(1), 1\u201312.",
@@ -3870,10 +3870,10 @@
    "Scope: the proposal stages GLMMs last, but version 1 as recommended includes Laplace and AGQ and two experimental adapters. With BYO available, ship at most one experimental adapter in version 1.",
    "Prior art: glmm already validates against a 947-cell grid, objective first, with a registry of explained divergences. The paper must position against it.",
    "Fixture licensing: lme4's datasets (GPL >= 2) and glmmTMB's Owls would sit in an MIT repository.",
-   "The reference versions are outdated. lme4 2.1-0 changed the Laplace deviance (stale-factor fix), the AGQ constants, GLMM SEs and the dispersion constants for GLMMs; glmmTMB 1.1.9 changed the Gaussian dispersion scale. My attempt to build lme4 2.1-0 from the CRAN GitHub mirror into a private library was denied by the permission classifier, so this is left for the local session.",
+   "The reference versions are outdated. lme4 2.1-0 changed the Laplace deviance (stale-factor fix), the AGQ constants, GLMM SEs and the dispersion constants for GLMMs; glmmTMB 1.1.9 changed the Gaussian dispersion scale. My attempt to build lme4 2.1-0 from the CRAN GitHub mirror into a private library was not permitted in the environment, so this is left for the local work.",
    "Under the bring-your-own path, the PEV that includes beta uncertainty can differ from the beta-fixed conditional variance by up to 24% (sleepstudy). Both quantities must be labelled.",
    "mixedlm 1.3.0's changelog shows that earlier versions were incorrect (nested fits omitted parent factors; GLMM fits were joint-PIRLS approximations; constants were missing). Any adapter should therefore require mixedlm >= 1.3.0. Its next release requires Python 3.11, against the proposal's Python 3.10 minimum.",
-   "For the local session:\n- Check the reference fields that could not be verified here (Seabold & Perktold pages and DOI, Sigrist article number and pages, Pinheiro & Bates and Harville pages, pbkrtest pages); WebSearch was exhausted, and doi.org and Crossref are blocked.\n- Rerun the benchmark with lme4 2.1-0 and glmmTMB 1.1.15.2, which should resolve the lme4 Laplace objective mismatch.\n- Run the HPC conformance study with replicates."
+   "For the local work:\n- Check the reference fields that could not be verified here (Seabold & Perktold pages and DOI, Sigrist article number and pages, Pinheiro & Bates and Harville pages, pbkrtest pages); the web-search budget was exhausted, and doi.org and Crossref are blocked.\n- Rerun the benchmark with lme4 2.1-0 and glmmTMB 1.1.15.2, which should resolve the lme4 Laplace objective mismatch.\n- Run the HPC conformance study with replicates."
   ]
  },
  "verify:scope-reports": {
@@ -3882,7 +3882,7 @@
    {
     "question": "Q2 (version 1 model scope)",
     "verdict": "supported_with_changes",
-    "reasoning": "The core decision fits the proposal's sequencing and per-output parity rule, and it is realistic for one maintainer: Stream A for Gaussian LMMs only, engine-free Stream B audits for every outcome type. Four supporting points are weaker than stated. (1) Usage. The cited reviews count LMM or multilevel papers but, as C read their abstracts, do not compare Gaussian with non-Gaussian outcomes. Agent B's extraction of the Meteyard & Davies abstract shows only n = 163 and n = 400. Only Bono et al. gives family shares, and none of these papers could be checked here. (2) C's warning-rate contrast is confounded with information. I reproduced C's 30 replicates exactly and extended them to 100. lmer gave 14%, Bernoulli glmer 59% and glmmTMB Bernoulli 67%. lmer with residual SD \u03c0/\u221a3 (the logistic latent SD) and the same random-effect SDs gave 52% (Wilson 42\u201362%). Bernoulli with doubled random-effect SDs fell to 31%. So singular-fit triage is core v1.0 work for Gaussian models, and adding Bernoulli glmer triage in R costs less than C implies. (3) Exact parity of the separation LP is not automatic. In a degenerate example, three HiGHS settings returned three different optimal vertices, and the optimal face contained zero for two coefficients. A solver's vertex is therefore not a canonical output. (4) The LP relates y to X, so it is T2 and must be deferred in outcome-blind mode.",
+    "reasoning": "The core decision fits the proposal's sequencing and per-output parity rule, and it is realistic for one maintainer: Stream A for Gaussian LMMs only, engine-free Stream B audits for every outcome type. Four supporting points are weaker than stated. (1) Usage. The cited reviews count LMM or multilevel papers but, as C read their abstracts, do not compare Gaussian with non-Gaussian outcomes. Report B's extraction of the Meteyard & Davies abstract shows only n = 163 and n = 400. Only Bono et al. gives family shares, and none of these papers could be checked here. (2) C's warning-rate contrast is confounded with information. I reproduced C's 30 replicates exactly and extended them to 100. lmer gave 14%, Bernoulli glmer 59% and glmmTMB Bernoulli 67%. lmer with residual SD \u03c0/\u221a3 (the logistic latent SD) and the same random-effect SDs gave 52% (Wilson 42\u201362%). Bernoulli with doubled random-effect SDs fell to 31%. So singular-fit triage is core v1.0 work for Gaussian models, and adding Bernoulli glmer triage in R costs less than C implies. (3) Exact parity of the separation LP is not automatic. In a degenerate example, three HiGHS settings returned three different optimal vertices, and the optimal face contained zero for two coefficients. A solver's vertex is therefore not a canonical output. (4) The LP relates y to X, so it is T2 and must be deferred in outcome-blind mode.",
     "change": "Keep Stream A v1.0 Gaussian-only, with these changes. (a) Limit v1.0 adapters to lme4 objects (lmerMod, lmerModLmerTest, afex) and statsmodels MixedLM. Move glmmTMB gaussian to v1.1 alongside the glmmTMB GLMM adapter. (b) Define the separation output as a verdict plus per-coefficient minimum and maximum over the optimal face, with tolerances in the registry, and require scipy >= 1.9. (c) Write down a decision rule. If the maintainer's own accuracy data need it before v1.1, add R-only Bernoulli and binomial glmer reporting and triage, delegate residual checks to DHARMa in Suggests, and return not_available in Python. (d) Release Stream B to CRAN and PyPI as 0.x rather than GitHub only. (e) Soften the 'Gaussian LMMs dominate' wording until the review tables are read."
    },
    {
@@ -3913,7 +3913,7 @@
     "question": "Q5 (accessibility)",
     "verdict": "supported_with_changes",
     "reasoning": "The WCAG criterion texts, the 1.1.1 data-chart example and the contrast ratios against white are all confirmed from W3C source and by recomputation. Three gaps remain. (1) SC 1.4.11 requires 3:1 against adjacent colours, and the five essential colours reach only 1.12\u20131.69 against each other. The Understanding document relieves this when the values are also presented in a conforming way, which the mandatory data tables do. (2) Quarto's bundled axe-core 4.10.3 scans only documents that Quarto renders, so CI must run axe-core itself on the package's HTML. veraPDF also needs Java (8, 11, 17 or 21). (3) WCAG 2.2 was republished with errata on 12 December 2024. The UK monitoring claim could not be verified here.",
-    "change": "Separate adjacent coloured areas with white gaps or outlines of at least 3:1 and use direct labels. Keep the data table mandatory for every figure. In CI, run axe-core from npm in a headless browser, plus an HTML validator. Cite the 12 December 2024 republication of WCAG 2.2. Keep screen-reader testing for the local session."
+    "change": "Separate adjacent coloured areas with white gaps or outlines of at least 3:1 and use direct labels. Keep the data table mandatory for every figure. In CI, run axe-core from npm in a headless browser, plus an HTML validator. Cite the 12 December 2024 republication of WCAG 2.2. Keep screen-reader testing for the local work."
    }
   ],
   "evidence_verdicts": [
@@ -3950,12 +3950,12 @@
    {
     "id": "C-E06",
     "verdict": "unverifiable",
-    "how_checked": "The WebSearch budget was exhausted this turn, and Frontiers, PubMed, Europe PMC and DOAJ are blocked."
+    "how_checked": "The web-search budget was exhausted when the report was written, and Frontiers, PubMed, Europe PMC and DOAJ are blocked."
    },
    {
     "id": "C-E07",
     "verdict": "unverifiable",
-    "how_checked": "No reachable source. Agent B's earlier abstract extraction for Meteyard & Davies reports only n = 163 and n = 400.",
+    "how_checked": "No reachable source. Report B's earlier abstract extraction for Meteyard & Davies reports only n = 163 and n = 400.",
     "correction": "As reported, none of the abstracts compares the shares of Gaussian and non-Gaussian outcomes."
    },
    {
@@ -4006,7 +4006,7 @@
    {
     "id": "C-E16",
     "verdict": "unverifiable",
-    "how_checked": "ONS, GOV.UK and UK Data Service hosts are blocked, and WebSearch was exhausted."
+    "how_checked": "ONS, GOV.UK and UK Data Service hosts are blocked, and the web-search budget was exhausted."
    },
    {
     "id": "C-E17",
@@ -4059,8 +4059,8 @@
    {
     "apa": "Bono, R., Alarc\u00f3n, R., & Blanca, M. J. (2021). Report quality of generalized linear mixed models in psychology: A systematic review. Frontiers in Psychology, 12, Article 666182.",
     "verdict": "unverifiable",
-    "source_checked": "None reachable: WebSearch exhausted; Frontiers, PubMed and doi.org blocked",
-    "note": "Central to Q2. Re-read its tables in the local session."
+    "source_checked": "None reachable: web-search budget exhausted; Frontiers, PubMed and doi.org blocked",
+    "note": "Central to Q2. Re-read its tables in the local work."
    },
    {
     "apa": "Bosnjak, M., et al. (2022). A template for preregistration of quantitative research in psychology. American Psychologist, 77(4), 602\u2013615.",
@@ -4078,7 +4078,7 @@
     "apa": "Campbell, M. K., Piaggio, G., Elbourne, D. R., & Altman, D. G. (2012). Consort 2010 statement: Extension to cluster randomised trials. BMJ, 345, e5661.",
     "verdict": "unverifiable",
     "source_checked": "BMJ, PubMed and doi.org blocked",
-    "note": "Agent E verified it earlier in this session (PMID 22951546), but that check is not independent."
+    "note": "Report E verified it earlier (PMID 22951546), but that check is not independent."
    },
    {
     "apa": "Casals, M., Girabent-Farr\u00e9s, M., & Carrasco, J. L. (2014). PLoS ONE, 9(11), e112653.",
@@ -4115,8 +4115,8 @@
    {
     "apa": "Meteyard, L., & Davies, R. A. I. (2020). Best practice guidance for linear mixed-effects models in psychological science. Journal of Memory and Language, 112, Article 104092.",
     "verdict": "unverifiable",
-    "source_checked": "No reachable source this turn",
-    "note": "Agents B and E verified the fields earlier in this session. At abstract level the paper supports 'LMMs are widely used and inconsistently reported', not 'Gaussian LMMs dominate', so it may be misused for that claim."
+    "source_checked": "No reachable source when the report was written",
+    "note": "Reports B and E verified the fields earlier. At abstract level the paper supports 'LMMs are widely used and inconsistently reported', not 'Gaussian LMMs dominate', so it may be misused for that claim."
    },
    {
     "apa": "Monsalves, M. J., Bangdiwala, A. S., Thabane, A., & Bangdiwala, S. I. (2020). LEVEL ... BMC Medical Research Methodology, 20, Article 3.",
@@ -4189,7 +4189,7 @@
    "The essential colours fail 3:1 against each other (1.12\u20131.69): add gaps or outlines and keep the data tables. Quarto's axe-core scans only documents Quarto renders, so CI must run axe-core on the package's own HTML. veraPDF needs Java.",
    "Compute is not the binding constraint. The bootstrap grids are an upper-bound scenario; without refits a grid costs 1.4\u201312 CPU-h, while maintainer time is the real limit. Releasing Stream B to CRAN and PyPI as 0.x would bring earlier feedback for the planned paper.",
    "Legal frame: for an Oxford project the operative law is the UK GDPR and DPA 2018 as amended by the Data (Use and Access) Act 2025, plus the ICO guidance. Check whether CONSORT 2025, reportedly published in 2025, changes the cluster-trial items. Neither point was verified here.",
-   "Verification gaps: this turn's WebSearch budget was exhausted and publisher and index hosts are blocked. 16 of the 23 references, and the usage-prevalence, UK SDC, ICO, GDPR and JARS-Quant claims, remain unverified for the local session. Tables: C-verify/out/reference_verdicts_C.csv and C-verify/out/evidence_verdicts_C.csv under /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/."
+   "Verification gaps: the web-search budget was exhausted when the report was written, and publisher and index hosts are blocked. 16 of the 23 references, and the usage-prevalence, UK SDC, ICO, GDPR and JARS-Quant claims, remain unverified for the local work. Tables: C-verify/out/reference_verdicts_C.csv and C-verify/out/evidence_verdicts_C.csv under <workdir>/."
   ]
  },
  "verify:packaging-names-licence": {
@@ -4211,7 +4211,7 @@
     "question": "Q7-name",
     "verdict": "supported_with_changes",
     "reasoning": "I re-checked availability independently, with controls. Sources were the CRAN mirror (raw DESCRIPTION files and git ls-remote, including archived packages and case-insensitive matches), the bioc mirror, PyPI (exact names, Warehouse's ultranormalised 'too similar' rule and an edit-distance-1 screen), conda-forge channeldata and feedstocks, and a GitHub repository search. mixedcheck, lmecheck, lmmcheck, mixedaudit and the other candidates are free. mmcheck is taken on PyPI. The only GitHub hit is pablobernabeu/lmecheck. CRAN policy revision 6985 confirms that names are permanent. Beyond availability, the choice is a judgement call. The case against 'diag' is weak, because HLMdiag, an established mixed-model diagnostics package, already uses 'diag' to mean diagnostics. The 'MixChecker' search-noise claim could not be checked because the web-search budget was used up. R-universe and pak::pkg_name_check() could not be run.",
-    "change": "Treat mixedcheck as provisional. Run pak::pkg_name_check() and the R-universe search in the local session, then rename the repository before the first public release. If 'diag' names are to be avoided, give similarity to HLMdiag as the reason, not the diag() covariance terms."
+    "change": "Treat mixedcheck as provisional. Run pak::pkg_name_check() and the R-universe search in the local work, then rename the repository before the first public release. If 'diag' names are to be avoided, give similarity to HLMdiag as the reason, not the diag() covariance terms."
    },
    {
     "question": "Q7-monorepo",
@@ -4242,12 +4242,12 @@
    {
     "id": "D-E01",
     "verdict": "confirmed",
-    "how_checked": "Re-fetched 28 DESCRIPTION files from raw.githubusercontent.com/cran into /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D-verify/desc. Versions, dates, licences, R floors, Imports and LinkingTo match. afex on CRAN is now 1.5-1; the container has 1.3-1."
+    "how_checked": "Re-fetched 28 DESCRIPTION files from raw.githubusercontent.com/cran into <workdir>/D-verify/desc. Versions, dates, licences, R floors, Imports and LinkingTo match. afex on CRAN is now 1.5-1; the container has 1.3-1."
    },
    {
     "id": "D-E02",
     "verdict": "confirmed",
-    "how_checked": "Independent closure script at /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D-verify/scripts/closure.py, output in out/closure.json. Reproduced 3, 14 (7), 18, 94 (49), 65 (34), 61 (31), 33 (18), 20 (8) and 118 (59). shiny, plotly, httpuv, curl and openssl are in the DHARMa closure. Extra result: Matrix+jsonlite+reformulas gives 6 packages, 2 compiled and non-recommended."
+    "how_checked": "Independent closure script at <workdir>/D-verify/scripts/closure.py, output in out/closure.json. Reproduced 3, 14 (7), 18, 94 (49), 65 (34), 61 (31), 33 (18), 20 (8) and 118 (59). shiny, plotly, httpuv, curl and openssl are in the DHARMa closure. Extra result: Matrix+jsonlite+reformulas gives 6 packages, 2 compiled and non-recommended."
    },
    {
     "id": "D-E03",
@@ -4289,13 +4289,13 @@
    {
     "id": "D-E10",
     "verdict": "confirmed",
-    "how_checked": "Reran R CMD check, normally and with _R_CHECK_DEPENDS_ONLY_=true; both exited 0 with 1 WARNING and 1 NOTE, both demo artefacts. Repeated the load timing 7 times: 4 against 12 namespaces, medians 0.565 s against 0.736 s. Added a new experiment with fits saved to .rds: /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D-verify/out/rds_dispatch_experiment.txt and rds_dispatch_fix.txt.",
+    "how_checked": "Reran R CMD check, normally and with _R_CHECK_DEPENDS_ONLY_=true; both exited 0 with 1 WARNING and 1 NOTE, both demo artefacts. Repeated the load timing 7 times: 4 against 12 namespaces, medians 0.565 s against 0.736 s. Added a new experiment with fits saved to .rds: <workdir>/D-verify/out/rds_dispatch_experiment.txt and rds_dispatch_fix.txt.",
     "correction": "Dispatch works when the engines are installed. When they are absent, S4 fits read from .rds fail in dispatch ('unable to find required package lme4') before any guard inside the method runs. A guard placed in the generic fixes this."
    },
    {
     "id": "D-E11",
     "verdict": "confirmed",
-    "how_checked": "Independent script /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D-verify/scripts/names_verify.py, output out/names_verify.tsv. Controls behaved as expected: lme4 and LME4 found, archived rgdal found, limma found on Bioconductor, lmm flagged as too similar to imm on PyPI. Only mmcheck is taken, on PyPI, and the GitHub repository search found only pablobernabeu/lmecheck. R-universe and the 'MixChecker' search-noise claim remain unverifiable: the host is blocked and the web-search budget is used up."
+    "how_checked": "Independent script <workdir>/D-verify/scripts/names_verify.py, output out/names_verify.tsv. Controls behaved as expected: lme4 and LME4 found, archived rgdal found, limma found on Bioconductor, lmm flagged as too similar to imm on PyPI. Only mmcheck is taken, on PyPI, and the GitHub repository search found only pablobernabeu/lmecheck. R-universe and the 'MixChecker' search-noise claim remain unverifiable: the host is blocked and the web-search budget is used up."
    },
    {
     "id": "D-E12",
@@ -4356,7 +4356,7 @@
    {
     "id": "D-E23",
     "verdict": "confirmed",
-    "how_checked": "PyPI JSON with /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D-verify/scripts/pyver.py. All requires_python values, and the newest version installable on Python 3.10 and 3.11, match. statsmodels 0.15.0 also requires formulaic>=1.1.0."
+    "how_checked": "PyPI JSON with <workdir>/D-verify/scripts/pyver.py. All requires_python values, and the newest version installable on Python 3.10 and 3.11, match. statsmodels 0.15.0 also requires formulaic>=1.1.0."
    },
    {
     "id": "D-E24",
@@ -4377,7 +4377,7 @@
    {
     "id": "D-E27",
     "verdict": "unverifiable",
-    "how_checked": "gnu.org is blocked for both curl and WebFetch, and the web-search budget is used up. No primary mirror was found; GitHub hits were secondary quotations."
+    "how_checked": "gnu.org is blocked for both curl and web fetch, and the web-search budget is used up. No primary mirror was found; GitHub hits were secondary quotations."
    },
    {
     "id": "D-E28",
@@ -4483,7 +4483,7 @@
     "verdict": "corrected",
     "source_checked": "ropensci/dev_guide dev_citation_BibTeX.bib (version 0.7.0, 2021, DOI 10.5281/zenodo.6619350), CITATION.md (concept DOI 2553043), .zenodo.json (27 current creators) and DESCRIPTION (Version 0.8.1). Zenodo is unreachable.",
     "corrected_apa": "rOpenSci, Anderson, B., Chamberlain, S., DeCicco, L., Gustavsen, J., Krystalli, A., Lepore, M., Mullen, L., Ram, K., Ross, N., Salmon, M., Vidoni, M., Riederer, E., Sparks, A., & Hollister, J. (2021). rOpenSci packages: Development, maintenance, and peer review (Version 0.7.0). Zenodo. https://doi.org/10.5281/zenodo.6619350",
-    "note": "The reference as given is inconsistent. Its authors and year come from version 0.7.0, its concept DOI resolves to the latest version, and the text was read at version 0.8.1, whose .zenodo.json lists 27 creators. Either cite version 0.7.0 as corrected above, or, after checking Zenodo in the local session, cite the 0.8.1 version DOI with its creators."
+    "note": "The reference as given is inconsistent. Its authors and year come from version 0.7.0, its concept DOI resolves to the latest version, and the text was read at version 0.8.1, whose .zenodo.json lists 27 creators. Either cite version 0.7.0 as corrected above, or, after checking Zenodo in the local work, cite the 0.8.1 version DOI with its creators."
    },
    {
     "apa": "R-universe project. (n.d.). Set up your own universe; Troubleshooting builds. R-universe documentation. Retrieved November 7, 2026, from https://docs.r-universe.dev",
@@ -4503,8 +4503,8 @@
    {
     "apa": "Free Software Foundation. (n.d.). Frequently asked questions about the GNU licenses. Retrieved November 7, 2026, from https://www.gnu.org/licenses/gpl-faq.html",
     "verdict": "unverifiable",
-    "source_checked": "gnu.org is blocked for both curl and WebFetch; the web-search budget is used up",
-    "note": "Read #IfLibraryIsGPL in the local session."
+    "source_checked": "gnu.org is blocked for both curl and web fetch; the web-search budget is used up",
+    "note": "Read #IfLibraryIsGPL in the local work."
    },
    {
     "apa": "Free Software Foundation. (n.d.). Various licenses and comments about them. Retrieved November 7, 2026, from https://www.gnu.org/licenses/license-list.html",
@@ -4534,7 +4534,7 @@
    "Byte-identical vendoring needs .gitattributes (eol=lf) to survive Windows checkouts. A monorepo releasing two packages needs tags prefixed by language and will share one Zenodo concept DOI.",
    "Third-party JavaScript, CSS or fonts inlined into the self-contained HTML report need licence notices (LICENSE.note or inst/COPYRIGHTS, cph in Authors@R) in both packages. R's two-line LICENSE stub and Python's full-text LICENSE must stay separate files.",
    "JOSS counts at least six months of public, iterative history, so the repository should be public now; renaming it later keeps its history.",
-   "Not checkable in this session; needs the local session: R-universe and Bioconductor web search, pak::pkg_name_check(), gnu.org FAQ wording, the Oxford release policy, the Zenodo version DOI for the rOpenSci guide, the publication year of R Packages 2e, the bundled Matrix version in R 4.2.2 and 4.2.3 (checkable in rocker images), and the 'MixChecker' search noise. The WebSearch budget was used up during this run."
+   "Not checkable when the report was written; needs the local work: R-universe and Bioconductor web search, pak::pkg_name_check(), gnu.org FAQ wording, the Oxford release policy, the Zenodo version DOI for the rOpenSci guide, the publication year of R Packages 2e, the bundled Matrix version in R 4.2.2 and 4.2.3 (checkable in rocker images), and the 'MixChecker' search noise. The web-search budget was used up."
   ]
  },
  "verify:declarations-data": {
@@ -4573,7 +4573,7 @@
    {
     "question": "Q8-zoo",
     "verdict": "supported_with_changes",
-    "reasoning": "The prototype reproduces. The generator's stored data hashes match for 10 of 10 fixtures, R and Python parsed-table hashes agree for 10 of 10, all 11 R recomputations match, and the CSVs total 66,735 bytes. Several claims are ahead of the evidence, though. The prototype has one matched negative (Z01_neg), and some planned negatives are themselves positives (Z09 pairs with Z08, Z03 with Z01). Twenty of the 30 fixtures exist only as specifications, and 'the critic's call for validation simulations is met' describes a plan, not a result. The fixtures contain no missing cells, no non-ASCII text and no extreme numbers, so they miss the parsing hazards found above. Monte Carlo false-flag and detection rates are informative only for stochastic or thresholded checks; deterministic T0 counts need unit tests, not HPC grids.",
+    "reasoning": "The prototype reproduces. The generator's stored data hashes match for 10 of 10 fixtures, R and Python parsed-table hashes agree for 10 of 10, all 11 R recomputations match, and the CSVs total 66,735 bytes. Several claims are ahead of the evidence, though. The prototype has one matched negative (Z01_neg), and some planned negatives are themselves positives (Z09 pairs with Z08, Z03 with Z01). Twenty of the 30 fixtures exist only as specifications, and 'the completeness check's call for validation simulations is met' describes a plan, not a result. The fixtures contain no missing cells, no non-ASCII text and no extreme numbers, so they miss the parsing hazards found above. Monte Carlo false-flag and detection rates are informative only for stochastic or thresholded checks; deterministic T0 counts need unit tests, not HPC grids.",
     "change": "Add a clean matched negative for each positive. Add parsing-hazard fixtures (start from my edge corpus) and attribute-consistency fixtures (label reuse versus crossing, with unit attributes). Restrict the ARC validation grids to T1, T2 and thresholded checks. Mark the 20 specification-only fixtures as planned."
    }
   ],
@@ -4692,7 +4692,7 @@
    {
     "id": "E-E21",
     "verdict": "unverifiable",
-    "how_checked": "The WebSearch budget was exhausted, and BMJ, PubMed, EQUATOR and doi.org were unreachable. Not re-checked; the item content agrees with my background knowledge only."
+    "how_checked": "The web-search budget was exhausted, and BMJ, PubMed, EQUATOR and doi.org were unreachable. Not re-checked; the item content agrees with my background knowledge only."
    },
    {
     "id": "E-E22",
@@ -4727,7 +4727,7 @@
     "apa": "Campbell, M. K., Piaggio, G., Elbourne, D. R., & Altman, D. G. (2012). Consort 2010 statement: Extension to cluster randomised trials. BMJ, 345, e5661.",
     "verdict": "unverifiable",
     "source_checked": "None reachable (BMJ, PubMed, doi.org and Crossref unreachable; search budget exhausted)",
-    "note": "No field could be re-checked in this session."
+    "note": "No field could be re-checked when the report was written."
    },
    {
     "apa": "DeBruine, L. M., & Barr, D. J. (2021). Understanding mixed-effects models through data simulation. Advances in Methods and Practices in Psychological Science, 4(1).",
@@ -4745,7 +4745,7 @@
     "apa": "Hopewell, S., Chan, A.-W., Collins, G. S., et al. (2025). CONSORT 2025 statement: Updated guideline for reporting randomised trials. BMJ, 389, e081123.",
     "verdict": "unverifiable",
     "source_checked": "None reachable",
-    "note": "The report itself notes a conflict between volume 388 and 389, and the full author list is unchecked. Re-verify in the local session."
+    "note": "The report itself notes a conflict between volume 388 and 389, and the full author list is unchecked. Re-verify in the local work."
    },
    {
     "apa": "Kappenman, E. S., Farrens, J. L., Zhang, W., Stewart, A. X., & Luck, S. J. (2021). ERP CORE: An open resource for human event-related potential research. NeuroImage, 225, 117465.",
@@ -4802,7 +4802,7 @@
    "Excluding outcome-based structure choice should rest on outcome-blindness. Unreliability is no argument: where the outcome discriminates poorly, choosing wrongly costs at most about 2-3 points of Type I error (exp1b).",
    "The report's own schema contradicts the decisions. x-inferred inside a unit is rejected. Empty estimands, empty variables and an empty assignment pass, and outcome and assigned roles are not enforced. Referential integrity, nested_in cycles, membership requiring time, typos inside table fields and the version constant are all unhandled.",
    "The vocabulary has gaps: assignment within a unit (Latin square, crossover across items), an estimand-to-outcome link, and consistent semantics for observation.unit.",
-   "Exact parity needs normative rules for the number domain, keys outside the BMP, lone surrogates and the Frictionless lexical forms (default missingValues, integer and number regexes, NaN/INF), plus a shared conformance corpus. 17 edge cases are provided in /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E-verify/edge and /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/E-verify/edgezoo.",
+   "Exact parity needs normative rules for the number domain, keys outside the BMP, lone surrogates and the Frictionless lexical forms (default missingValues, integer and number regexes, NaN/INF), plus a shared conformance corpus. 17 edge cases are provided in <workdir>/E-verify/edge and <workdir>/E-verify/edgezoo.",
    "Frictionless compatibility caveats: the default fieldsMatch 'exact' requires every CSV column, in order; an absent type means 'any'; R frictionless 2.0.1 lacks categories.",
    "Validator strategy for one maintainer: hand-written validators in both languages plus a corpus of valid and invalid files with expected error codes, and jsonschema as the CI oracle. Third-party validators disagree: fastjsonschema missed dependentRequired.",
    "Python has no route to the crossed psycholinguistic datasets (languageR and afex are not in Rdatasets) or to the R CRT dataset (mixor needs R >= 4.6.0, against the proposal's R >= 4.1 floor). Vignettes shared across languages should therefore use zoo fixtures.",
@@ -4813,7 +4813,7 @@
    "Define data_hash as SHA-256 of the raw bytes for provenance, and keep the parsed-table hash for parity tests only.",
    "Offer a code-first builder API in R and Python that writes the same JSON. The proposal already calls for a structured specification builder for Python users.",
    "The open item on Exam's student IDs is mostly settled: mlmRev's Exam.Rd states 'Student id (within school)'. Goldstein et al. (1993) is needed only to explain the 4 duplicated pairs within schools.",
-   "12 of the 14 references could not be fully re-verified (search budget exhausted; publisher hosts, PubMed, doi.org and Crossref unreachable). Re-check them in the local session, starting with Hopewell et al. (2025) (volume 388 or 389), Kirtley et al. (2021) and Siepe et al. (2026)."
+   "12 of the 14 references could not be fully re-verified (search budget exhausted; publisher hosts, PubMed, doi.org and Crossref unreachable). Re-check them in the local work, starting with Hopewell et al. (2025) (volume 388 or 389), Kirtley et al. (2021) and Siepe et al. (2026)."
   ]
  },
  "verify:paper-hpc": {
@@ -4822,7 +4822,7 @@
    {
     "question": "Q9-venue (software-plus-validation paper and a separate methods paper)",
     "verdict": "supported_with_changes",
-    "reasoning": "Splitting the work into a validation paper and a JOSS paper follows from JOSS policy, which I re-read on 2026-11-07 (docs/submitting.md, paper.md, policies.md, review_criteria.md). The policy forbids papers that focus on research results, allows co-publication if disclosed, charges no fees, sets 750\u20131,750 words and requires State of the field, Software design, Research impact and AI-usage sections. The reasons for rejecting The R Journal also check out. Four problems remain. (1) F did not consider a Registered Report, although it already recommends preregistration after a pilot. The ADEMP-PreReg authors' wiki (raw.githubusercontent.com/wiki/bsiepe/ADEMP-PreReg/Home.md) lists AMPPS, Behavior Research Methods and BJMSP as journals that accept Registered Reports for simulation studies. Precedents include a Registered Report simulation study in AMPPS and a registered replication of Maas & Hox (2005) on multilevel sample sizes. In-principle acceptance before the HPC runs would protect a sole maintainer if checks turn out 'not assessable', which also makes F's revisit_if branch moot. (2) Psychological Methods as the default first target is weakly supported. The study validates one developer's own implementations, which F itself declares non-neutral, and that weakens any claim to general findings. Psychological Methods is not on the Registered Report list, and its review times were not checked. (3) JOSS for a sole author: the review criteria call 'single author with no evidence of community engagement, external use, or collaborative input' not acceptable and invite reviewers to question a short author list. Research use should therefore come from the maintainer's own substantive analyses, not only from the validation paper. The repository pablobernabeu/lmecheck is still private (created 2026-11-02), so the six-month clock has not started. (4) All facts about JSS, BRM, AMPPS, Psychological Methods and JORS remain unverified, because the publisher hosts are blocked and the shared web-search budget was exhausted in this session.",
+    "reasoning": "Splitting the work into a validation paper and a JOSS paper follows from JOSS policy, which I re-read on 2026-11-07 (docs/submitting.md, paper.md, policies.md, review_criteria.md). The policy forbids papers that focus on research results, allows co-publication if disclosed, charges no fees, sets 750\u20131,750 words and requires State of the field, Software design, Research impact and AI-usage sections. The reasons for rejecting The R Journal also check out. Four problems remain. (1) F did not consider a Registered Report, although it already recommends preregistration after a pilot. The ADEMP-PreReg authors' wiki (raw.githubusercontent.com/wiki/bsiepe/ADEMP-PreReg/Home.md) lists AMPPS, Behavior Research Methods and BJMSP as journals that accept Registered Reports for simulation studies. Precedents include a Registered Report simulation study in AMPPS and a registered replication of Maas & Hox (2005) on multilevel sample sizes. In-principle acceptance before the HPC runs would protect a sole maintainer if checks turn out 'not assessable', which also makes F's revisit_if branch moot. (2) Psychological Methods as the default first target is weakly supported. The study validates one developer's own implementations, which F itself declares non-neutral, and that weakens any claim to general findings. Psychological Methods is not on the Registered Report list, and its review times were not checked. (3) JOSS for a sole author: the review criteria call 'single author with no evidence of community engagement, external use, or collaborative input' not acceptable and invite reviewers to question a short author list. Research use should therefore come from the maintainer's own substantive analyses, not only from the validation paper. The repository pablobernabeu/lmecheck is still private (created 2026-11-02), so the six-month clock has not started. (4) All facts about JSS, BRM, AMPPS, Psychological Methods and JORS remain unverified, because the publisher hosts are blocked and the web-search budget was exhausted when the report was written.",
     "change": "Paper 1: after the pilot, submit the validation study as a Stage 1 Registered Report to BRM (or AMPPS). Fall back to a preregistered regular BRM article. Target Psychological Methods only if the paper is reframed as a general comparison of diagnostic procedures. Paper 2: JOSS for both packages once the repository has more than 6 months of public history and real research use. Make the repository public now. Keep JSS as the single-paper alternative and drop the AMPPS tutorial until v1.0 is out."
    },
    {
@@ -4912,7 +4912,7 @@
    {
     "id": "F-E12",
     "verdict": "unverifiable",
-    "how_checked": "jstatsoft.org, Springer, psychonomic.org, APS, APA and ubiquity hosts are blocked by curl and WebFetch, and WebSearch was exhausted.",
+    "how_checked": "jstatsoft.org, Springer, psychonomic.org, APS, APA and ubiquity hosts are blocked by curl and web fetch, and the web-search budget was exhausted.",
     "correction": "New evidence: the ADEMP-PreReg wiki lists AMPPS, BRM and BJMSP as accepting Registered Reports for simulation studies."
    },
    {
@@ -4941,7 +4941,7 @@
    {
     "id": "F-E17",
     "verdict": "confirmed",
-    "how_checked": "My curl probes found the same blocks (publishers, doi.org, Crossref, PubMed, arc.ox.ac.uk, jstatsoft.org). Only api.github.com, raw.githubusercontent.com and PyPI are reachable, and WebSearch reported the shared budget exhausted."
+    "how_checked": "My curl probes found the same blocks (publishers, doi.org, Crossref, PubMed, arc.ox.ac.uk, jstatsoft.org). Only api.github.com, raw.githubusercontent.com and PyPI are reachable, and the web search reported its budget exhausted."
    }
   ],
   "reference_verdicts": [
@@ -5079,7 +5079,7 @@
     "verdict": "verified",
     "source_checked": "yqzhang5972/lmmvar REFERENCES.bib",
     "corrected_apa": "Crainiceanu, C. M., & Ruppert, D. (2004). Likelihood ratio tests in linear mixed models with one variance component. Journal of the Royal Statistical Society: Series B (Statistical Methodology), 66(1), 165\u2013185.",
-    "note": "Sources give conflicting DOIs; resolve in the local session."
+    "note": "Sources give conflicting DOIs; resolve in the local work."
    },
    {
     "apa": "Santos Nobre & da Motta Singer (2007), Biometrical Journal 49(6), 863-875 [metadata from memory, unverified]",
@@ -5139,7 +5139,7 @@
    "Python-side operating characteristics rest only on the V7 parity subset. Registry thresholds should state the language and engine they were validated in.",
    "Contingency if the project's QoS limits concurrency (as Basic QoS does): switch to whole-node multi-core jobs.",
    "The month-based timeline needs replacing with milestone gates. Preregistration requires frozen check code in both languages, and journal and Stage 1 review times are not included.",
-   "Verification limits in this session: publisher hosts, doi.org, Crossref and arc.ox.ac.uk were blocked and the web-search budget was exhausted. All venue, open-access and ARC-allocation facts remain for the local session. My files are under /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/F-verify/ (tables/experiments_summary.csv, tables/budget_sensitivity.csv, tables/reference_check.csv, exp/, out/)."
+   "Verification limits: publisher hosts, doi.org, Crossref and arc.ox.ac.uk were blocked and the web-search budget was exhausted. All venue, open-access and ARC-allocation facts remain for the local work. The files of this report are in <workdir>/F-verify/ (tables/experiments_summary.csv, tables/budget_sensitivity.csv, tables/reference_check.csv, exp/, out/)."
   ]
  }
 }

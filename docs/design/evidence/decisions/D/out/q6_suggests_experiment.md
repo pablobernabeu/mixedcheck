@@ -1,6 +1,6 @@
 # Q6 experiment: engines in Suggests vs Imports (R 4.3.3, lme4 1.1-35.1, glmmTMB 1.1.8, lmerTest 3.1-3, afex 1.3-1)
 
-Packages: /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/exp_suggests/A (lme4, lmerTest, glmmTMB, afex in Suggests)
+Packages: \<workdir>/D/exp_suggests/A (lme4, lmerTest, glmmTMB, afex in Suggests)
 and .../exp_suggests/B (identical code, lme4 in Imports with importFrom(lme4, getME, isSingular)).
 
 Design: a package-owned S3 generic `diagnose()` with methods registered in NAMESPACE as
@@ -19,4 +19,4 @@ engine calls written as `lme4::getME()` inside `requireNamespace()` guards; an e
 
 Raw outputs: exp_suggests/check_A.log, exp_suggests/check_A_depends_only.log, exp_suggests/auditdemoA.Rcheck/, exp_suggests/depsonly/auditdemoA.Rcheck/tests/dispatch.Rout, exp_suggests/load_cost.tsv.
 
-I did not measure compile time for lme4 and glmmTMB from source, because the background compile job was not permitted in this session. That measurement is listed as an item for the local or ARC session.
+I did not measure compile time for lme4 and glmmTMB from source, because the environment in which the experiment ran did not permit the background compile job. That measurement is listed as an item for local work or for ARC.

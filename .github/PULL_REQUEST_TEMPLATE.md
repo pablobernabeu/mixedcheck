@@ -1,11 +1,12 @@
 <!-- Thank you for contributing to mixedcheck. -->
 
-**What does this change do?**
+### Change
+
 A short description, and a link to the issue it addresses if there is one.
 
-**Checklist**
+### Checklist
 
-The [contributing guide](https://github.com/pablobernabeu/mixedcheck/blob/main/.github/CONTRIBUTING.md) gives the full commands of the package checks, the parity harness and the vendoring check.
+The [contributing guide](https://github.com/pablobernabeu/mixedcheck/blob/main/.github/CONTRIBUTING.md) gives the full commands of the package checks, the parity harness, the vendoring check and the documentation sites.
 
 R package (`r/`):
 

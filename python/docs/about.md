@@ -12,17 +12,19 @@ If you use the Python package in your work, please cite it:
 # that carries exactly the entry the fenced block shows, so the two cannot
 # disagree and no file has to be shipped beside the site.
 #
-# The reference ends with the PyPI project for now. Once the first release has
-# been archived, the repository's Zenodo concept DOI replaces it there, as a full
-# https://doi.org/ link, and joins the entry as its `doi` field, with `url`
-# still the PyPI project.
+# Until PyPI publishes the package, the reference ends with the address of this
+# site, which is also the entry's `url`, since the PyPI project does not exist
+# before then. On publication, https://pypi.org/project/mixedcheck/ takes both
+# places. Once the first release has been archived, the repository's Zenodo
+# concept DOI ends the reference instead, as a full https://doi.org/ link, and
+# joins the entry as its `doi` field, with `url` still the PyPI project.
 from urllib.parse import quote
 
 import mixedcheck
 
 version = mixedcheck.__version__
-title = "mixedcheck: Design audits and diagnostics for mixed-effects models"
-pypi = "https://pypi.org/project/mixedcheck/"
+title = "mixedcheck: Design audits and random-effects plans for mixed-effects models"
+site = "https://pablobernabeu.github.io/mixedcheck/python/"
 # The entry protects the package name with braces, as the R package's entry
 # does, so that a style that sets titles in sentence case leaves it as written.
 bib_title = title.replace("mixedcheck", "{mixedcheck}", 1)
@@ -34,16 +36,16 @@ bibtex = "\n".join(
         "  author = {Pablo Bernabeu},",
         "  year   = {2026},",
         f"  note   = {{Python package version {version}}},",
-        f"  url    = {{{pypi}}},",
+        f"  url    = {{{site}}},",
         "}",
     ]
 )
 
-print(
-    '<p style="margin: 0 0 0.6em 0; padding-left: 1.8em; text-indent: -1.8em;">'
-    f"Bernabeu, P. (2026). <em>{title}</em> (Python package version {version}). "
-    f'<a href="{pypi}">{pypi}</a></p>'
-)
+# A Markdown quote block, the form that every page of the family gives a
+# reference in, worded as the R package's About page words its own: the title,
+# then the version as a sentence of its own.
+print(f"> Bernabeu, P. (2026). {title}. Python package version {version}.")
+print(f"> <{site}>")
 print()
 
 # Printed as a fenced block, which Material highlights and gives a copy button,
@@ -59,16 +61,15 @@ print()
 uri = "data:application/x-bibtex;charset=utf-8," + quote(bibtex, safe="")
 print(
     f'You can <a href="{uri}" download="mixedcheck-py.bib">download the BibTeX '
-    "entry</a>. The package installs with `pip install mixedcheck`."
+    "entry</a>."
 )
 ````
 
 The source code is developed in the
-[GitHub repository](https://github.com/pablobernabeu/mixedcheck), whose
-machine-readable
+[GitHub repository](https://github.com/pablobernabeu/mixedcheck), where GitHub
+turns the machine-readable
 [`CITATION.cff`](https://github.com/pablobernabeu/mixedcheck/blob/main/CITATION.cff)
-GitHub turns into a ready-made citation through the *Cite this repository*
-button.
+into a ready-made citation through the *Cite this repository* button.
 
 ## The developer
 
@@ -85,8 +86,8 @@ of the Software Sustainability Institute. His
 This Python package has a feature-parity twin written in R. Its documentation
 lives at the [mixedcheck (R) site](https://pablobernabeu.github.io/mixedcheck/r/).
 The two packages share one registry of checks, one set of schemas and one set of
-test fixtures, and the parity harness of the repository checks that they agree
-on every case of the shared test corpora and every fixture of the pathology zoo.
+test fixtures. The parity harness of the repository checks that they agree on
+every case of the shared test corpora and every fixture of the pathology zoo.
 
 ## Licence
 
@@ -96,11 +97,15 @@ are kept. The full text is reproduced on this site's [licence page](licence.md).
 
 ## Versioning and archival
 
+<!-- Once PyPI publishes the package, the first sentence reads 'Releases are
+tagged on GitHub and published on PyPI', with [PyPI] linked to
+https://pypi.org/project/mixedcheck/. -->
+
 Releases are tagged on
-[GitHub](https://github.com/pablobernabeu/mixedcheck/releases) and published on
-[PyPI](https://pypi.org/project/mixedcheck/). Each release is also archived on
-Zenodo, and the concept DOI of the archive, which resolves to the latest
-version, joins the citation above once the first release has been archived. The
+[GitHub](https://github.com/pablobernabeu/mixedcheck/releases), and the package
+is not yet on PyPI. Each release is also archived on Zenodo, and the
+concept DOI of the archive, which resolves to the latest version, joins the
+citation above once the first release has been archived. The
 [changelog](changelog.md) records what changed in each release.
 
 ## Contributing and support

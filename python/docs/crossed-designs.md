@@ -11,6 +11,7 @@ lists, a common design of this kind. The guide
 ```python exec="1" source="above" session="crossed-designs"
 import itertools
 import json
+from collections import Counter
 
 import numpy as np
 import pandas as pd
@@ -29,8 +30,8 @@ def only(results, keep):
 
 The audits below take the fixed commitment key `key`, so that the guide gives
 the same commitments each time it runs. Anyone who knows a key can test guesses
-about the data against the commitments made under it, and this key is public,
-so a real analysis leaves the key to `audit()`, or takes one from
+about the data against the commitments made under it. This key is public, so a
+real analysis leaves the key to `audit()`, or takes one from
 `new_commitment_key()`, and keeps it private. The helper `only()` keeps the
 findings of interest.
 
@@ -38,13 +39,13 @@ findings of interest.
 
 Twenty-four participants each respond to 16 target words. Each target follows
 a prime that is related or unrelated to it, and two counterbalancing lists
-decide which. In list A the odd-numbered items are related and in list B the
+decide which. In list A, the odd-numbered items are related, and in list B, the
 even-numbered ones. The lists are allocated to participants at random, and in
-the layout below list A fell to the participants with an odd number. So each
-participant sees every item once, half of them related, and each item is seen
-related by half the participants and unrelated by the others. The frequency of
-each target word, `freq`, is a property of the item, and the outcome is the
-response time, which is still empty.
+the layout below, list A fell to the participants with an odd number. Each
+participant therefore sees every item once, half of them related, and each item
+is seen related by half the participants and unrelated by the others. The
+frequency of each target word, `freq`, is a property of the item, and the
+outcome is the response time, which is still empty.
 
 ```python exec="1" source="block" result="text" session="crossed-designs"
 priming = pd.DataFrame(
@@ -65,7 +66,7 @@ print(priming.head(3))
 print(pd.crosstab(priming["cond"], priming["list"]))
 ```
 
-## What the data show
+## Drafting a declaration from the data
 
 The model will relate the logarithm of the response time to the condition and
 the word frequency, with participants and items as crossed grouping factors.
@@ -85,6 +86,9 @@ participant and the item together identify every row, and it proposes them as
 the observation key.
 
 ## Declaring the design
+
+The declaration adds what the draft cannot infer, such as the roles of the
+units, how the condition was assigned and which effect the study is about.
 
 ```python exec="1" source="above" session="crossed-designs"
 design = mc.declaration(
@@ -136,14 +140,22 @@ of `subject:item`.
 
 ## The plan
 
+`design_plan()` takes its grouping factors from the formula as written,
+`subject:item` included, and derives the random effects of each factor from the
+design.
+
 ```python exec="1" source="block" result="text" session="crossed-designs"
 plan = mc.design_plan(priming, formula, design)
 print(mc.preregistration_text(plan))
 ```
 
-The ceiling gives the participants a correlated slope of the condition and of
-word frequency, which both vary within participants, and the items a slope of
-the condition alone, since the frequency of a word does not vary within the
+As in 'Get started', no family is given, so the plan takes the Gaussian family
+by default. Its line 'Coding of' states that `cond` enters every formula as one
+numeric column, which contrasts 'unrelated' with the reference level 'related'.
+
+The ceiling gives the participants correlated slopes of the condition and of
+word frequency, which both vary within participants. It gives the items a slope
+of the condition alone, since the frequency of a word does not vary within the
 word. With the intercept of `subject:item`, the ceiling is not identified, and
 rung 0 leaves that term out and keeps the rest. The participants leave 23
 degrees of freedom between them once the intercept is taken out, and the items
@@ -154,32 +166,88 @@ The ladder decorrelates the terms of the participants and then those of the
 items, and it drops the slope of word frequency by participant. The protected
 set holds the random intercepts of both factors and the slopes of the condition
 by each of them. The slopes are protected because the priming effect is focal
-and varies within both participants and items, and a test of the effect
-without them would ignore how the effect varies over participants or over items,
-so its conclusions would not extend beyond the participants and the words of
-the study. The random intercept of the participants is protected as that of the
+and varies within both participants and items. A test of the effect without
+them would ignore how the effect varies over participants or over items, so its
+conclusions would not extend beyond the participants and the words of the
+study. The random intercept of the participants is protected as that of the
 randomisation unit, since the lists were allocated to participants at random,
 and the random intercept of the items as that of a unit of replication.
 
-An audit of rung 0 against the plan finds every check consistent. Its checks of
-identifiability show that the design identifies all ten covariance parameters,
-six for the participants, three for the items and the residual variance.
+An audit of rung 0 against the plan finds every check consistent, as the count
+of the statuses of its findings shows. Its checks of identifiability show that
+the design identifies all ten covariance parameters, six for the participants,
+three for the items and the residual variance.
 
 ```python exec="1" source="block" result="text" session="crossed-designs"
 rung_0 = "log(rt) ~ 1 + cond + freq + (1 + cond + freq | subject) + (1 + cond | item)"
 results = mc.audit(priming, rung_0, design, plan=plan, key=key)
+statuses = [f["status"].get("finding", {}).get("value", "not available")
+            for f in results.document["findings"]]
+print(dict(Counter(statuses)))
 print(only(results, lambda f: f["check"].startswith("identifiability.")))
+```
+
+## The plan in plain language
+
+`describe_plan()` states the plan in plain words. It says, for instance, that
+rung 0 leaves out any random effect for the combinations of 'subject' and
+'item', which the design holds too little information to estimate. It also
+explains why the items have no slope of `freq`.
+
+```python exec="1" source="block" result="text" session="crossed-designs"
+print(mc.describe_plan(plan))
+```
+
+```python exec="1" session="crossed-designs"
+# Not shown on the page. The figures of plot_plan() are written into the page
+# as SVG images with their alt text, and each figure is closed once written.
+import base64
+import html
+import io
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+
+def show(figure, alt):
+    """Returns a figure as an HTML image, an SVG with its alt text."""
+    buffer = io.BytesIO()
+    figure.savefig(buffer, format="svg", bbox_inches="tight")
+    plt.close(figure)
+    data = base64.b64encode(buffer.getvalue()).decode("ascii")
+    return f'<img src="data:image/svg+xml;base64,{data}" alt="{html.escape(alt)}">'
+```
+
+In the plot of the random effects, the random intercept of `subject:item` is
+marked as excluded, left out of rung 0. A term that the plan treats as constant
+within the groups of a factor, such as `freq` within the items, has no random
+slope there.
+
+```python exec="1" source="block" html="1" session="crossed-designs"
+figure = mc.plot_plan(plan)
+print(show(figure, "Random effects of rung 0 for 'subject', 'item' and 'subject:item'. Rung 0 holds the intercepts and the slopes of 'cond' for 'subject' and 'item', framed as protected, and the slope of 'freq' for 'subject'. The intercept of 'subject:item' is excluded, left out of rung 0, and 'cond' and 'freq' are constant within 'subject:item'. The term 'freq' is also constant within 'item'."))  # markdown-exec: hide
+```
+
+The ladder plot shows the protected intercepts and slopes of the condition in
+every rung, and a row for each engine marks the rungs that the engine can
+express, as the next section discusses.
+
+```python exec="1" source="block" html="1" session="crossed-designs"
+figure = mc.plot_plan(plan, which="ladder")
+print(show(figure, "Random effects of rungs 0 to 3 for 'subject' and 'item'. Rung 0 holds the intercepts and the slopes of 'cond' of both groupings, and the slope of 'freq' for 'subject', as correlated. Rung 1 makes those of 'subject' uncorrelated, and rung 2 those of 'item'. Rung 3 leaves out the slope of 'freq' for 'subject', whose cell is blank. The intercepts and the slopes of 'cond' are framed as protected in every rung. The row of statsmodels reads 'no' under rungs 0 and 1 and 'yes' under rungs 2 and 3."))  # markdown-exec: hide
 ```
 
 ## Execution bindings
 
 A binding records, for each rung, whether a fitting engine can express it. In
-Python the binding is for the MixedLM model of statsmodels, when statsmodels is
+Python, the binding is for the MixedLM model of statsmodels, when statsmodels is
 installed. MixedLM cannot express rungs 0 and 1, since they hold correlated
 random effects of one factor beside the random effects of the factor crossed
-with it, and it expresses rungs 2 and 3 as uncorrelated variance components.
-The dict below maps each engine to its verdicts, and it is empty when no engine
-is installed.
+with it. It expresses rungs 2 and 3 as uncorrelated variance components. The
+dict below maps each engine to its verdicts, and it is empty when no engine is
+installed.
 
 ```python exec="1" source="block" result="text" session="crossed-designs"
 availability = {
@@ -192,9 +260,10 @@ print(availability)
 ```
 
 The R package binds its plans to lme4, which can express every rung of this
-ladder. A plan has the same rungs and the same design-plan hash in both
-packages. Only the bindings, the language and the time at which the plan was
-made differ, and all three lie outside that hash.
+ladder. When brms is installed, it also binds them to brms, which can express
+every rung of any plan. A plan has the same rungs and the same design-plan hash
+in both packages. Only the bindings, the language and the time at which the
+plan was made differ, and all three lie outside that hash.
 
 Every rung that the stopping rule may select keeps the slopes of the priming
 effect by participant and by item, and the plan fixes them before any response

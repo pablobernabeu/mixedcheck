@@ -8,9 +8,7 @@ output:
 with the package installed. -->
 
 <!-- The home page of the package's website, which pkgdown reads in place of
-README.md. README.md is also the package's README on CRAN, whose checks accept
-only addresses that resolve when the package is checked, so it names the Python
-twin without the link to the twin's documentation site that this page gives. -->
+README.md. -->
 
 ```{r, include = FALSE}
 # Output goes in a plain-text block of its own, without a comment marker,
@@ -20,8 +18,14 @@ twin without the link to the twin's documentation site that this page gives. -->
 knitr::opts_chunk$set(collapse = FALSE, comment = "", class.output = "text")
 ```
 
-# mixedcheck <small>(R)</small>
+# mixedcheck <small>(R)</small> <img src="man/figures/logo.png" align="right" height="139" alt="mixedcheck hex logo" />
 
+<!-- On the day CRAN publishes the package, add the CRAN status badge
+[![CRAN status](https://www.r-pkg.org/badges/version/mixedcheck)](https://CRAN.R-project.org/package=mixedcheck)
+before R-CMD-check, and end the block with the DOI badge, which
+pkgdown/extra.scss hides in Dev status:
+[![DOI 10.32614/CRAN.package.mixedcheck](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.mixedcheck-blue.svg)](https://doi.org/10.32614/CRAN.package.mixedcheck)
+Both point at records that do not exist before publication. -->
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/pablobernabeu/mixedcheck/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/pablobernabeu/mixedcheck/actions/workflows/R-CMD-check.yaml)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
@@ -33,62 +37,88 @@ Design audits for mixed-effects models, run before a model is fitted.
 This is the feature-parity twin of
 [the Python package](https://pablobernabeu.github.io/mixedcheck/python/) of the
 same name. The two packages share one registry of checks, one set of schemas
-and one set of test fixtures, and they give the same error codes, bytes and
-hashes.
+and one set of test fixtures. Their functions have the same names and arguments
+and give the same error codes, bytes and hashes. The exceptions are the few
+codes that the error catalogue reserves for one language. When no secure source
+of random bytes is available to create a commitment key, the R package gives
+E1312 and the Python package E1316. Only the Python package gives E7307, since
+only the R package can run the terminal state cluster_robust_cr2.
 
 mixedcheck examines the design of a study before a mixed-effects model is
 fitted to it. A declaration states what the data alone cannot show, such as the
-units of the study and how they nest or cross, what a row of the data is, how
-the treatments were assigned and which effects are of interest. `audit()` reads
-the declaration together with the formula and the data and runs the checks of
-the registry, which find problems such as class labels reused across schools, a
-randomisation unit missing from the random part of the model, a grouping factor
-with fewer levels than the dimension of its random term, or a crossed design
-that falls into disconnected parts. Each finding records its statistics and its
-status, with a message that states what the check found.
+units of the study and how they nest or cross. It can also state what a row of
+the data is, how the treatments were assigned and which effects are of
+interest. `audit()` reads the declaration together with the formula and the
+data and runs the checks of the registry. These checks find problems such as
+class labels reused across schools or a randomisation unit missing from the
+random part of the model. They also find a grouping factor with fewer levels
+than the dimension of its random term, and a crossed design that falls into
+disconnected parts. Each finding records its statistics and its status, with a
+message that states what the check found.
 
 The checks that run by default read the table and the design sample and never
 the outcome. An audit reads the outcome only when it is asked to, with a reason,
-and its access log records every such read. In shareable mode, the default, a
-privacy filter withholds the values that could disclose a person's data, so
-that the results document can leave the analyst's machine while the commitment
-keys and the labels behind its pseudonyms stay in an internal sidecar.
-`design_plan()` builds a plan for the random effects of a model, also without
-reading the outcome. Version 0.1.0, the first release, audits designs and does
-not yet diagnose fitted models.
+and its access log records every such read. In shareable mode, the default, the
+privacy filter withholds or coarsens the values that could disclose a person's
+data, so that the results document can leave the analyst's machine. The
+commitment key of the run and the labels behind the document's pseudonyms stay
+in an internal sidecar.
 
-The [Get started](articles/mixedcheck.html) guide introduces the package, and
-two further guides apply it to [nested designs](articles/nested-designs.html),
-such as cluster-randomised and multisite trials, and to
-[crossed designs](articles/crossed-designs.html) of subjects and items. The
-[reference](reference/index.html) documents every function.
+`design_plan()` builds a plan for the random effects of a model, also without
+reading the outcome. The plan runs from the structure that the design implies
+for each grouping factor down a ladder of nested, simpler structures.
+`preregistration_text()` states the plan in words, `describe_plan()` describes
+it in plain language and `plot_plan()` plots its random effects. This version
+audits designs and writes plans but does not yet diagnose or report fitted
+models.
+
+The [Get started](articles/mixedcheck.html) guide follows one experiment from
+its layout to a plan and an audit. Two further guides apply the package to
+[nested designs](articles/nested-designs.html), such as cluster-randomised and
+multisite trials, and to [crossed designs](articles/crossed-designs.html) of
+subjects and items. The [reference](reference/index.html) documents every
+function.
 
 ## Installation
 
-mixedcheck needs R 4.2.0 or later. It installs from CRAN:
+<!-- On the day CRAN publishes the package, lead this section with
+install.packages("mixedcheck") and keep the GitHub command for the development
+version. -->
+
+mixedcheck needs R 4.2.0 or later. It is being submitted to CRAN, and until it
+is published there, it installs from the `r/` directory of the
+[GitHub repository](https://github.com/pablobernabeu/mixedcheck):
 
 ``` r
-install.packages("mixedcheck")
+# install.packages("remotes")
+remotes::install_github("pablobernabeu/mixedcheck", subdir = "r")
 ```
 
-The development version installs from a clone of the repository:
-
-``` sh
-R CMD INSTALL r
-```
+Once the package is on CRAN, `install.packages("mixedcheck")` will install it.
+A plan carries an execution binding for lme4 and one for brms, each when its
+engine is installed. A binding translates the rungs of the plan into models of
+its engine, as the help page of [`design_plan()`](reference/design_plan.html)
+sets out.
 
 ## A first audit
 
 The package installs the pathology zoo, a set of small simulated data sets,
-each of which plants one problem of a study design. In fixture Z08, classes were
-randomised within schools, and the formula leaves the class out. The audit below
-prints the one finding that it judges consequential.
+each of which plants one problem of a study design or is a matched negative
+without it. In fixture Z08, classes were randomised within schools, and the
+formula leaves the class out. The audit below prints the one finding that it
+judges consequential.
+
+The audit takes a fixed commitment key, so that it runs the same way on every
+system. This key is public, so a real analysis leaves the key to `audit()`,
+which on Windows needs the suggested package openssl to create one, and keeps
+it private.
 
 ```{r first-audit}
 library(mixedcheck)
 
 fixture <- pathology_zoo("Z08")
-results <- audit(fixture$data, fixture$formula, fixture$declaration)
+key <- paste(sprintf("%02x", 0:31), collapse = "")
+results <- audit(fixture$data, fixture$formula, fixture$declaration, key = key)
 for (finding in results$document$findings) {
   if (identical(finding$status$finding$value, "consequential")) {
     cat(finding$check, finding$message$text, sep = "\n")
@@ -96,5 +126,33 @@ for (finding in results$document$findings) {
 }
 ```
 
-If mixedcheck contributes to published work, please
-[cite it](articles/about.html#citing-mixedcheck).
+## Citation
+
+If mixedcheck contributes to published work, please cite it. R prints the
+reference and its BibTeX entry.
+
+```{r, eval = FALSE}
+citation("mixedcheck")
+```
+
+<!-- On the day CRAN publishes the package, add here: 'The DOI that CRAN
+assigned to the package is
+<https://doi.org/10.32614/CRAN.package.mixedcheck>, and it covers every
+version.' -->
+
+The [About page](articles/about.html) gives the same citation with a BibTeX
+entry, and a short note on the developer. The repository also includes
+[`CITATION.cff`](https://github.com/pablobernabeu/mixedcheck/blob/main/CITATION.cff),
+which GitHub's *Cite this repository* button reads.
+
+## Licence
+
+MIT. The full text is on the [licence page](LICENSE.html).
+
+## Contributing
+
+Issues and pull requests are welcome. The
+[contributing guide](https://github.com/pablobernabeu/mixedcheck/blob/main/.github/CONTRIBUTING.md)
+explains how to run the checks and how the artefacts shared by the two packages
+are vendored, and everyone taking part is asked to honour the
+[Code of Conduct](https://github.com/pablobernabeu/mixedcheck/blob/main/.github/CODE_OF_CONDUCT.md).

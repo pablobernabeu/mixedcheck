@@ -1,34 +1,46 @@
 ---
 title: "About"
-output: rmarkdown::html_vignette
-vignette: >
-  %\VignetteIndexEntry{About}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ## Citing mixedcheck
 
 If you use the R package in your work, please cite it:
 
-<p style="margin: 0 0 0.6em 0; padding-left: 1.8em; text-indent: -1.8em;">Bernabeu, P. (2026). <em>mixedcheck: Design audits and diagnostics for mixed-effects models</em> (R package version `r utils::packageVersion("mixedcheck")`). Comprehensive R Archive Network (CRAN). <a href="https://doi.org/10.32614/CRAN.package.mixedcheck">https://doi.org/10.32614/CRAN.package.mixedcheck</a></p>
+```{r citation, echo = FALSE, results = "asis"}
+# The reference that citation("mixedcheck") gives from the text version of
+# inst/CITATION, set as the family's quote block, with the version as a
+# sentence of its own, as the other packages of the family write it. Until CRAN
+# publishes the package, it ends with the address of this site, since the DOI
+# that CRAN registers for a new package does not resolve before then. On
+# publication, it ends 'R package version %s. Comprehensive R Archive Network
+# (CRAN). <https://doi.org/10.32614/CRAN.package.mixedcheck>'.
+ver <- as.character(utils::packageVersion("mixedcheck"))
+cat(sprintf(paste0(
+  "> Bernabeu, P. (2026). mixedcheck: Design audits and random-effects plans for ",
+  "mixed-effects models. R package version %s. ",
+  "<https://pablobernabeu.github.io/mixedcheck/r/>\n"
+), ver))
+```
 
 ```{r bibtex-entry, echo = FALSE, results = "asis"}
 # Build the BibTeX entry from the installed version so it never drifts, then
 # render it with a copy button and a download link. The button uses the browser
 # clipboard API, and the link is a self-contained data URI, so neither depends
-# on a static file being shipped alongside the site. The title is the one of the
-# reference above, in sentence case, with the package name protected.
+# on a static file being shipped alongside the site. The entry is the one of
+# inst/CITATION, so that this page and citation("mixedcheck") give the same
+# reference: the title in sentence case, with the package name protected, and
+# the address of this site as its url. On publication, the entry gains
+# publisher = {Comprehensive R Archive Network (CRAN)} and
+# doi = {10.32614/CRAN.package.mixedcheck}, and its url becomes
+# https://CRAN.R-project.org/package=mixedcheck.
 ver <- as.character(utils::packageVersion("mixedcheck"))
 bib <- paste(
   "@Manual{mixedcheck,",
-  "  title  = {{mixedcheck}: Design audits and diagnostics for mixed-effects models},",
+  "  title  = {{mixedcheck}: Design audits and random-effects plans for mixed-effects models},",
   "  author = {Pablo Bernabeu},",
   "  year   = {2026},",
-  "  publisher = {Comprehensive R Archive Network (CRAN)},",
   sprintf("  note   = {R package version %s},", ver),
-  "  doi    = {10.32614/CRAN.package.mixedcheck},",
-  "  url    = {https://CRAN.R-project.org/package=mixedcheck},",
+  "  url    = {https://pablobernabeu.github.io/mixedcheck/r/},",
   "}",
   sep = "\n"
 )
@@ -62,11 +74,11 @@ function mixedcheckCopyBibtex(btn) {
 ', esc(bib), uri))
 ```
 
-The package installs from CRAN with `install.packages("mixedcheck")`. Its source code is
-developed in the [GitHub repository](https://github.com/pablobernabeu/mixedcheck), whose
-machine-readable
-[`CITATION.cff`](https://github.com/pablobernabeu/mixedcheck/blob/main/CITATION.cff) GitHub
-turns into a ready-made citation through the *Cite this repository* button.
+In R, `citation("mixedcheck")` gives the same reference. The source code is developed
+in the [GitHub repository](https://github.com/pablobernabeu/mixedcheck), where GitHub turns
+the machine-readable
+[`CITATION.cff`](https://github.com/pablobernabeu/mixedcheck/blob/main/CITATION.cff) into a
+ready-made citation through the *Cite this repository* button.
 
 ## The developer
 
@@ -81,8 +93,8 @@ and Python, and is a Fellow of the Software Sustainability Institute. His
 
 This R package has a feature-parity twin written in Python. Its documentation lives at the
 [mixedcheck (Python) site](https://pablobernabeu.github.io/mixedcheck/python/). The two
-packages share one registry of checks, one set of schemas and one set of test fixtures, and
-the parity harness of the repository checks that they agree on every case of the shared test
+packages share one registry of checks, one set of schemas and one set of test fixtures. The
+parity harness of the repository checks that they agree on every case of the shared test
 corpora and every fixture of the pathology zoo.
 
 ## Licence
@@ -93,12 +105,19 @@ text is reproduced on this site's [licence page](../LICENSE.html).
 
 ## Versioning and archival
 
-CRAN assigns the package the DOI <https://doi.org/10.32614/CRAN.package.mixedcheck> on
-publication. It names the R package across all its versions, so the version in the citation
-identifies the release used. Releases of the repository, which carry the Python twin as well, are tagged on
-[GitHub](https://github.com/pablobernabeu/mixedcheck/releases) and archived on Zenodo, which
-gives each archived release a DOI of its own and a concept DOI that resolves to the latest
-release. Neither Zenodo DOI exists until the first release has been archived. The
+<!-- On the day CRAN publishes the package, open this section with the DOI it
+assigned, as a full link: 'CRAN assigned the package the DOI
+<https://doi.org/10.32614/CRAN.package.mixedcheck>, which names the R package
+across all its versions, so the version in the citation identifies the release
+used.' -->
+
+The package is being submitted to CRAN, which registers a DOI for a package when it
+publishes it. That DOI will name the R package across all its versions, so the version in
+the citation identifies the release used. Releases of the repository, which carry the Python
+twin as well, are tagged on
+[GitHub](https://github.com/pablobernabeu/mixedcheck/releases) and archived on Zenodo.
+Zenodo gives each archived release a DOI of its own and a concept DOI that resolves to the
+latest release. Neither Zenodo DOI exists until the first release has been archived. The
 [changelog](../news/index.html) records what changed in each release.
 
 ## Contributing and support

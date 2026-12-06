@@ -3,19 +3,19 @@
 mixedcheck examines the design of a study before a mixed-effects model is
 fitted to its data. Given the data, a formula and a declaration of the design,
 it writes a plan for the random effects without reading the outcome. The plan
-states the most complex random-effects structure that the design supports, the
-order in which that structure would be simplified, the terms that every
-simplification keeps, the rule that will choose among the structures and what
-happens if even the simplest of them fails. The package also audits the design
-with the checks of its registry, and each audit records in its results document
-every read of the outcome that it makes.
+states the most complex random-effects structure that the design supports and
+the order in which that structure would be simplified. It also states the terms
+that every simplification keeps, the rule that will choose among the structures
+and what happens if even the simplest of them fails. Besides writing plans, the
+package audits the design with the checks of its registry, and each audit
+records in its results document every read of the outcome that it makes.
 
 This guide follows one experiment from its layout, drawn up before any response
 is recorded, to a plan, and then audits the experiment against the plan once
-the responses are in. Version 0.1.0 writes and checks plans and audits designs
-against them. No function of this version fits the models of a plan or applies
-its stopping rule, and its plans are not for preregistration, as each of them
-states.
+the responses are in. The current version writes and checks plans and audits
+designs against them. No function of this version fits the models of a plan or
+applies its stopping rule, and its plans are not for preregistration, as each
+of them states.
 
 ## The experiment
 
@@ -54,7 +54,7 @@ print(layout.head(3))
 print(pd.crosstab(layout["group"], layout["cond"]))
 ```
 
-## What the data show
+## Drafting a declaration from the data
 
 The model will relate the logarithm of the response time to the condition, the
 trial number and the age group, with participants as a grouping factor. The
@@ -70,7 +70,7 @@ print(draft["provenance"]["inferred"])
 ```
 
 The draft holds a unit for the grouping column `subject` and names `rt` as the
-outcome. With more grouping columns it would also record which of them are
+outcome. With more grouping columns, it would also record which of them are
 nested in or crossed with one another, and it records an observation key when
 grouping columns identify every row, which `subject` alone does not. Every
 entry that the draft infers is listed under `provenance/inferred`, and it counts
@@ -155,6 +155,16 @@ plan = mc.design_plan(layout, formula, design)
 print(mc.preregistration_text(plan))
 ```
 
+The line that begins 'Family:' names the family of the model and its link. No
+family was given here, and the measurement declared for `rt` implies none, so
+the plan takes the Gaussian family by default. The argument `family` of
+`design_plan()` sets another family, and a declared measurement of 'binary',
+'count' or 'ordinal' implies the binomial, Poisson or cumulative family. Each
+line that begins 'Coding of' states how a categorical predictor enters every
+formula of the plan. `cond` becomes one numeric column that contrasts
+'incongruent' with the reference level 'congruent', and `group` one that
+contrasts 'younger' with 'older'.
+
 The formula gives the fixed part and the grouping factors. Random slopes
 written in it, here none, are ignored, because the ceiling of each grouping
 factor is derived from the design. It holds the random intercept of the factor
@@ -175,11 +185,11 @@ the whole ceiling. The ladder then simplifies correlations before it removes
 variances. Rung 1 makes the three terms of the participant block uncorrelated,
 and rung 2 drops the slope of `trial`. The ladder stops there, because what is
 left is protected. The random intercept of the declared unit `subject` is kept
-because participants are the replication unit, and the slope of the focal
-effect `cond`, which varies within participants, because without that slope
-the test of the effect would ignore how the effect differs between
-participants. The last rung is the protected rung. A design whose ceiling holds
-terms that it cannot identify loses them in rung 0, and the guide
+because participants are the replication unit. The slope of the focal effect
+`cond`, which varies within participants, is kept because without it the test of
+the effect would ignore how the effect differs between participants. The last
+rung is the protected rung. A design whose ceiling holds terms that it cannot
+identify loses them in rung 0, and the guide
 [Crossed designs: subjects and items](crossed-designs.md) shows such a case.
 
 The plan names the stopping rule that will choose among the rungs,
@@ -189,9 +199,12 @@ the protected rung fails, here 'no_confirmatory_model', and the sensitivity
 analyses that will be reported beside the selected rung. Its text states its
 limits too. Plans written by 0.x releases are not for preregistration, and the
 operating characteristics of the rule are known only for simulated conditions.
-A plan made after the outcome has been read is built with
-`outcome_access="T1"` or `"T2"`, and its text then says that it was planned
-after outcome inspection.
+The text also records the tier at which the outcome had been read when the plan
+was made, here T0, the default, which marks a plan made without reading the
+outcome. A plan made after the outcome has been read is built with
+`outcome_access="T1"`, when the outcome was read alone or by grouping factor, or
+`"T2"`, when it was related to the predictors. Its text then says that it was
+planned after outcome inspection.
 
 The plan itself is a dict in the form of its JSON document.
 
@@ -200,14 +213,96 @@ print(sorted(plan))
 print(plan["design_plan_hash"])
 ```
 
-The member `design` holds what the design-plan hash covers, which is the
-declaration hash, the IR of every rung, the canonical representation of its
-model that `formula_ir()` gives, the protected set, the stopping rule with its
-version and the terminal state. The ceiling, the verdicts and the execution
-bindings lie outside it. A binding translates the rungs for a fitting engine,
-in Python for the MixedLM model of statsmodels when statsmodels is installed,
-and records whether the engine can express each rung. The dict below maps each
-engine to those verdicts, and it is empty when no engine is installed.
+The member `design` holds what the design-plan hash covers. It records the
+declaration hash, the family of the model with its link and where the family
+came from, and whether the ladder is protected or exploratory. It also records
+the IR of every rung, the protected set, the stopping rule with its version and
+the terminal state. Two plans that differ only in their family, or in where it
+came from, therefore have different design-plan hashes. The IR of a rung is the
+canonical representation of its model that `formula_ir()` gives. The ceiling,
+the verdicts and the execution bindings lie outside the hash.
+
+## The plan in plain language
+
+`describe_plan()` states the plan in plain words for readers with little or
+moderate statistical training. It reads the plan alone, never the data, and
+says nothing about the study that the plan does not record.
+
+The description is meant for readers of the study, such as co-authors and
+reviewers, who want to know what the analysis will do. It accompanies the text
+of `preregistration_text()`, which gives the formula of every rung, and does
+not replace it.
+
+```python exec="1" source="block" result="text" session="getting-started"
+print(mc.describe_plan(plan))
+```
+
+The text defines the terms that it needs, such as rung, focal estimand and
+engine. It states the family of the model in plain words. For every family but
+the Gaussian, it also names the scale on which the effects act, such as the
+log-odds of the event for the binomial family. Its last paragraph names the
+plan by its design-plan hash.
+
+```python exec="1" session="getting-started"
+# Not shown on the page. The figures of plot_plan() are written into the page
+# as SVG images with their alt text, and each figure is closed once written.
+import base64
+import html
+import io
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+
+def show(figure, alt):
+    """Returns a figure as an HTML image, an SVG with its alt text."""
+    buffer = io.BytesIO()
+    figure.savefig(buffer, format="svg", bbox_inches="tight")
+    plt.close(figure)
+    data = base64.b64encode(buffer.getvalue()).decode("ascii")
+    return f'<img src="data:image/svg+xml;base64,{data}" alt="{html.escape(alt)}">'
+```
+
+`plot_plan()`, which needs matplotlib from the extra 'plot', returns a figure of
+the random effects of rung 0, with a column for each grouping factor and a row
+for the intercept and each fixed term. A cell reads 'in rung 0' when rung 0
+holds that random effect, and 'excluded' when the ceiling holds it and rung 0
+leaves it out. It reads 'constant' when the plan treats a term of one variable
+as constant within the groups, and 'not all vary' when not every variable of an
+interaction varies within them. A thick frame marks the random effects that the
+plan protects.
+
+```python exec="1" source="block" html="1" session="getting-started"
+figure = mc.plot_plan(plan)
+print(show(figure, "Random effects of rung 0 for 'subject'. Rung 0 holds the intercept and the slope of 'cond', framed as protected, and the slope of 'trial'. The term 'group' is constant within 'subject'."))  # markdown-exec: hide
+```
+
+With `which="ladder"`, `plot_plan()` draws a column for each rung and a row for
+each random effect of any rung. A cell reads 'correlated' when the rung holds
+the random effect and its correlations with the others of its grouping factor,
+and 'uncorrelated' when the rung holds it without them. A cell is blank when
+the rung does not hold the random effect. Below these rows, a row for each
+execution binding reads 'yes' under each rung that its engine can express and
+'no' under the others.
+
+```python exec="1" source="block" html="1" session="getting-started"
+figure = mc.plot_plan(plan, which="ladder")
+print(show(figure, "Random effects of rungs 0 to 2 for 'subject'. Rung 0 holds the intercept and the slopes of 'cond' and 'trial' as correlated, and rung 1 holds them as uncorrelated. Rung 2 leaves out the slope of 'trial', whose cell is blank. The intercept and the slope of 'cond' are framed as protected in every rung. A row for each engine reads 'yes' under every rung."))  # markdown-exec: hide
+```
+
+## Engines
+
+The rungs of a plan, its design-plan hash and the audits of its design are the
+same whichever engine fits the models. What depends on the engine is the
+execution binding, which translates the rungs for one engine and lies outside
+the hash. The Python package writes a binding for the MixedLM model of
+statsmodels when statsmodels is installed, and records whether MixedLM can
+express each rung. MixedLM fits the Gaussian family alone, so for any other
+family the binding names no function and marks every rung as not available. The
+dict below maps each engine to those verdicts, and it is empty when no engine is
+installed.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 availability = {
@@ -218,6 +313,42 @@ availability = {
 }
 print(availability)
 ```
+
+The encoding of a rung that MixedLM can express is the canonical JSON text of
+an object that names the response, the columns of the fixed and random parts
+and the grouping, printed below for rung 0.
+
+```python exec="1" source="block" result="text" session="getting-started"
+for entry in plan["bindings"]:
+    encoding = entry["binding"]["rungs"][0]["encoding"]
+    print(json.dumps(json.loads(encoding), indent=2))
+```
+
+The names in an encoding are the column names of the IR, which
+`design_matrices()` lists in `x_columns` for the fixed part and in `z_columns`
+for the random terms. MixedLM thus takes as `exog` the columns of the
+fixed-effects matrix named in `fixed`, as `exog_re` those named in `re` and as
+`groups` the column named in `groups`. Its `endog` is the response, here the
+logarithm of `rt`, as `response_transform` says.
+
+The R package writes a binding for lme4 when lme4 is installed. It names the
+function of lme4 that fits the family of the plan, lmer, glmer or glmer.nb, with
+the family argument that glmer takes, and it writes each rung as an lme4
+formula. lme4 fits neither the beta nor the cumulative family, so for these the
+binding names no function and marks every rung as not available.
+
+When brms is installed, the R package also writes a binding for brms. It names
+`brm()` with the brms family that matches the family and link of the plan, and
+it states that the default priors of brms apply, since the plan records no
+priors. brms accepts only syntactic names, so the binding gives a new name to
+each column whose name brms would reject, as `cond[incongruent]` becomes
+`cond.incongruent.`, and lists the new names in its member `names`.
+
+A binding for brms does not extend the checks of mixedcheck to Bayesian fits.
+The diagnostics of a fitted Bayesian model, among them R-hat, the effective
+sample size, divergent transitions and posterior predictive checks, are a field
+of their own. Packages such as bayesplot, posterior and loo serve it in R, and
+ArviZ in Python.
 
 ## Checking and keeping the plan
 
@@ -265,10 +396,10 @@ but it cannot list its terms in another order, which gives another IR.
 
 Each audit commits to its data under a commitment key, as the last sections of
 this guide explain. Without the argument `key`, `audit()` creates a key of its
-own, and the audits below take a fixed key, so that this guide gives the same
+own. The audits below take a fixed key, so that this guide gives the same
 commitments each time it runs. Anyone who knows a key can test guesses about
-the data against the commitments made under it, and this key is public, so a
-real analysis leaves the key to `audit()`, or takes one from
+the data against the commitments made under it. This key is public, so a real
+analysis leaves the key to `audit()`, or takes one from
 `new_commitment_key()`, and keeps it private. The first audit takes rung 0.
 
 ```python exec="1" source="block" result="text" session="getting-started"
@@ -299,10 +430,10 @@ except mc.MixedcheckError as error:
 ## Reading the outcome
 
 Once the study has run, the response times are in the data. Here they are
-constructed from the layout by integer arithmetic, with a participant effect, a
-congruency effect that varies between participants, a practice effect and a
-remainder that changes from trial to trial, so that the R and Python versions
-of this guide work on the same numbers.
+constructed from the layout by integer arithmetic, so that the R and Python
+versions of this guide work on the same numbers. They combine a participant
+effect, a congruency effect that varies between participants, a practice effect
+and a remainder that changes from trial to trial.
 
 ```python exec="1" source="block" result="text" session="getting-started"
 participant = 4 * ((number * 37) % 41 - 20)
@@ -364,12 +495,12 @@ print(outcome_findings(internal))
 ## Results documents and their sidecars
 
 A results document commits to the data that it describes with keyed
-commitments, HMAC-SHA-256 digests of the data under the commitment key, since
-an unkeyed hash of a small data set can be reversed by trying every possible
-value. Every document of `audit()` commits to the analysis table, which holds
-every column of the data other than the outcome, and a document of a run that
-read its data from a CSV file also commits to the bytes of the file, as
-`keyed_commitment()` computes it. The commitments name the key by its
+commitments, HMAC-SHA-256 digests of the data under the commitment key. It does
+not use an unkeyed hash, which for a small data set can be reversed by trying
+every possible value. Every document of `audit()` commits to the analysis
+table, which holds every column of the data other than the outcome. A document
+of a run that read its data from a CSV file also commits to the bytes of the
+file, as `keyed_commitment()` computes it. The commitments name the key by its
 identifier, and the key itself is kept in the internal sidecar of the document,
 never in a shareable file. `new_commitment_key()` creates a key from the
 operating system's secure source of random bytes.
@@ -419,7 +550,7 @@ import shutil
 shutil.rmtree(folder, ignore_errors=True)
 ```
 
-## Next steps
+## Further reading
 
 The same functions plan and audit designs with more than one grouping factor.
 [Nested designs: cluster-randomised and multisite trials](nested-designs.md)

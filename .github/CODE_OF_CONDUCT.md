@@ -24,7 +24,7 @@ inappropriate in a professional setting.
 Instances of unacceptable behaviour may be reported to the maintainer by email,
 at the address given in the Authors@R field of `r/DESCRIPTION`. All complaints
 will be reviewed and investigated promptly and fairly, and the maintainer is
-obligated to respect the privacy and security of the reporter of any incident.
+obliged to respect the privacy and security of the reporter of any incident.
 
 ## Attribution
 

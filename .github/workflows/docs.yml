@@ -134,10 +134,13 @@ jobs:
       # 404.html at the published root is the page GitHub Pages serves for
       # every address that matches nothing on the site. Without it, a visitor
       # gets GitHub's generic 404 page, with no way back to the documentation.
+      # Both pages show the R package's hex logo, which is also their icon,
+      # from logo.svg at the root of the hub.
       - name: Write the landing page and the 404 page
         run: |
           cp .github/landing.html site/index.html
           cp .github/404.html site/404.html
+          cp r/man/figures/logo.svg site/logo.svg
 
       # The deploy job publishes this artifact. A pull request's run keeps it
       # for a week, so that the built site can be looked at before the change
@@ -157,6 +160,13 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    # On the day CRAN publishes the package, the job gains the family's check
+    # that the R site's sidebar shows the DOI once, as a link: a first step
+    # that checks out .github/check_doi_display.py and r/DESCRIPTION alone
+    # (sparse-checkout, with sparse-checkout-cone-mode: false), placed before
+    # download-artifact because a checkout would clear site/, and a last step
+    # that runs python3 .github/check_doi_display.py --site site/r --package r.
+    # Before publication, the site shows no DOI for the check to find.
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:

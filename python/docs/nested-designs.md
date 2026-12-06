@@ -30,8 +30,8 @@ def only(results, keep):
 
 The audits below take the fixed commitment key `key`, so that the guide gives
 the same commitments each time it runs. Anyone who knows a key can test guesses
-about the data against the commitments made under it, and this key is public,
-so a real analysis leaves the key to `audit()`, or takes one from
+about the data against the commitments made under it. This key is public, so a
+real analysis leaves the key to `audit()`, or takes one from
 `new_commitment_key()`, and keeps it private. The helper `only()` keeps the
 findings of interest.
 
@@ -113,30 +113,39 @@ declaration whatever the goal.
 
 ### The plan
 
+`design_plan()` plans the random effects of the trial from its layout, the
+formula and the declaration.
+
 ```python exec="1" source="block" result="text" session="nested-designs"
 cluster_plan = mc.design_plan(cluster_trial, cluster_formula, cluster_design)
 print(mc.preregistration_text(cluster_plan))
 ```
 
+As in 'Get started', no family is given, so the plan takes the Gaussian family
+by default. Its line 'Coding of' states that `arm` enters every formula as one
+numeric column, which contrasts 'tutoring' with the reference level 'control'.
+
 The arm is constant within schools and within classes, so the ceiling holds no
 slope of the arm. The pre-test varies within both, so each factor has a
 correlated slope of `pre`. The 12 schools leave 10 degrees of freedom between
 them once the intercept and the arm, the fixed effects that are constant within
-schools, are taken out, and those 10 degrees of freedom are what the comparison
-of the arms rests on. The ladder decorrelates the terms of the schools and then
-those of the classes, and it drops the slope of `pre` by school and then by
-class. What is left is the protected set. The random intercept of the schools is
-protected because the schools are the randomisation unit, and without it the
-arms would be compared as if the pupils had been randomised one by one. The
-random intercept of the classes is protected because the classes are a declared
-unit of replication.
+schools, are taken out. The comparison of the arms rests on those 10 degrees of
+freedom. The ladder decorrelates the terms of the schools and then those of the
+classes, and it drops the slope of `pre` by school and then by class. What is
+left is the protected set. The random intercept of the schools is protected
+because the schools are the randomisation unit, and without it the arms would be
+compared as if the pupils had been randomised one by one. The random intercept
+of the classes is protected because the classes are a declared unit of
+replication.
 
 When statsmodels is installed, the plan carries a binding for its MixedLM
 model, which records for each rung whether MixedLM can express it. MixedLM
 cannot express a rung with correlated terms for one grouping factor beside the
 terms of another factor above it, so rungs 0 and 1 of this ladder are not
 available there. The R package binds its plans to lme4, which can express every
-rung of this ladder. The dict below is empty when no engine is installed.
+rung of this ladder. When brms is installed, it also binds them to brms, which
+can express every rung of any plan. The dict below is empty when no engine is
+installed.
 
 ```python exec="1" source="block" result="text" session="nested-designs"
 availability = {
@@ -149,12 +158,12 @@ print(availability)
 ```
 
 If even the protected rung fails, this plan ends in 'no_confirmatory_model'. A
-plan made in R for a design whose grouping factors are nested can declare
-instead the terminal state 'cluster_robust_cr2', CR2 cluster-robust inference
-clustered on the grouping factor that holds all the others, here the schools.
-The Python package does not run this terminal state, and its `design_plan()`
-refuses it with the code E7307. Every other plan has the same design section,
-and so the same design-plan hash, in both packages.
+plan made in R for a design whose grouping factors are nested can instead
+declare the terminal state 'cluster_robust_cr2', which is CR2 cluster-robust
+inference clustered on the grouping factor that holds all the others, here the
+schools. The Python package does not offer this terminal state, and its
+`design_plan()` refuses it with the code E7307. Every other plan has the same
+design section, and so the same design-plan hash, in both packages.
 
 ```python exec="1" source="block" result="text" session="nested-designs"
 try:
@@ -165,12 +174,66 @@ except mc.MixedcheckError as error:
     print(error.issues[0]["message"])
 ```
 
+### The plan in plain language
+
+`describe_plan()` states the plan of the trial in plain words. It names each
+grouping by the variables that form it, so the classes appear as the
+combinations of 'school' and 'class'. Of how the groupings relate, it states
+only what their variables imply, such as that each of these combinations
+belongs to one group of 'school'. It never calls the classes nested in the
+schools, because the plan does not record the nesting that the declaration
+states.
+
+```python exec="1" source="block" result="text" session="nested-designs"
+print(mc.describe_plan(cluster_plan))
+```
+
+```python exec="1" session="nested-designs"
+# Not shown on the page. The figures of plot_plan() are written into the page
+# as SVG images with their alt text, and each figure is closed once written.
+import base64
+import html
+import io
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+
+def show(figure, alt):
+    """Returns a figure as an HTML image, an SVG with its alt text."""
+    buffer = io.BytesIO()
+    figure.savefig(buffer, format="svg", bbox_inches="tight")
+    plt.close(figure)
+    data = base64.b64encode(buffer.getvalue()).decode("ascii")
+    return f'<img src="data:image/svg+xml;base64,{data}" alt="{html.escape(alt)}">'
+```
+
+The plot of the random effects shows that rung 0 holds a random intercept and a
+slope of `pre` for both groupings, with the intercepts framed as protected. The
+plan treats the arm as constant within both groupings.
+
+```python exec="1" source="block" html="1" session="nested-designs"
+figure = mc.plot_plan(cluster_plan)
+print(show(figure, "Random effects of rung 0 for 'school' and 'school:class'. For both groupings, rung 0 holds the intercept, framed as protected, and the slope of 'pre'. The term 'arm' is constant within both groupings."))  # markdown-exec: hide
+```
+
+The ladder plot follows the four steps from rung 0 to the protected rung 4,
+which make the random effects of each grouping uncorrelated and then remove the
+slopes of `pre`.
+
+```python exec="1" source="block" html="1" session="nested-designs"
+figure = mc.plot_plan(cluster_plan, which="ladder")
+print(show(figure, "Random effects of rungs 0 to 4 for 'school' and 'school:class'. Rung 0 holds the intercept and the slope of 'pre' of both groupings as correlated. Rung 1 makes those of 'school' uncorrelated, and rung 2 those of 'school:class'. Rungs 3 and 4 leave out the slope of 'pre' for 'school' and then that for 'school:class', whose cells are blank from then on. Both intercepts are framed as protected in every rung. The row of statsmodels reads 'no' under rungs 0 and 1 and 'yes' under rungs 2 to 4."))  # markdown-exec: hide
+```
+
 ### Auditing the formula
 
 An audit of rung 0 reads the design alone. Its checks of the assignment find
-that the arm is constant within every school, that the schools leave 10 degrees
-of freedom for the effect of the arm and that the random part holds an
-intercept for the schools, the unit of randomisation.
+that the arm is constant within every school and that the schools leave 10
+degrees of freedom for the effect of the arm. They also find that the random
+part holds an intercept for the schools, the unit of randomisation.
 
 ```python exec="1" source="block" result="text" session="nested-designs"
 cluster_rung_0 = "post ~ 1 + arm + pre + (1 + pre | school) + (1 + pre | school:class)"
@@ -239,9 +302,9 @@ print(mc.preregistration_text(site_plan))
 ```
 
 Here the arm varies within schools, so the ceiling holds a slope of the arm by
-school, and since the arm is the focal effect, its slope is protected together
-with the random intercept of the schools. The effect of tutoring can differ
-between schools, and a model without that slope would count the 160 pupils as
+school. Since the arm is the focal effect, its slope is protected together with
+the random intercept of the schools. The effect of tutoring can differ between
+schools, and a model without that slope would count the 160 pupils as
 independent evidence about an effect that was replicated in eight schools. The
 ladder decorrelates the three terms and drops the slope of `pre`, and it keeps
 the slope of the arm. The identifiability checks of an audit of rung 0 show what

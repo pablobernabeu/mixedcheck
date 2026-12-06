@@ -1,5 +1,5 @@
 site_name: mixedcheck (Python)
-site_description: Design audits and diagnostics for mixed-effects models.
+site_description: Design audits and random-effects plans for mixed-effects models.
 site_author: Pablo Bernabeu
 site_url: https://pablobernabeu.github.io/mixedcheck/python/
 repo_url: https://github.com/pablobernabeu/mixedcheck
@@ -21,6 +21,12 @@ copyright: >
 theme:
   name: material
   custom_dir: overrides
+  # The hex logo of the R package, copied here by r/pkgdown/build_favicons.R.
+  # The icon is drawn from the R site's favicon.svg, the hexagon and its motif
+  # without the wordmark, which cannot be read at the 16 to 32 pixels of a
+  # browser tab, so that the two sites show the same icon.
+  logo: assets/logo.svg
+  favicon: assets/favicon.png
   font:
     text: Inter
     code: JetBrains Mono
@@ -82,16 +88,10 @@ plugins:
               - docs/griffe_sphinx_roles.py:SphinxRoles
             docstring_style: google
             # The Returns sections of the package's docstrings are prose, whose
-            # lines would otherwise be read as one returned value each. Some Args
-            # entries document several parameters at once, such as 'units,
-            # crossings, assignment, estimands' in declaration(), which griffe
-            # cannot match to the signature or its annotations, so the two
-            # warnings about that are turned off. Every other docstring warning
-            # still fails the strict build.
+            # lines would otherwise be read as one returned value each. Every
+            # other docstring warning fails the strict build.
             docstring_options:
               returns_multiple_items: false
-              warn_unknown_params: false
-              warn_missing_types: false
             show_root_heading: true
             show_root_full_path: false
             show_source: true
@@ -126,7 +126,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Get started: getting-started.md
-  - Reference: api.md
+  - API reference: api.md
   # The guides carry the titles of the R package's vignettes, in the same
   # order, so that a reader can move between the twins.
   - Guides:

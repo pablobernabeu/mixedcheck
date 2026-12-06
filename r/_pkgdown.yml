@@ -26,6 +26,15 @@ template:
       <link rel="preconnect" href="https://fonts.googleapis.com">
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  # The image of the card that a link to the site shows where it is shared.
+  # Left unset, it would be man/figures/logo.svg, the logo that the pages show,
+  # and the services that draw such cards do not read SVG, so it names the PNG
+  # copy. pkgdown/build_favicons.R draws that copy and the icons in
+  # pkgdown/favicon/ from the SVG masters.
+  opengraph:
+    image:
+      src: man/figures/logo.png
+      alt: "mixedcheck hex logo"
 
 authors:
   Pablo Bernabeu:
@@ -63,18 +72,19 @@ home:
     # copy, which serves both packages.
     structure: [links, license, community, citation, authors, dev]
     components:
-      # The DOI is the one CRAN assigns, which names the package across its
-      # versions. It is shown as the full https://doi.org/ link that Crossref's
-      # display guidelines ask for, with no "DOI" label. The sidebar cannot break
-      # the URL by itself, so each <wbr> marks a break before a slash or before
-      # the last full stop, and no line ends in a full stop. pkgdown/extra.scss
-      # sizes the link and balances its lines.
+      # Until CRAN publishes the package, the component links the About page
+      # alone, since the DOI that CRAN registers for a new package does not
+      # resolve before then. On publication, the DOI follows that link after a
+      # blank line, as the full https://doi.org/ link that Crossref's display
+      # guidelines ask for, with no 'DOI' label:
+      #   [https://doi.org<wbr>/10.32614<wbr>/CRAN.package<wbr>.mixedcheck](https://doi.org/10.32614/CRAN.package.mixedcheck)
+      # The sidebar cannot break the URL by itself, so each <wbr> marks a break
+      # before a slash or before the last full stop, and no line ends in a full
+      # stop. pkgdown/extra.scss sizes the link and balances its lines.
       citation:
         title: Citation
         text: |
           [How to cite mixedcheck](articles/about.html)
-
-          [https://doi.org<wbr>/10.32614<wbr>/CRAN.package<wbr>.mixedcheck](https://doi.org/10.32614/CRAN.package.mixedcheck)
       license:
         title: Licence
         text: >
@@ -112,27 +122,30 @@ navbar:
         href: articles/crossed-designs.html
 
 # The Articles navbar menu is defined explicitly above, and this block groups
-# the articles index page, which lists Get started with the two further guides.
-# About stays internal, off the index and the menu, and is reached through its
-# own navbar item. It lives in vignettes/articles/, which .Rbuildignore keeps
-# out of the package, so pkgdown names it by its path below vignettes/.
+# the articles index page, which lists the two further guides, as the indexes
+# of the other packages of the family list their guides. Get started, the
+# vignette named after the package, is reached through its own navbar item,
+# and pkgdown leaves that one vignette out of the check that every vignette is
+# on the index. About stays internal, off the index and the menu, and is
+# reached through its own navbar item. It lives in vignettes/articles/, which
+# .Rbuildignore keeps out of the package, so pkgdown names it by its path below
+# vignettes/.
 articles:
 - title: Guides
   contents:
-  - mixedcheck
   - nested-designs
   - crossed-designs
 - title: internal
   contents:
   - articles/about
 
-# The groups have the same names, in the same order, as on the Python twin's
-# reference page, so that a reader can move between the twins. Each description
-# opens with a one-line lead. A second paragraph says where the membership
-# differs, as on the twin's page, or, for the plans, that 0.x plans are not for
-# preregistration. A description of two paragraphs is a literal block, since a
-# blank line in a folded block gives a single newline, which markdown reads as
-# part of the same paragraph.
+# The groups have the same names and leads, in the same order, as on the Python
+# twin's reference page, so that a reader can move between the twins. Each
+# description opens with a one-line lead. A second paragraph says where the
+# membership differs, as on the twin's page, states that 0.x plans are not for
+# preregistration or explains the statuses of a finding. A description of two
+# paragraphs is a literal block, since a blank line in a folded block gives a
+# single newline, which markdown reads as part of the same paragraph.
 reference:
 - title: Declaring a design
   desc: >
@@ -151,10 +164,9 @@ reference:
   - validate_declaration
 - title: Planning before the outcome
   desc: |
-    Build the plan of a design without reading the outcome, with its ladder of
-    nested random-effects structures and, for focal estimands, the terms it
-    protects and its stopping rule, then validate the plan and state it in
-    words.
+    Build a plan of nested random-effects structures without reading the
+    outcome, then validate it, state it for a preregistration, describe it in
+    plain language and plot it.
 
     Plans written by 0.x releases, this one included, are not for
     preregistration, and both the plan and its text say so.
@@ -162,11 +174,19 @@ reference:
   - design_plan
   - validate_plan
   - preregistration_text
-- title: Auditing a fit
-  desc: >
+  - describe_plan
+  - plot_plan
+- title: Auditing a design
+  desc: |
     Run the checks of the registry on the design of a model before it is
     fitted, with every access to the outcome logged and, in the default
     shareable mode, the findings passed through the privacy filter.
+
+    Each finding states whether the check ran, whether it can detect what it
+    looks for in this design, whether a statistic lies near a threshold and
+    whether the threshold is validated. Every threshold of registry 0.1.0 is
+    descriptive, taken from the literature or set by convention, and `audit()`
+    explains each status.
   contents:
   - audit
 - title: Formulas and design matrices
@@ -207,10 +227,8 @@ reference:
   - canonical_hash
 - title: The shared specification
   desc: |
-    The registry of checks and the versions of the specification installed with
-    the package, and the pathology zoo of small simulated data sets, each of
-    which plants one problem of a study design or is a matched negative without
-    it.
+    The registry of checks, the versions of the specification and the
+    pathology zoo of small simulated data sets, all installed with the package.
 
     The Python reference also lists here `mixedcheck.__version__`, the version
     of the package, which R gives through `packageVersion("mixedcheck")`. It

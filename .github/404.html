@@ -4,12 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page not found &ndash; mixedcheck</title>
+  <meta name="robots" content="noindex">
   <!-- GitHub Pages serves this one file for a missed address at any depth
        (/mixedcheck/r/no-such-page/, /mixedcheck/python/x/y/...), so every
        link must be absolute under the project-pages prefix. A relative href
        would resolve against whatever broken path the visitor landed on. The
-       styling mirrors .github/landing.html, so that the error page looks like
-       part of the site. -->
+       same holds for the icon and the logo, the R package's hex logo, which
+       the docs workflow copies to the root of the hub. The styling mirrors
+       .github/landing.html, so that the error page looks like part of the
+       site. -->
+  <link rel="icon" href="/mixedcheck/logo.svg">
   <style>
     :root {
       --bg:#ffffff; --fg:#1b1b1b; --lead:#444; --muted:#555; --link:#0f7a6a;
@@ -46,11 +50,13 @@
       border: 1px solid var(--btn-border); background: var(--card-bg); color: var(--fg);
       cursor: pointer; font-size: 1.1rem; line-height: 1;
     }
-    @media (max-width: 480px) { h1 { font-size: 1.7rem; } }
+    .logo { float: right; margin: 0 0 1rem 1.5rem; width: 128px; }
+    @media (max-width: 480px) { .logo { width: 96px; } h1 { font-size: 1.7rem; } }
   </style>
 </head>
 <body>
   <button id="themeToggle" title="Toggle light and dark" aria-label="Toggle light and dark theme">&#9789;</button>
+  <img class="logo" src="/mixedcheck/logo.svg" alt="mixedcheck hex logo">
   <h1>mixedcheck</h1>
   <p class="lead">Page not found. The address may be mistyped, or the page may have moved.</p>
   <ul class="destinations">

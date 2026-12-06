@@ -347,18 +347,21 @@ aside h2 {
 // up and at most three in the 156px column between the md and lg breakpoints.
 // overflow-wrap guards against enlarged text, which could otherwise push one
 // piece of the URL past the column, where body's overflow-x: hidden clips it.
+// The rule and the next one match nothing until CRAN publishes the package,
+// since the DOI joins the sidebar and the badges on that day.
 aside .citation p:has(> a[href^="https://doi.org/"]) {
   font-size: .875em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
-// The README's DOI badge serves GitHub and CRAN. pkgdown copies every badge
-// between the README's badge markers into Dev status, with no way to leave one
-// out, and the Citation component already gives the DOI as a link, so the badge
-// is hidden here and the sidebar shows the DOI once. The site workflow runs
-// .github/check_doi_display.py --site, which fails if pkgdown's markup stops
-// matching this selector.
+// The DOI badge of the README and the home page serves GitHub and CRAN. pkgdown
+// copies every badge between the home page's badge markers into Dev status,
+// with no way to leave one out, and the Citation component already gives the
+// DOI as a link, so the badge is hidden here and the sidebar shows the DOI
+// once. The family's check_doi_display.py, run with --site, fails if pkgdown's
+// markup stops matching this selector. The check joins the site workflow on
+// the day the DOI appears.
 aside .dev-status li:has(> a[href^="https://doi.org/"]) {
   display: none;
 }

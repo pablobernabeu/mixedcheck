@@ -8,7 +8,20 @@ vignette: >
 ---
 
 ```{r, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+knitr::opts_chunk$set(
+  collapse = FALSE,
+  comment = "",
+  R.options = list(cli.num_colors = 1, cli.hyperlink = FALSE, crayon.enabled = FALSE,
+                   width = 80)
+)
+# Output is printed in blocks of its own, without a prefix. Console colour
+# carries no meaning on a rendered page, and pkgdown turns it on for its own
+# build, where the escape sequences would reach the reader as literal text, so
+# colour is switched off for a plain vignette render and a site build alike. The
+# fixed width keeps printed output inside the documentation column. knitr sets
+# these options for each chunk and restores them afterwards, so the vignette
+# leaves the options of the R session as they were.
+#
 # The chunk that shows the execution binding runs only when lme4, a suggested
 # package, is installed, and the text around it reads the same either way. Its
 # option purl = FALSE keeps it out of the R code extracted from the vignette,
@@ -36,8 +49,8 @@ only <- function(results, keep) {
 
 The audits below take the fixed commitment key `key`, so that the guide gives
 the same commitments each time it runs. Anyone who knows a key can test guesses
-about the data against the commitments made under it, and this key is public,
-so a real analysis leaves the key to `audit()`, or takes one from
+about the data against the commitments made under it. This key is public, so a
+real analysis leaves the key to `audit()`, or takes one from
 `new_commitment_key()`, and keeps it private. The helper `only()` keeps the
 findings of interest.
 
@@ -45,13 +58,13 @@ findings of interest.
 
 Twenty-four participants each respond to 16 target words. Each target follows
 a prime that is related or unrelated to it, and two counterbalancing lists
-decide which. In list A the odd-numbered items are related and in list B the
+decide which. In list A, the odd-numbered items are related, and in list B, the
 even-numbered ones. The lists are allocated to participants at random, and in
-the layout below list A fell to the participants with an odd number. So each
-participant sees every item once, half of them related, and each item is seen
-related by half the participants and unrelated by the others. The frequency of
-each target word, `freq`, is a property of the item, and the outcome is the
-response time, which is still empty.
+the layout below, list A fell to the participants with an odd number. Each
+participant therefore sees every item once, half of them related, and each item
+is seen related by half the participants and unrelated by the others. The
+frequency of each target word, `freq`, is a property of the item, and the
+outcome is the response time, which is still empty.
 
 ```{r}
 priming <- expand.grid(item = sprintf("i%02d", 1:16), subject = sprintf("s%02d", 1:24),
@@ -69,7 +82,7 @@ head(priming, 3)
 table(priming$cond, priming$list)
 ```
 
-## What the data show
+## Drafting a declaration from the data
 
 The model will relate the logarithm of the response time to the condition and
 the word frequency, with participants and items as crossed grouping factors.
@@ -89,6 +102,9 @@ participant and the item together identify every row, and it proposes them as
 the observation key.
 
 ## Declaring the design
+
+The declaration adds what the draft cannot infer, such as the roles of the
+units, how the condition was assigned and which effect the study is about.
 
 ```{r}
 design <- declaration(
@@ -139,14 +155,22 @@ of `subject:item`.
 
 ## The plan
 
+`design_plan()` takes its grouping factors from the formula as written,
+`subject:item` included, and derives the random effects of each factor from the
+design.
+
 ```{r}
 plan <- design_plan(priming, formula, design)
 cat(preregistration_text(plan))
 ```
 
-The ceiling gives the participants a correlated slope of the condition and of
-word frequency, which both vary within participants, and the items a slope of
-the condition alone, since the frequency of a word does not vary within the
+As in 'Get started', no family is given, so the plan takes the Gaussian family
+by default. Its line 'Coding of' states that `cond` enters every formula as one
+numeric column, which contrasts 'unrelated' with the reference level 'related'.
+
+The ceiling gives the participants correlated slopes of the condition and of
+word frequency, which both vary within participants. It gives the items a slope
+of the condition alone, since the frequency of a word does not vary within the
 word. With the intercept of `subject:item`, the ceiling is not identified, and
 rung 0 leaves that term out and keeps the rest. The participants leave 23
 degrees of freedom between them once the intercept is taken out, and the items
@@ -157,28 +181,62 @@ The ladder decorrelates the terms of the participants and then those of the
 items, and it drops the slope of word frequency by participant. The protected
 set holds the random intercepts of both factors and the slopes of the condition
 by each of them. The slopes are protected because the priming effect is focal
-and varies within both participants and items, and a test of the effect
-without them would ignore how the effect varies over participants or over items,
-so its conclusions would not extend beyond the participants and the words of
-the study. The random intercept of the participants is protected as that of the
+and varies within both participants and items. A test of the effect without
+them would ignore how the effect varies over participants or over items, so its
+conclusions would not extend beyond the participants and the words of the
+study. The random intercept of the participants is protected as that of the
 randomisation unit, since the lists were allocated to participants at random,
 and the random intercept of the items as that of a unit of replication.
 
-An audit of rung 0 against the plan finds every check consistent. Its checks of
-identifiability show that the design identifies all ten covariance parameters,
-six for the participants, three for the items and the residual variance.
+An audit of rung 0 against the plan finds every check consistent, as the count
+of the statuses of its findings shows. Its checks of identifiability show that
+the design identifies all ten covariance parameters, six for the participants,
+three for the items and the residual variance.
 
 ```{r}
 rung_0 <- "log(rt) ~ 1 + cond + freq + (1 + cond + freq | subject) + (1 + cond | item)"
 results <- audit(priming, rung_0, design, plan = plan, key = key)
+statuses <- vapply(results$document$findings, function(f) {
+  if (is.null(f$status$finding)) "not available" else f$status$finding$value
+}, "")
+table(statuses)
 only(results, function(f) startsWith(f$check, "identifiability."))
+```
+
+## The plan in plain language
+
+`describe_plan()` states the plan in plain words. It says, for instance, that
+rung 0 leaves out any random effect for the combinations of 'subject' and
+'item', which the design holds too little information to estimate. It also
+explains why the items have no slope of `freq`.
+
+```{r}
+cat(describe_plan(plan))
+```
+
+In the plot of the random effects, the random intercept of `subject:item` is
+marked as excluded, left out of rung 0. A term that the plan treats as constant
+within the groups of a factor, such as `freq` within the items, has no random
+slope there.
+
+```{r, fig.width = 7, fig.height = 5, fig.alt = "Random effects of rung 0 for 'subject', 'item' and 'subject:item'. Rung 0 holds the intercepts and the slopes of 'cond' for 'subject' and 'item', framed as protected, and the slope of 'freq' for 'subject'. The intercept of 'subject:item' is excluded, left out of rung 0, and 'cond' and 'freq' are constant within 'subject:item'. The term 'freq' is also constant within 'item'."}
+plot_plan(plan)
+```
+
+The ladder plot shows the protected intercepts and slopes of the condition in
+every rung, and a row for each engine marks the rungs that the engine can
+express, as the next section discusses.
+
+```{r, fig.width = 7, fig.height = 5, fig.alt = "Random effects of rungs 0 to 3 for 'subject' and 'item'. Rung 0 holds the intercepts and the slopes of 'cond' of both groupings, and the slope of 'freq' for 'subject', as correlated. Rung 1 makes those of 'subject' uncorrelated, and rung 2 those of 'item'. Rung 3 leaves out the slope of 'freq' for 'subject', whose cell is blank. The intercepts and the slopes of 'cond' are framed as protected in every rung. A row for each engine reads 'yes' under every rung."}
+plot_plan(plan, which = "ladder")
 ```
 
 ## Execution bindings
 
-A binding records, for each rung, whether a fitting engine can express it. In R
-the binding is for lme4, when it is installed, and lme4 can express every rung
-of this ladder.
+A binding records, for each rung, whether a fitting engine can express it. In
+R, the plan carries a binding for lme4 when lme4 is installed, and lme4 can
+express every rung of this ladder. It also carries a binding for brms when brms
+is installed, and brms can express every rung of any plan.
 
 ```{r, eval = has_lme4, purl = FALSE}
 binding <- plan$bindings[[1]]$binding

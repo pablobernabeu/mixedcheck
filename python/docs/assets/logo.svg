@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 231" width="200" height="231" role="img" aria-labelledby="mixedcheck-logo-title mixedcheck-logo-desc">
+  <title id="mixedcheck-logo-title">mixedcheck</title>
+  <desc id="mixedcheck-logo-desc">Hexagon logo: a grid of cells in three rows and four columns, with the columns bracketed in two groups, and an amber check mark over its lower corner, for the crossed and nested groups of a design checked before a model is fitted.</desc>
+
+  <!-- The family hex: pointy-top, with the deep-navy ground and the teal edge
+       of the Meridian palette, in the 200:231 proportion of the hexb.in
+       sticker. -->
+  <path d="M100 0 L200 57.75 L200 173.25 L100 231 L0 173.25 L0 57.75 Z" fill="#0E2233"/>
+  <path d="M100 6.4 L194.5 60.9 L194.5 170.1 L100 224.6 L5.5 170.1 L5.5 60.9 Z"
+        fill="none" stroke="#21A6A6" stroke-width="6" stroke-linejoin="round"/>
+
+  <!-- The motif. Each row of the grid crosses every column, and the brackets
+       nest the columns in two groups, so that the grid holds crossed and
+       nested grouping factors at once. The amber check over its lower corner
+       is the audit of the design, and a navy halo under the check keeps it
+       apart from the cells. pkgdown/favicon/favicon.svg repeats this group,
+       enlarged and without the wordmark. -->
+  <g>
+    <g fill="none" stroke="#FBFAF6" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M43 59 V53 H78 V59"/>
+      <path d="M91 59 V53 H126 V59"/>
+    </g>
+    <g fill="#5BC7C7">
+      <rect x="41" y="64" width="17" height="17" rx="3"/>
+      <rect x="63" y="64" width="17" height="17" rx="3"/>
+      <rect x="89" y="64" width="17" height="17" rx="3"/>
+      <rect x="111" y="64" width="17" height="17" rx="3"/>
+      <rect x="41" y="86" width="17" height="17" rx="3"/>
+      <rect x="63" y="86" width="17" height="17" rx="3"/>
+      <rect x="89" y="86" width="17" height="17" rx="3"/>
+      <rect x="111" y="86" width="17" height="17" rx="3"/>
+      <rect x="41" y="108" width="17" height="17" rx="3"/>
+      <rect x="63" y="108" width="17" height="17" rx="3"/>
+      <rect x="89" y="108" width="17" height="17" rx="3"/>
+      <rect x="111" y="108" width="17" height="17" rx="3"/>
+    </g>
+    <path d="M110 107 L125 122 L156 85" fill="none" stroke="#0E2233" stroke-width="24"
+          stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M110 107 L125 122 L156 85" fill="none" stroke="#E8A33D" stroke-width="12.5"
+          stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- The wordmark, bold and in the paper colour, as the other packages of the
+       family set theirs. The file has to stand alone in a README and wherever
+       it is shown as an image, with no webfont loaded, so the stack names
+       common system fonts. -->
+  <text x="100" y="167" text-anchor="middle" font-family="DejaVu Sans, Verdana, Arial, sans-serif"
+        font-size="24" font-weight="700" fill="#FBFAF6">mixedcheck</text>
+</svg>

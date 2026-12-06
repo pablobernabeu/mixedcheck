@@ -1,15 +1,17 @@
-# Reference
+# API reference
 
 Every public name of mixedcheck is documented here, in the groups of the
 [R package's reference index](https://pablobernabeu.github.io/mixedcheck/r/reference/)
 and in the same order, so that a function is filed under the same heading on
 either site. Each name is importable from `mixedcheck` itself. The functions
 have the same names and arguments in both languages and give the same error
-codes, bytes and hashes. `design_matrices()` and `design_samples()` count rows,
-and `design_matrices()` random terms, from 0 here and from 1 in R, whereas the
-indices inside the IR count from 0 in both, and a missing value is `None` here
-and `NA` in R. Where the membership of a group differs from the R one, the
-group says so.
+codes, bytes and hashes. The error catalogue reserves a few codes for one
+language, such as E7307, which only the Python package gives, for the terminal
+state cluster_robust_cr2. The functions `design_matrices()` and
+`design_samples()` count rows, and `design_matrices()` random terms, from 0
+here and from 1 in R. Indices inside the IR count from 0 in both, and a missing
+value is `None` here and `NA` in R. Where the membership of a group differs
+from the R one, the group says so.
 
 ## Declaring a design
 
@@ -35,7 +37,7 @@ Build a declaration of a study's design in code, draft one from the grouping col
 
 ## Planning before the outcome
 
-Build the plan of a design without reading the outcome, with its ladder of nested random-effects structures and, for focal estimands, the terms it protects and its stopping rule, then validate the plan and state it in words.
+Build a plan of nested random-effects structures without reading the outcome, then validate it, state it for a preregistration, describe it in plain language and plot it.
 
 Plans written by 0.x releases, this one included, are not for preregistration,
 and both the plan and its text say so.
@@ -46,9 +48,18 @@ and both the plan and its text say so.
 
 ::: mixedcheck.preregistration_text
 
-## Auditing a fit
+::: mixedcheck.describe_plan
+
+::: mixedcheck.plot_plan
+
+## Auditing a design
 
 Run the checks of the registry on the design of a model before it is fitted, with every access to the outcome logged and, in the default shareable mode, the findings passed through the privacy filter.
+
+Each finding states whether the check ran, whether it can detect what it looks
+for in this design, whether a statistic lies near a threshold and whether the
+threshold is validated. Every threshold of registry 0.1.0 is descriptive, taken
+from the literature or set by convention, and `audit()` explains each status.
 
 ::: mixedcheck.audit
 
@@ -64,7 +75,7 @@ Parse an lme4-style formula into the canonical representation of the model that 
 
 ## Results documents and tables
 
-Hold the results of an audit, write its results document with its internal sidecar and validate them, and read CSV tables and JSON documents by the strict rules of the shared specification.
+Write the results document of an audit with its internal sidecar and validate them, and read CSV tables and JSON documents by the strict rules of the shared specification.
 
 The class `Results`, of the results object that `audit()` returns, has no
 counterpart in the R reference, since a results object in R is a list of class
@@ -100,7 +111,7 @@ Create commitment keys and the keyed commitments that shareable files carry in p
 
 ## The shared specification
 
-The registry of checks and the versions of the specification installed with the package, and the pathology zoo of small simulated data sets, each of which plants one problem of a study design or is a matched negative without it.
+The registry of checks, the versions of the specification and the pathology zoo of small simulated data sets, all installed with the package.
 
 The version of the package itself is `mixedcheck.__version__`, a string such as
 `'0.1.0'`, which `audit()` writes among the versions of a results document. It

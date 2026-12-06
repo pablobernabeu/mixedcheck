@@ -285,9 +285,12 @@ builder_entries <- function(x, name) {
 #' by removing its pointer
 #' ([declarations.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md),
 #' provenance). To accept every entry at once, delete the member `inferred`,
-#' since an empty list is not valid (E1413). The draft reads only the
-#' grouping columns of the formula and never the outcome, whose column it
-#' names from the formula alone.
+#' since an empty list is not valid (E1413). The draft is built from the
+#' grouping columns of the formula and never from the outcome, whose column
+#' it names from the formula alone. The function also builds the IR of the
+#' formula from the data, so it stops on a predictor that cannot be coded,
+#' such as a categorical predictor with fewer than two levels (E6056), but no
+#' value of a predictor enters the draft.
 #'
 #' The draft holds a unit for each grouping column that is not a predictor,
 #' in the order of the formula. A unit is nested, with id_scope 'global', in

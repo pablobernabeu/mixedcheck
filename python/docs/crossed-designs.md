@@ -10,7 +10,10 @@ conclusions of such a study should extend to other participants and to other
 items, so both are grouping factors of the model, each with random effects of
 its own. This guide plans and audits a priming experiment with counterbalanced
 lists, a common design of this kind. The guide
-[Get started](getting-started.md) introduces the functions used here.
+[Get started](getting-started.md) introduces the functions used here, and the
+[glossary](glossary.md) defines the terms. The
+[R version of this guide](https://pablobernabeu.github.io/mixedcheck/r/articles/crossed-designs.html)
+follows the same steps.
 
 ```python exec="1" source="above" session="crossed-designs"
 import itertools

@@ -47,7 +47,9 @@ is recorded, to a plan, and then audits the experiment against the plan once
 the responses are in. The current version writes and checks plans and audits
 designs against them. No function of this version fits the models of a plan or
 applies its stopping rule, and its plans are not for preregistration, as each
-of them states.
+of them states. The
+[Python version of this guide](https://pablobernabeu.github.io/mixedcheck/python/getting-started/)
+follows the same steps.
 
 ```{r setup}
 library(mixedcheck)
@@ -423,6 +425,8 @@ status of a finding has other fields besides, such as whether the check can
 detect what it looks for in this design. They are in
 `results$document$findings`, and the help page of `audit()` explains each of
 them.
+[The checks of an audit](https://pablobernabeu.github.io/mixedcheck/r/articles/checks.html)
+lists every check of the registry, with its summary, remedies and references.
 
 The design identifies all seven covariance parameters of rung 0, the six of the
 participant block and the residual variance. The declared key identifies every
@@ -441,6 +445,58 @@ problem <- tryCatch(
 problem$issues[[1]]$code
 problem$issues[[1]]$message
 ```
+
+## What each function reads
+
+The functions that this guide calls on the data differ in what they read from
+it. Each of them first converts every column of the data, the outcome included.
+In a data frame, a column whose values are not numbers, strings or logical
+values, such as a column of dates, is refused whether or not the formula names
+it. `design_plan()`, `audit()` and `validate_results()` also take a declaration.
+When the declaration has a table block, which `design` does not, they apply its
+missing values, types and categories to the columns. A value outside the
+declared categories of its column, in the outcome as anywhere else, stops them
+with the code E5012, or E5007 when the data are a comma-separated values (CSV)
+file.
+
+Converting a column and checking it against the table block only accept or
+refuse its values. In the table below, a function reads a column when its values
+enter what the function returns, such as a finding or a commitment, or the
+commitments that it recomputes. The outcome columns are the response, its trials
+column and the columns declared as outcomes or as derived from one.
+
+| Function | Columns it reads | Reads the outcome | Record in a results document |
+|---|---|---|---|
+| `draft_design()` | the grouping columns | no | none |
+| `design_plan()` | the columns that the checks of tier T0 read | no | none, though the plan states the tier passed as `outcome_access` |
+| `audit()` at T0 | the columns that the checks of tier T0 read, and every column but the outcome columns for the commitment to the analysis table | no, apart from the commitment to the bytes of a CSV file | an entry for T0 in the access log, with the mode 'outcome_blind' |
+| `audit()` at T1 or T2 | as at T0, and the response and its trials column | yes | the entry for T0 and, for each tier from T1 to the one reached, an entry for each of these columns with the reason and a keyed commitment to the column |
+| `validate_results()` with a sidecar and data | the columns that the commitments of the document cover | when a commitment covers it | none |
+
+The checks of tier T0 read the predictors, the grouping columns, any offset,
+weights or sample columns and the other columns that the declaration names, but
+never an outcome column. `design_plan()` and `audit()` refuse a formula,
+declaration or other argument that would make them read one. `draft_design()`
+drafts from the grouping columns. It also builds the IR of the formula and stops
+when a predictor cannot be coded, such as a categorical column with one level,
+but the draft holds no value of a predictor. No value of the outcome enters a
+draft, a plan or a finding of tier T0. A run of `audit()` on a CSV file also
+commits to the bytes of the whole file. That commitment changes with the outcome
+even at T0, although no check reads the outcome.
+
+The other functions that this guide calls take no data. They work on
+declarations, plans, results documents and commitment keys, and `hash_file()`
+reads the bytes of whatever file it is given. Among the functions that this
+guide does not call, `formula_ir()`, `design_samples()` and `design_matrices()`
+also take the data. `formula_ir()` reads the predictors, as the levels of a
+categorical predictor enter the IR that it returns. `design_samples()` and
+`design_matrices()` keep no record of reading the outcome. Yet the analysis
+sample that both give depends on which values of the response are missing, and
+`design_matrices()` also returns the values of the response and of its trials
+column. While the outcome must stay unread, an analyst calls them on data whose
+response column, and trials column if any, holds only missing values, as that of
+`layout` does. Finally, nothing in the package records what is done with the
+data outside it, such as printing their first rows, as the next section does.
 
 ## Reading the outcome
 
@@ -559,6 +615,106 @@ problem <- tryCatch(
 vapply(problem$issues, function(issue) issue$message, "")
 ```
 
+## Reading a results document
+
+Of the two files that `write_results()` wrote, the shareable results document is
+the one that may leave the analyst's machine. Its reader, such as the reviewer
+of a Registered Report, receives it without the sidecar and without the data.
+`validate_results()` reads and validates such a file on its own and returns it
+invisibly.
+
+```{r}
+received <- validate_results(document_file)
+names(received)
+```
+
+The nine members of the document hold the following.
+
+| Member | Content |
+|---|---|
+| `results_version` | the version of the document format, here 0.1.0 |
+| `created` | the time at which `audit()` made the document, in Coordinated Universal Time |
+| `stream` | 'B', which marks an audit of a design |
+| `versions` | the versions of the package, its registry, its schemas and its canonicaliser |
+| `software` | the language and its version, and the package that normalises Unicode text, utf8, with its version |
+| `privacy` | the privacy mode, here 'shareable', the parameters of the privacy filter and the unit whose members it counts, here `subject` |
+| `inputs` | the hash of the registry, the hash and vocabulary version of the declaration, whether the declaration is a draft and whether it was validated as minimal, the formula with its family class and the hash of its IR, and the keyed commitment to the analysis table |
+| `access_log` | the plan that the run belongs to, an entry for the checks of tier T0 and one for each read of the outcome, and whether the outcome had been seen before the run, when that was stated |
+| `findings` | the findings, each with its check and the version of the check, its tier, the part of the design that the check looked at, its status and, when the finding is available, its message, statistics and support |
+
+The access log names the plan by its design-plan hash, and `inputs` names the
+declaration by its hash. A reader who has the files of the plan and the
+declaration can compare their hashes with these.
+
+```{r}
+jsonlite::toJSON(received$access_log, auto_unbox = TRUE, pretty = TRUE)
+received$access_log$plan$design_plan_hash ==
+  validate_plan(plan_file)$design_plan_hash
+received$inputs$declaration$hash ==
+  canonical_hash(validate_declaration(declaration_file), "hashable")
+```
+
+The member `plan` holds the design-plan hash and the tier at which the outcome
+had been read when the plan was made, here T0, the tier of a plan made without
+reading the outcome. The first entry records the checks of tier T0, and the
+second the read of `rt` at T1, with its reason and its commitment to the column.
+The log has no member `outcome_seen`, because neither the declaration nor the
+call of `audit()` stated whether the outcome had been seen before the run.
+
+Without the sidecar and the data, `validate_results()` runs the five stages of
+the
+[results specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#results-document)
+on the document alone. It reads the file by the strict rules of the
+specification, checks its version and checks its structure against the results
+schema. It then applies the rules on findings and on the access log. Every
+available finding needs an entry of its tier in the access log, and an entry
+marked 'planned' needs the plan. The times of the entries must not go backwards.
+In a shareable document, the invariants of the privacy filter must hold too,
+among them that no count of people below the minimum count is written. When the
+document names the registry of this release by its hash, each finding is then
+compared with the registry entry of its check. A document made with another
+registry gets the warning W7090 instead, and its findings are not compared.
+
+A document whose access log has lost its plan, while its entry at T1 is still
+marked 'planned', fails.
+
+```{r}
+edited <- received
+edited$access_log$plan <- NULL
+problem <- tryCatch(validate_results(edited), mixedcheck_error = function(e) e)
+problem$issues[[1]]$code
+problem$issues[[1]]$message
+```
+
+Validation thus confirms that the document is well formed and agrees with itself
+and with the registry, but it says nothing about what lies outside the document.
+Without the data and the key, which the sidecar keeps, it cannot recompute the
+commitments as the previous section did. Nor can it tell, without the sidecar,
+whether the file received is the one that `write_results()` wrote. An edited
+document that still meets every rule passes, and changing the reason of the read
+at T1 is such an edit.
+
+```{r}
+edited <- received
+edited$access_log$entries[[2]]$reason <- "Another reason."
+canonical_hash(validate_results(edited)) == file_hash
+```
+
+The edited document passes, yet the hash of its canonical bytes, and so of the
+file that would hold it, differs from the hash that `write_results()` returned.
+The sidecar records that hash, and `validate_results()` reports the difference
+with the code E1321 when it is given the sidecar. A reader without the sidecar
+can compare the hash that `hash_file()` gives for the file received with a hash
+that the analyst reports.
+
+The times of the document come from the clock of the analyst's machine, or from
+`MIXEDCHECK_TIME` when it is set, so they cannot prove when a read took place.
+The access log records only the accesses of the run that made the document.
+Earlier reads enter it only through the tier that the plan records and through
+`outcome_seen`, statements of the analyst that the package cannot verify. Reads
+outside the package, such as printing the first rows of `experiment`, do not
+enter it at all.
+
 ## Further reading
 
 The same functions plan and audit designs with more than one grouping factor.
@@ -567,7 +723,9 @@ works through pupils in classes and schools, and
 [Crossed designs: subjects and items](crossed-designs.html) through
 participants who respond to items. The help page of each function, also in the
 [reference](https://pablobernabeu.github.io/mixedcheck/r/reference/), gives its
-arguments, what it returns and the codes of its errors.
+arguments, what it returns and the codes of its errors. The
+[glossary](https://pablobernabeu.github.io/mixedcheck/r/articles/glossary.html)
+defines the terms that the guides and the help pages use.
 
 ```{r, include = FALSE}
 unlink(c(declaration_file, plan_file, document_file, sidecar_file))

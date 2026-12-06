@@ -11,7 +11,10 @@ varies. In a cluster-randomised trial, whole schools are assigned to an arm, so
 the treatment is constant within each school. In a multisite trial, pupils are
 assigned within each school, so the treatment varies within schools and its
 effect can differ between them. The guide [Get started](getting-started.md)
-introduces the functions used here.
+introduces the functions used here, and the [glossary](glossary.md) defines
+the terms. The
+[R version of this guide](https://pablobernabeu.github.io/mixedcheck/r/articles/nested-designs.html)
+follows the same steps.
 
 ```python exec="1" source="above" session="nested-designs"
 import itertools

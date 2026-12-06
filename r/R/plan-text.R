@@ -132,7 +132,7 @@ preregistration_text <- function(plan) {
              if (length(parameters)) paste0(" with ", join(parameters)) else "",
              ", selects from this ladder."),
       paste("The operating characteristics of the rule are known only for simulated",
-            "conditions until study H1 has run."),
+            "conditions until its validation study has run."),
       paste0("If the protected rung fails, the analysis ends in the terminal state ",
              terminal, "."),
       paste("The selected rung is reported with the protected rung and the adjacent rung",

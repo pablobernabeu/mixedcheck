@@ -184,7 +184,7 @@ def preregistration_text(plan: Any) -> str:
             + (" with " + join(parameters) if parameters else "")
             + ", selects from this ladder.",
             "The operating characteristics of the rule are known only for simulated conditions"
-            " until study H1 has run.",
+            " until its validation study has run.",
             "If the protected rung fails, the analysis ends in the terminal state "
             + terminal
             + ".",

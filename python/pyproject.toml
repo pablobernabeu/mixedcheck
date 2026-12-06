@@ -36,6 +36,8 @@ yaml = ["PyYAML>=6.0.1"]
 
 [project.urls]
 Repository = "https://github.com/pablobernabeu/mixedcheck"
+Documentation = "https://pablobernabeu.github.io/mixedcheck/python/"
+"R twin" = "https://pablobernabeu.github.io/mixedcheck/r/"
 Issues = "https://github.com/pablobernabeu/mixedcheck/issues"
 Changelog = "https://github.com/pablobernabeu/mixedcheck/blob/main/python/CHANGELOG.md"
 
@@ -45,6 +47,24 @@ test = ["pytest>=8.0"]
 # which ship none, so that the hints of the package are checked against those
 # of its dependencies. CI installs the lowest versions, the declared floors.
 typing = ["mypy>=2.4.1", "numpy>=2.3", "pandas-stubs>=2.3", "scipy-stubs>=1.15.3"]
+# The documentation site, which mkdocs builds from mkdocs.yml in this directory.
+# mkdocstrings-python 1.17, which needs mkdocstrings 0.30, is the first to require
+# a griffe that takes the docstring option warn_missing_types, which mkdocs.yml
+# sets, and markdown-exec 1.12.3 the first with the source option 'block'.
+# pymdown-extensions comes with mkdocs-material. markdown-exec runs the examples
+# of the pages when the site is built, so the package has to be installed beside
+# the group. A plan carries an execution binding for MixedLM, the mixed model of
+# statsmodels, only when statsmodels is installed, so the group holds statsmodels
+# too, and the guides show that binding as the R package's vignettes show the one
+# for lme4. 0.14.6 is the first release of statsmodels that imports beside
+# pandas 3.
+docs = [
+  "mkdocs-material>=9.5",
+  "mkdocstrings[python]>=0.30",
+  "mkdocstrings-python>=1.17",
+  "markdown-exec>=1.12.3",
+  "statsmodels>=0.14.6",
+]
 
 [tool.hatch.version]
 path = "src/mixedcheck/_version.py"

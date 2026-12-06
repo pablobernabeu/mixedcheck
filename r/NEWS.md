@@ -2,9 +2,9 @@
 
 ## Added
 
-* `design_plan()` builds the Stream B plan of a design without reading the
-  outcome: the design-implied ceiling of each grouping factor with its counts
-  and identifiability verdict, rung 0 restricted to identifiable terms, the
+* `design_plan()` builds the plan of a design without reading the outcome:
+  the design-implied ceiling of each grouping factor with its counts and
+  identifiability verdict, rung 0 restricted to identifiable terms, the
   outcome-free ladder with its protected set, the stopping rule, the terminal
   state, the design-plan hash and, when lme4 is installed, an lme4 execution
   binding. `validate_plan()` validates a plan, and `preregistration_text()`
@@ -83,13 +83,13 @@
   tests run every case of the results corpus.
 
 * The tests of the vendored registry apply the rules on registry entries that
-  M2 added, among them E4022 to E4024.
+  this release added, among them E4022 to E4024.
 
 * `audit()` runs the 24 checks of the
   [registry](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/registry.md)
   on the design of a model and returns a results object, in the steps of the
-  [execution plan](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/design/03-execution-plan.md)
-  (M2), with an access log that commits to every outcome column read. The
+  [execution plan](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/design/03-execution-plan.md),
+  with an access log that commits to every outcome column read. The
   outcome-blind checks never read the response, its trials or a declared
   outcome column, and a run that would gives E6069. The environment variable
   MIXEDCHECK_TIME fixes its times. Among the checks are the identifiability
@@ -380,3 +380,10 @@
 
 * URL and BugReports in DESCRIPTION give the repository under its new name,
   https://github.com/pablobernabeu/mixedcheck.
+
+* Three vignettes, 'Get started', 'Nested designs: cluster-randomised and
+  multisite trials' and 'Crossed designs: subjects and items', declare, plan
+  and audit example designs whose data they construct in code, and the
+  package's website shows them as its guides. knitr and rmarkdown, which build
+  them, join the Suggests, and URL in DESCRIPTION gives the website before the
+  repository.

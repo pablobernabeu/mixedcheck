@@ -1,0 +1,155 @@
+site_name: mixedcheck (Python)
+site_description: Design audits and diagnostics for mixed-effects models.
+site_author: Pablo Bernabeu
+site_url: https://pablobernabeu.github.io/mixedcheck/python/
+repo_url: https://github.com/pablobernabeu/mixedcheck
+# repo_name is left unset, so that the header shows a compact 'GitHub' chip.
+# The row of status badges in the footer is the counterpart of the R site's
+# Dev status list, since mkdocs has no home sidebar to hold it. The licence
+# link is absolute because the copyright line renders on every page, and a
+# relative link would resolve against nested pages and break.
+copyright: >
+  <span class="mrd-footer-badges">
+  <a href="https://github.com/pablobernabeu/mixedcheck/actions/workflows/python-tests.yaml"><img src="https://github.com/pablobernabeu/mixedcheck/actions/workflows/python-tests.yaml/badge.svg" alt="CI"></a>
+  <a href="https://lifecycle.r-lib.org/articles/stages.html#experimental"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a>
+  <a href="https://opensource.org/license/MIT"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  </span>
+  Developed by <a href="https://pablobernabeu.github.io">Pablo Bernabeu</a> ·
+  Released under the
+  <a href="https://pablobernabeu.github.io/mixedcheck/python/licence/">MIT licence</a>
+
+theme:
+  name: material
+  custom_dir: overrides
+  font:
+    text: Inter
+    code: JetBrains Mono
+  # The header and footer are held at the deep-navy brand ink in both schemes
+  # (primary: black is the closest preset, retuned to the exact navy in
+  # stylesheets/brand.css), and the accent carries the warm amber.
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - navigation.footer
+    - toc.follow
+    - content.code.copy
+    - search.suggest
+    - search.highlight
+
+extra_css:
+  - stylesheets/brand.css
+
+plugins:
+  - search
+  # Runs the example blocks of the home page and the guides at build time and
+  # embeds their output, so that a guide shows results as a knitted R vignette
+  # does and cannot drift from the code. It also writes the citation on the
+  # About page from the version of the package. The blocks import mixedcheck,
+  # so the package has to be importable when the site is built.
+  - markdown-exec
+  - mkdocstrings:
+      handlers:
+        python:
+          # Resolved against this file's directory, so the reference reads the
+          # sources in src/ wherever the build is started from.
+          paths: [src]
+          options:
+            # The docstrings name other functions and classes by the Sphinx
+            # roles :func: and :class:, which help() shows as they are written
+            # and which Markdown lacks. Before a docstring is parsed, the
+            # extension in docs/ writes each role as a link to the entry of its
+            # object on the reference page, and a link of reStructuredText as a
+            # Markdown one. Its path, too, is resolved against this file's
+            # directory.
+            extensions:
+              - docs/griffe_sphinx_roles.py:SphinxRoles
+            docstring_style: google
+            # The Returns sections of the package's docstrings are prose, whose
+            # lines would otherwise be read as one returned value each. Some Args
+            # entries document several parameters at once, such as 'units,
+            # crossings, assignment, estimands' in declaration(), which griffe
+            # cannot match to the signature or its annotations, so the two
+            # warnings about that are turned off. Every other docstring warning
+            # still fails the strict build.
+            docstring_options:
+              returns_multiple_items: false
+              warn_unknown_params: false
+              warn_missing_types: false
+            show_root_heading: true
+            show_root_full_path: false
+            show_source: true
+            separate_signature: true
+            members_order: source
+            # Keep this at 3. api.md groups its objects under h2 headings, as
+            # the R package's reference index groups its topics, and brand.css
+            # draws the group card on `h2:not(.doc)`. At mkdocstrings' default
+            # level the object headings would be h2 as well, so every object
+            # would get a card and the table of contents would flatten into one
+            # list in which no group shows.
+            heading_level: 3
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      # Tags each block with its language, which is how brand.css tells output
+      # in a `text` fence from a source block and styles it as output.
+      pygments_lang_class: true
+  - pymdownx.superfences
+  # Snippets embeds the package's CHANGELOG.md and LICENSE, which sit beside
+  # this file, into the changelog and licence pages, so that neither page can
+  # drift from the file it reports. The base path is this file's directory, so
+  # the build finds them wherever it is started from.
+  - pymdownx.snippets:
+      base_path: !relative $config_dir
+      check_paths: true
+
+nav:
+  - Home: index.md
+  - Get started: getting-started.md
+  - Reference: api.md
+  # The guides carry the titles of the R package's vignettes, in the same
+  # order, so that a reader can move between the twins.
+  - Guides:
+      - "Nested designs: cluster-randomised and multisite trials": nested-designs.md
+      - "Crossed designs: subjects and items": crossed-designs.md
+  - Changelog: changelog.md
+  - About: about.md
+
+# The licence page is reached from the footer and the About page, as the R
+# site's licence page is, and stays out of the navigation.
+not_in_nav: |
+  /licence.md
+
+# The griffe extension in docs/ is part of the build and not a page, so it stays
+# out of the published site, together with the bytecode that Python may cache
+# beside it when the build loads it.
+exclude_docs: |
+  /griffe_sphinx_roles.py
+  __pycache__/
+
+# The version shown as a small chip beside the site title in the header
+# (overrides/partials/header.html renders it, and brand.css styles it as
+# .mrd-version). It is edited by hand on release, together with the version in
+# src/mixedcheck/_version.py.
+extra:
+  version: "0.1.0"

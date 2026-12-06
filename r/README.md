@@ -1,9 +1,17 @@
 # mixedcheck (R)
 
-The R package of mixedcheck, which audits study designs before mixed-effects
-models are fitted and diagnoses and reports fitted models. It shares the
-registry of checks, the schemas and the test fixtures with the Python package
-of the same name. Each component is built in R first.
+The R package of mixedcheck audits the design of a study before a
+mixed-effects model is fitted to its data, plans the random effects of the
+model without reading the outcome and writes results documents that record
+each access to the outcome made in producing them. It shares the registry of
+checks, the schemas and the test fixtures with the Python package of the
+same name.
+Each component is built in R first.
+
+The package's website, <https://pablobernabeu.github.io/mixedcheck/r/>, gives
+the reference, the changelog and the guides 'Get started', 'Nested designs:
+cluster-randomised and multisite trials' and 'Crossed designs: subjects and
+items', which also install with the package as vignettes.
 
 Version 0.1 is the first release. It provides `spec_versions()`, which
 returns the versions of the shared specification installed with the package,

@@ -1,0 +1,199 @@
+---
+title: "Crossed designs: subjects and items"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Crossed designs: subjects and items}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+# The chunk that shows the execution binding runs only when lme4, a suggested
+# package, is installed, and the text around it reads the same either way. Its
+# option purl = FALSE keeps it out of the R code extracted from the vignette,
+# which would otherwise run it whether or not lme4 is installed.
+has_lme4 <- requireNamespace("lme4", quietly = TRUE)
+```
+
+In a crossed design, every participant responds to many items and every item
+is seen by many participants, so neither factor is nested in the other. The
+conclusions of such a study should extend to other participants and to other
+items, so both are grouping factors of the model, each with random effects of
+its own. This guide plans and audits a priming experiment with counterbalanced
+lists, a common design of this kind. The guide
+[Get started](mixedcheck.html) introduces the functions used here.
+
+```{r setup}
+library(mixedcheck)
+key <- paste(sprintf("%02x", 0:31), collapse = "")
+# Keeps the findings of a results object for which keep() is TRUE.
+only <- function(results, keep) {
+  results$document$findings <- Filter(keep, results$document$findings)
+  results
+}
+```
+
+The audits below take the fixed commitment key `key`, so that the guide gives
+the same commitments each time it runs. Anyone who knows a key can test guesses
+about the data against the commitments made under it, and this key is public,
+so a real analysis leaves the key to `audit()`, or takes one from
+`new_commitment_key()`, and keeps it private. The helper `only()` keeps the
+findings of interest.
+
+## The experiment
+
+Twenty-four participants each respond to 16 target words. Each target follows
+a prime that is related or unrelated to it, and two counterbalancing lists
+decide which. In list A the odd-numbered items are related and in list B the
+even-numbered ones. The lists are allocated to participants at random, and in
+the layout below list A fell to the participants with an odd number. So each
+participant sees every item once, half of them related, and each item is seen
+related by half the participants and unrelated by the others. The frequency of
+each target word, `freq`, is a property of the item, and the outcome is the
+response time, which is still empty.
+
+```{r}
+priming <- expand.grid(item = sprintf("i%02d", 1:16), subject = sprintf("s%02d", 1:24),
+                       stringsAsFactors = FALSE)[, c("subject", "item")]
+subject_number <- as.integer(substring(priming$subject, 2))
+item_number <- as.integer(substring(priming$item, 2))
+priming$list <- ifelse(subject_number %% 2 == 1, "A", "B")
+priming$cond <- ifelse((item_number %% 2 == 1) == (priming$list == "A"),
+                       "related", "unrelated")
+frequency <- c(2.1, 3.4, 1.8, 4.0, 2.7, 3.1, 1.5, 3.8,
+               2.2, 2.9, 4.3, 1.9, 3.6, 2.4, 3.0, 2.6)
+priming$freq <- frequency[item_number]
+priming$rt <- NA_real_
+head(priming, 3)
+table(priming$cond, priming$list)
+```
+
+## What the data show
+
+The model will relate the logarithm of the response time to the condition and
+the word frequency, with participants and items as crossed grouping factors.
+The formula below also writes a random intercept for each combination of a
+participant and an item.
+
+```{r}
+formula <- "log(rt) ~ cond + freq + (1 | subject) + (1 | item) + (1 | subject:item)"
+draft <- draft_design(priming, formula)
+jsonlite::toJSON(draft[c("units", "crossings", "observation")],
+                 auto_unbox = TRUE, pretty = TRUE)
+```
+
+The draft finds that participants and items are crossed, since each participant
+meets several items and each item several participants. It also finds that the
+participant and the item together identify every row, and it proposes them as
+the observation key.
+
+## Declaring the design
+
+```{r}
+design <- declaration(
+  units = list(
+    declare_unit("subject", "subject", role = "participant"),
+    declare_unit("item", "item", role = "item")
+  ),
+  crossings = list(declare_crossing(c("subject", "item"), list_column = "list")),
+  observation = declare_observation(key = c("subject", "item")),
+  assignment = list(
+    declare_assignment("cond", "subject", randomised = TRUE, level = "within_unit")
+  ),
+  variables = list(
+    rt = declare_variable("outcome", measurement = "positive_duration"),
+    cond = declare_variable("assigned"),
+    freq = declare_variable("baseline_covariate", measurement = "continuous")
+  ),
+  estimands = list(declare_estimand("priming", "cond", kind = "total_effect")),
+  features = c("crossed_experiment", "counterbalanced", "trial_level"),
+  goal = "confirmatory"
+)
+```
+
+The crossing names the column that holds the counterbalancing list. The
+condition was assigned within participants, through the random allocation of
+the lists, and word frequency is a covariate of the items that the assignment
+cannot affect. A row is one trial of a participant on an item, which is not a
+member of a declared unit, so the observation names a key and no unit. The
+features record a crossed experiment, counterbalanced lists and one row for
+each trial.
+
+## Auditing the formula as written
+
+An audit of the formula as written, before any plan is made, shows a problem
+with it.
+
+```{r}
+as_written <- audit(priming, formula, design, key = key)
+only(as_written, function(f) !identical(f$status$finding$value, "consistent"))
+```
+
+Each participant sees each item once, so every combination of a participant and
+an item has one row. The random intercept of `subject:item` then duplicates the
+residual, and the two variances cannot be told apart. The problem shows in three
+checks, which look at the rank of the Gram matrix of the covariance parameters,
+at the confounding of the term with the residual and at the sizes of the levels
+of `subject:item`.
+
+## The plan
+
+```{r}
+plan <- design_plan(priming, formula, design)
+cat(preregistration_text(plan))
+```
+
+The ceiling gives the participants a correlated slope of the condition and of
+word frequency, which both vary within participants, and the items a slope of
+the condition alone, since the frequency of a word does not vary within the
+word. With the intercept of `subject:item`, the ceiling is not identified, and
+rung 0 leaves that term out and keeps the rest. The participants leave 23
+degrees of freedom between them once the intercept is taken out, and the items
+leave 14 once the intercept and word frequency, which is constant within items,
+are taken out.
+
+The ladder decorrelates the terms of the participants and then those of the
+items, and it drops the slope of word frequency by participant. The protected
+set holds the random intercepts of both factors and the slopes of the condition
+by each of them. The slopes are protected because the priming effect is focal
+and varies within both participants and items, and a test of the effect
+without them would ignore how the effect varies over participants or over items,
+so its conclusions would not extend beyond the participants and the words of
+the study. The random intercept of the participants is protected as that of the
+randomisation unit, since the lists were allocated to participants at random,
+and the random intercept of the items as that of a unit of replication.
+
+An audit of rung 0 against the plan finds every check consistent. Its checks of
+identifiability show that the design identifies all ten covariance parameters,
+six for the participants, three for the items and the residual variance.
+
+```{r}
+rung_0 <- "log(rt) ~ 1 + cond + freq + (1 + cond + freq | subject) + (1 + cond | item)"
+results <- audit(priming, rung_0, design, plan = plan, key = key)
+only(results, function(f) startsWith(f$check, "identifiability."))
+```
+
+## Execution bindings
+
+A binding records, for each rung, whether a fitting engine can express it. In R
+the binding is for lme4, when it is installed, and lme4 can express every rung
+of this ladder.
+
+```{r, eval = has_lme4, purl = FALSE}
+binding <- plan$bindings[[1]]$binding
+vapply(binding$rungs, function(rung) rung$availability$value, "")
+```
+
+The Python package binds its plans to the MixedLM model of statsmodels, which
+cannot express rungs 0 and 1, since they hold correlated random effects of one
+factor beside the random effects of the factor crossed with it. It expresses
+rungs 2 and 3 as uncorrelated variance components. A plan has the same rungs
+and the same design-plan hash in both packages. Only the bindings, the language
+and the time at which the plan was made differ, and all three lie outside that
+hash.
+
+Every rung that the stopping rule may select keeps the slopes of the priming
+effect by participant and by item, and the plan fixes them before any response
+time is recorded. 'Get started' shows how the outcome is then read under the
+plan, and how the results document records each read.

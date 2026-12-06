@@ -21,13 +21,13 @@ plan_terminal_states <- c("no_confirmatory_model", "cluster_robust_cr2")
 # design_plan().
 plan_key <- strrep("00", 32L)
 
-#' Build a Stream B plan
+#' Build the plan of a design
 #'
-#' Builds the plan of 02-decisions.md (Q3) for a design, without reading the
-#' outcome: the design-implied ceiling of each grouping factor, its
-#' identifiability verdict, an outcome-free ladder of nested rungs with its
-#' protected set, the stopping rule, the terminal state, the design-plan hash
-#' and, when lme4 is installed, an execution binding for lme4.
+#' Builds the plan of a design without reading the outcome: the
+#' design-implied ceiling of each grouping factor, its identifiability
+#' verdict, an outcome-free ladder of nested rungs with its protected set, the
+#' stopping rule, the terminal state, the design-plan hash and, when lme4 is
+#' installed, an execution binding for lme4.
 #'
 #' The formula gives the fixed part and the grouping factors. The random
 #' slopes it writes are ignored, since the ceiling of each grouping factor is

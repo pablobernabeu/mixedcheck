@@ -2,6 +2,10 @@
 
 A pair of packages, one for R and one for Python, for auditing designs before fitting mixed-effects models and for diagnosing and reporting fitted models. Both packages share one registry of checks and one results schema. The repository holds the design, the specifications and the two packages, which so far read, write and hash the shared JSON documents, validate declarations, read data tables and build the canonical IR and design matrices of a model. Both also audit the design of a model and write and validate the results, which in shareable mode, the default, pass through the privacy filter. Neither package diagnoses fitted models yet. Nothing has been released.
 
+## Documentation
+
+The documentation of both packages starts at [pablobernabeu.github.io/mixedcheck](https://pablobernabeu.github.io/mixedcheck/), which leads to the [R site](https://pablobernabeu.github.io/mixedcheck/r/) and the [Python site](https://pablobernabeu.github.io/mixedcheck/python/). Each site holds the reference of the package's functions, its changelog and the same three guides, 'Get started', 'Nested designs: cluster-randomised and multisite trials' and 'Crossed designs: subjects and items'.
+
 ## Design
 
 - [Design review](docs/design/01-design-review.md): critical review of the architecture, edge cases and additional features

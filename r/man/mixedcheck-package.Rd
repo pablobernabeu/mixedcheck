@@ -6,7 +6,7 @@
 \alias{mixedcheck-package}
 \title{mixedcheck: Design Audits and Diagnostics for Mixed-Effects Models}
 \description{
-Audits study designs before mixed-effects models are fitted and diagnoses and reports fitted models. The registry of checks, the schemas and the test fixtures are shared with the 'Python' package of the same name.
+Audits the design of a study before a mixed-effects model is fitted to its data, plans the random effects of the model without reading the outcome and writes results documents that record each access to the outcome made in producing them. The registry of checks, the schemas and the test fixtures are shared with the 'Python' package of the same name.
 }
 \seealso{
 Useful links:

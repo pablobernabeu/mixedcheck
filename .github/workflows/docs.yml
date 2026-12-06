@@ -1,0 +1,173 @@
+# Builds the documentation of both packages and publishes it as one site, a
+# hub: the landing page at https://pablobernabeu.github.io/mixedcheck/, the
+# pkgdown site of the R package under /r/ and the mkdocs site of the Python
+# package under /python/. Neither package is subordinate to the other, which is
+# why neither site sits at the root.
+#
+# A pull request builds the hub and both sites without publishing them, so that
+# a vignette, a guide or a link that fails stops the change before it reaches
+# main. The built site is then in the run's artifacts. A push to main and a run
+# started by hand build the site and publish it to the gh-pages branch, and
+# Settings > Pages must be set to deploy from that branch.
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'r/**'
+      - 'python/**'
+      # Everything else the build reads belongs here too, since a commit that
+      # touches only one of these files changes the published site. The landing
+      # page and the 404 page are copied into the site as they are. The
+      # changelog and licence pages embed the packages' own files (r/NEWS.md,
+      # r/LICENSE.md, python/CHANGELOG.md and python/LICENSE), which the two
+      # package directories cover, and neither site reads the CHANGELOG.md or
+      # the LICENSE at the root of the repository.
+      - '.github/landing.html'
+      - '.github/404.html'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'r/**'
+      - 'python/**'
+      - '.github/landing.html'
+      - '.github/404.html'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+# Read-only at the workflow level, so that a pull request, whose run executes
+# the code of its vignettes and guides, never holds a token that can write. The
+# deploy job declares the one elevation it needs at the job level.
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the hub and both sites
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Pandoc renders the vignettes, from which pkgdown builds the Get started
+      # page, the guides and the About page.
+      - uses: r-lib/actions/setup-pandoc@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+        with:
+          use-public-rspm: true
+      # Every dependency of the package, Suggests included, since the vignettes
+      # and the examples that pkgdown runs may use any of them, with pkgdown and
+      # the package itself.
+      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+        with:
+          working-directory: r
+          extra-packages: any::pkgdown, local::.
+          needs: website
+
+      - name: Build the pkgdown site
+        run: Rscript -e 'pkgdown::build_site("r", new_process = FALSE, install = FALSE)'
+
+      - name: Remove the redundant, unrendered licence stub page
+        # pkgdown always renders the bare LICENSE file (needed for CRAN's
+        # 'MIT + file LICENSE' field) to its own orphaned page, alongside the
+        # full text built from LICENSE.md. Keep only the full-text page live,
+        # the one the footer and the home sidebar link, and drop the markdown
+        # copy pkgdown leaves beside the stub.
+        #
+        # The sitemap entry goes with the page. pkgdown writes sitemap.xml
+        # before this step runs, so deleting the page alone would leave a <loc>
+        # advertising a URL that 404s, to search engines, which are the one
+        # audience that would then follow it. pkgdown emits one <url> per line,
+        # so a line filter removes exactly that entry, and the result is only
+        # kept if it is non-empty, so a grep that matched everything cannot
+        # truncate the sitemap.
+        #
+        # The step first stops the build if the full-text page is missing,
+        # since the stub would then be the only licence page, and the links of
+        # the footer, the home sidebar and the About page would all be broken.
+        run: |
+          if [ ! -f r/docs/LICENSE.html ]; then
+            echo "::error::pkgdown wrote no LICENSE.html, which it builds from r/LICENSE.md."
+            exit 1
+          fi
+          rm -f r/docs/LICENSE-text.html r/docs/LICENSE-text.md
+          if [ -f r/docs/sitemap.xml ]; then
+            grep -v '/LICENSE-text\.html<' r/docs/sitemap.xml > r/docs/sitemap.new || true
+            if [ -s r/docs/sitemap.new ]; then
+              mv r/docs/sitemap.new r/docs/sitemap.xml
+            else
+              rm -f r/docs/sitemap.new
+            fi
+          fi
+
+      - name: Stage the R site under site/r
+        run: |
+          mkdir -p site
+          cp -r r/docs site/r
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+
+      # The dependency group 'docs' in python/pyproject.toml is the one place
+      # where the documentation toolchain is declared, so that a plugin added
+      # there reaches this build without a second edit here. pip reads
+      # dependency groups from version 25.1. The package is installed beside
+      # the group, because markdown-exec runs the examples of the pages against
+      # it when the site is built. --strict turns a warning into a failure, so
+      # that a broken link or a nav entry without its page cannot publish
+      # silently.
+      - name: Build the mkdocs site into site/python
+        working-directory: python
+        run: |
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet -e . --group docs
+          mkdocs build --strict -d ../site/python
+
+      # 404.html at the published root is the page GitHub Pages serves for
+      # every address that matches nothing on the site. Without it, a visitor
+      # gets GitHub's generic 404 page, with no way back to the documentation.
+      - name: Write the landing page and the 404 page
+        run: |
+          cp .github/landing.html site/index.html
+          cp .github/404.html site/404.html
+
+      # The deploy job publishes this artifact. A pull request's run keeps it
+      # for a week, so that the built site can be looked at before the change
+      # is merged.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: site
+          path: site/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: site
+          path: site/
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453  # v4.1.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          # force_orphan writes gh-pages as a single fresh commit, so a file
+          # dropped from the build cannot linger on the live site.
+          force_orphan: true

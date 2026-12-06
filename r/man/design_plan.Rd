@@ -2,7 +2,7 @@
 % Please edit documentation in R/plan.R
 \name{design_plan}
 \alias{design_plan}
-\title{Build a Stream B plan}
+\title{Build the plan of a design}
 \usage{
 design_plan(
   data,
@@ -52,11 +52,11 @@ returns in the hashable profile, which \code{\link[=validate_plan]{validate_plan
 it with \code{writeBin(canonical_bytes(plan, "hashable"), path)}.
 }
 \description{
-Builds the plan of 02-decisions.md (Q3) for a design, without reading the
-outcome: the design-implied ceiling of each grouping factor, its
-identifiability verdict, an outcome-free ladder of nested rungs with its
-protected set, the stopping rule, the terminal state, the design-plan hash
-and, when lme4 is installed, an execution binding for lme4.
+Builds the plan of a design without reading the outcome: the
+design-implied ceiling of each grouping factor, its identifiability
+verdict, an outcome-free ladder of nested rungs with its protected set, the
+stopping rule, the terminal state, the design-plan hash and, when lme4 is
+installed, an execution binding for lme4.
 }
 \details{
 The formula gives the fixed part and the grouping factors. The random

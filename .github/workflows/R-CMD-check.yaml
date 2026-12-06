@@ -121,6 +121,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The build renders the vignettes with pandoc, which none of the runner
+      # images provides, and the check re-builds them.
+      - uses: r-lib/actions/setup-pandoc@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
       - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
         with:
           r-version: ${{ matrix.config.r }}
@@ -133,13 +136,14 @@ jobs:
           needs: check
           working-directory: r
       # lme4 2.x needs Matrix 1.5-0 or later, so the job at the Matrix floor
-      # installs only the hard dependencies with testthat and yaml. The lme4
-      # oracle skips there.
+      # installs only the hard dependencies with testthat and yaml, and knitr
+      # and rmarkdown, which build the vignettes. The lme4 oracle skips there,
+      # as does any chunk of the vignettes that needs lme4.
       - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
         if: matrix.config.Matrix
         with:
           dependencies: '"hard"'
-          extra-packages: ${{ format('any::rcmdcheck, any::testthat, any::yaml, Matrix@{0}', matrix.config.Matrix) }}
+          extra-packages: ${{ format('any::rcmdcheck, any::testthat, any::yaml, any::knitr, any::rmarkdown, Matrix@{0}', matrix.config.Matrix) }}
           needs: check
           working-directory: r
       - name: Confirm the lme4 version
@@ -159,9 +163,15 @@ jobs:
         run: Rscript -e 'stopifnot(!l10n_info()[["UTF-8"]])'
       # setup-r sets NOT_CRAN to true, so the tests that skip on CRAN, among
       # them the lme4 oracle and the timing tests, also run under --as-cran.
+      # The job without Suggests checks the examples, the tests and the data
+      # without the suggested packages, and the vignettes with them, since
+      # rmarkdown, which renders the vignettes, is one of them. knitr writes an
+      # empty vignette when rmarkdown is missing on CRAN, but not where CI is
+      # true, as on GitHub Actions, so the re-building would fail there.
       - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
         env:
           _R_CHECK_DEPENDS_ONLY_: ${{ matrix.config.depends-only || 'false' }}
+          _R_CHECK_DEPENDS_ONLY_VIGNETTES_: 'false'
           LC_ALL: ${{ matrix.config.locale }}
         with:
           working-directory: r

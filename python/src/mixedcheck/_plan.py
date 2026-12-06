@@ -91,9 +91,9 @@ def design_plan(
     terminal: str = "no_confirmatory_model",
     outcome_access: str = "T0",
 ) -> dict[str, Any]:
-    """Build a Stream B plan.
+    """Build the plan of a design.
 
-    Builds the plan of 02-decisions.md (Q3) for a design, without reading the
+    Builds the plan of a design without reading the
     outcome: the design-implied ceiling of each grouping factor, its
     identifiability verdict, an outcome-free ladder of nested rungs with its
     protected set, the stopping rule, the terminal state, the design-plan hash

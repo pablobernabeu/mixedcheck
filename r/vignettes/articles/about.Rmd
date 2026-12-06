@@ -1,0 +1,116 @@
+---
+title: "About"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{About}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Citing mixedcheck
+
+If you use the R package in your work, please cite it:
+
+<p style="margin: 0 0 0.6em 0; padding-left: 1.8em; text-indent: -1.8em;">Bernabeu, P. (2026). <em>mixedcheck: Design audits and diagnostics for mixed-effects models</em> (R package version `r utils::packageVersion("mixedcheck")`). Comprehensive R Archive Network (CRAN). <a href="https://doi.org/10.32614/CRAN.package.mixedcheck">https://doi.org/10.32614/CRAN.package.mixedcheck</a></p>
+
+```{r bibtex-entry, echo = FALSE, results = "asis"}
+# Build the BibTeX entry from the installed version so it never drifts, then
+# render it with a copy button and a download link. The button uses the browser
+# clipboard API, and the link is a self-contained data URI, so neither depends
+# on a static file being shipped alongside the site. The title is the one of the
+# reference above, in sentence case, with the package name protected.
+ver <- as.character(utils::packageVersion("mixedcheck"))
+bib <- paste(
+  "@Manual{mixedcheck,",
+  "  title  = {{mixedcheck}: Design audits and diagnostics for mixed-effects models},",
+  "  author = {Pablo Bernabeu},",
+  "  year   = {2026},",
+  "  publisher = {Comprehensive R Archive Network (CRAN)},",
+  sprintf("  note   = {R package version %s},", ver),
+  "  doi    = {10.32614/CRAN.package.mixedcheck},",
+  "  url    = {https://CRAN.R-project.org/package=mixedcheck},",
+  "}",
+  sep = "\n"
+)
+esc <- function(x) {
+  x <- gsub("&", "&amp;", x, fixed = TRUE)
+  x <- gsub("<", "&lt;", x, fixed = TRUE)
+  gsub(">", "&gt;", x, fixed = TRUE)
+}
+uri <- paste0(
+  "data:application/x-bibtex;charset=utf-8,",
+  utils::URLencode(bib, reserved = TRUE)
+)
+cat(sprintf(
+'<div class="citation-bibtex">
+<pre id="mixedcheck-bibtex"><code>%s</code></pre>
+<p class="citation-bibtex-actions">
+<button type="button" class="btn btn-primary btn-sm" onclick="mixedcheckCopyBibtex(this)">Copy BibTeX</button>
+<a class="btn btn-outline-primary btn-sm" download="mixedcheck.bib" href="%s">Download .bib</a>
+</p>
+</div>
+<script>
+function mixedcheckCopyBibtex(btn) {
+  var code = document.getElementById("mixedcheck-bibtex");
+  navigator.clipboard.writeText(code.innerText).then(function () {
+    var label = btn.textContent;
+    btn.textContent = "Copied";
+    setTimeout(function () { btn.textContent = label; }, 1500);
+  });
+}
+</script>
+', esc(bib), uri))
+```
+
+The package installs from CRAN with `install.packages("mixedcheck")`. Its source code is
+developed in the [GitHub repository](https://github.com/pablobernabeu/mixedcheck), whose
+machine-readable
+[`CITATION.cff`](https://github.com/pablobernabeu/mixedcheck/blob/main/CITATION.cff) GitHub
+turns into a ready-made citation through the *Cite this repository* button.
+
+## The developer
+
+mixedcheck is developed and maintained by
+[Pablo Bernabeu](https://pablobernabeu.github.io), a researcher in the
+Department of Education at the University of Oxford. His work spans cognitive psychology and
+neuroscience, linguistics, education and digital technologies, and research methods and open
+science, with hands-on experience in behavioural and EEG experiments, corpus analysis,
+computational modelling and statistics. He develops open, reproducible research software in R
+and Python, and is a Fellow of the Software Sustainability Institute. His
+[ORCID record](https://orcid.org/0000-0003-1083-2460) lists his other work.
+
+This R package has a feature-parity twin written in Python. Its documentation lives at the
+[mixedcheck (Python) site](https://pablobernabeu.github.io/mixedcheck/python/). The two
+packages share one registry of checks, one set of schemas and one set of test fixtures, and
+the parity harness of the repository checks that they agree on every case of the shared test
+corpora and every fixture of the pathology zoo.
+
+## Licence
+
+mixedcheck is released under the MIT licence, a permissive licence that allows use,
+modification and redistribution provided the copyright and licence notices are kept. The full
+text is reproduced on this site's [licence page](../LICENSE.html).
+
+## Versioning and archival
+
+CRAN assigns the package the DOI <https://doi.org/10.32614/CRAN.package.mixedcheck> on
+publication. It names the R package across all its versions, so the version in the citation
+identifies the release used. Releases of the repository, which carry the Python twin as well, are tagged on
+[GitHub](https://github.com/pablobernabeu/mixedcheck/releases) and archived on Zenodo, which
+gives each archived release a DOI of its own and a concept DOI that resolves to the latest
+release. Neither Zenodo DOI exists until the first release has been archived. The
+[changelog](../news/index.html) records what changed in each release.
+
+## Contributing and support
+
+Bugs and feature requests are best reported on the
+[GitHub issues page](https://github.com/pablobernabeu/mixedcheck/issues), and the
+[contributing guide](https://github.com/pablobernabeu/mixedcheck/blob/main/.github/CONTRIBUTING.md)
+explains how to run the checks and how the artefacts shared by the two packages are vendored.
+A fixture of the pathology zoo or a small simulated data set is the safest way to show a
+problem. Never attach the data of a study, an internal results document or an internal sidecar
+to an issue, and keep in mind that a shareable document, although filtered, is not anonymous
+data. A shareable output that reveals what the privacy filter should have withheld is a
+security problem, which the
+[security policy](https://github.com/pablobernabeu/mixedcheck/blob/main/.github/SECURITY.md)
+asks you to report privately.

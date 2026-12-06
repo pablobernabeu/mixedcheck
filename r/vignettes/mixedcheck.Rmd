@@ -1,0 +1,420 @@
+---
+title: "Get started"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+# The chunk that shows the execution binding runs only when lme4, a suggested
+# package, is installed, and the text around it reads the same either way. Its
+# option purl = FALSE keeps it out of the R code extracted from the vignette,
+# which would otherwise run it whether or not lme4 is installed.
+has_lme4 <- requireNamespace("lme4", quietly = TRUE)
+```
+
+mixedcheck examines the design of a study before a mixed-effects model is
+fitted to its data. Given the data, a formula and a declaration of the design,
+it writes a plan for the random effects without reading the outcome. The plan
+states the most complex random-effects structure that the design supports, the
+order in which that structure would be simplified, the terms that every
+simplification keeps, the rule that will choose among the structures and what
+happens if even the simplest of them fails. The package also audits the design
+with the checks of its registry, and each audit records in its results document
+every read of the outcome that it makes.
+
+This guide follows one experiment from its layout, drawn up before any response
+is recorded, to a plan, and then audits the experiment against the plan once
+the responses are in. Version 0.1.0 writes and checks plans and audits designs
+against them. No function of this version fits the models of a plan or applies
+its stopping rule, and its plans are not for preregistration, as each of them
+states.
+
+```{r setup}
+library(mixedcheck)
+```
+
+## The experiment
+
+Twenty-four participants, twelve younger and twelve older adults, each complete
+20 trials of a reaction-time task, ten congruent and ten incongruent, in two
+blocks whose order is counterbalanced. Participants with an odd number start
+with the congruent block and the others with the incongruent one. The response
+time of each trial is the outcome. The layout is known before the study runs,
+so the data set can be built now, with the outcome column left empty.
+
+```{r}
+layout <- expand.grid(trial = 1:20, subject = sprintf("s%02d", 1:24),
+                      stringsAsFactors = FALSE)[, c("subject", "trial")]
+number <- as.integer(substring(layout$subject, 2))
+layout$cond <- ifelse((number %% 2 == 1) == (layout$trial <= 10),
+                      "congruent", "incongruent")
+layout$group <- ifelse(number <= 12, "younger", "older")
+layout$rt <- NA_real_
+head(layout, 3)
+table(layout$group, layout$cond)
+```
+
+## What the data show
+
+The model will relate the logarithm of the response time to the condition, the
+trial number and the age group, with participants as a grouping factor. The
+formula of a plan gives the response, the fixed terms and the grouping factors.
+`draft_design()` reads the grouping columns that the formula names, never the
+outcome, and drafts a declaration from what they show.
+
+```{r}
+formula <- "log(rt) ~ cond + trial + group + (1 | subject)"
+draft <- draft_design(layout, formula)
+jsonlite::toJSON(draft[c("units", "variables")], auto_unbox = TRUE, pretty = TRUE)
+unlist(draft$provenance$inferred)
+```
+
+The draft holds a unit for the grouping column `subject` and names `rt` as the
+outcome. With more grouping columns it would also record which of them are
+nested in or crossed with one another, and it records an observation key when
+grouping columns identify every row, which `subject` alone does not. Every
+entry that the draft infers is listed under `provenance/inferred`, and it counts
+as absent for every check until the analyst accepts it by removing its pointer
+from that list. The roles of the units and of the other columns, how `cond` was
+assigned, which effect the study is about and how each variable is measured
+cannot be read from the data, so the draft leaves them out.
+
+## Declaring the design
+
+`declaration()` assembles a declaration from its blocks, which the
+`declare_*()` helpers write, and validates it. A confirmatory goal requires a
+minimal declaration, which states what a plan needs to know. It names the
+units, says what a row is and how rows are identified, and declares at least
+one outcome, at least one focal estimand and, unless the study is
+observational, an assigned variable.
+
+```{r}
+design <- declaration(
+  units = list(declare_unit("subject", "subject", role = "participant")),
+  observation = declare_observation(
+    key = c("subject", "trial"),
+    time_column = "trial", time_kind = "trial_index", time_within = "subject"
+  ),
+  assignment = list(
+    declare_assignment("cond", "subject", randomised = FALSE, level = "within_unit")
+  ),
+  variables = list(
+    rt = declare_variable("outcome", measurement = "positive_duration"),
+    cond = declare_variable("assigned"),
+    trial = declare_variable("time"),
+    group = declare_variable("baseline_covariate")
+  ),
+  estimands = list(declare_estimand("congruency", "cond", kind = "total_effect")),
+  features = "trial_level",
+  goal = "confirmatory"
+)
+```
+
+The unit `subject` holds the participants. A row is identified by the
+participant and the trial number, which also places it in time within the
+participant. `cond` was assigned within each participant by counterbalancing
+the order of the blocks, without randomisation. The estimand is the congruency
+effect, the term `cond`, and as it is not declared otherwise, it is focal. A
+declaration that leaves out a block that a minimal declaration needs is refused
+with an error whose issues carry the code of the shared error catalogue and a
+message that locates the problem.
+
+```{r}
+problem <- tryCatch(
+  declaration(units = design$units, observation = design$observation,
+              assignment = design$assignment, variables = design$variables,
+              goal = "confirmatory"),
+  mixedcheck_error = function(e) e
+)
+problem$issues[[1]]$code
+problem$issues[[1]]$message
+```
+
+A declaration is identified by its hash, the SHA-256 of its canonical JSON
+bytes. A JSON file that holds those bytes has the same hash, and so has a YAML
+file that converts to the same JSON. `validate_declaration()` reads either kind
+of file, YAML with the suggested package yaml.
+
+```{r}
+canonical_hash(design, "hashable")
+declaration_file <- file.path(tempdir(), "declaration.json")
+writeBin(canonical_bytes(design, "hashable"), declaration_file)
+canonical_hash(validate_declaration(declaration_file), "hashable")
+```
+
+## Building the plan
+
+`design_plan()` takes the data, the formula and the declaration, and
+`preregistration_text()` states the plan in words.
+
+```{r}
+plan <- design_plan(layout, formula, design)
+cat(preregistration_text(plan))
+```
+
+The formula gives the fixed part and the grouping factors. Random slopes
+written in it, here none, are ignored, because the ceiling of each grouping
+factor is derived from the design. It holds the random intercept of the factor
+and a correlated slope for every fixed term whose variables all vary within the
+factor. `cond` and `trial` vary within participants and `group` does not, so
+the ceiling is `(1 + cond + trial | subject)`. Its identifiability verdict is
+that of the check identifiability.gram_rank, which decides from the rank of a
+Gram matrix whether the design separates the covariance parameters of a
+Gaussian model, and gives only a necessary condition for other families. The
+counts of the ceiling are those that a shareable audit writes, since a plan is
+a document to share, and here the privacy filter withholds the number of
+informative groups. The 24 participants leave 22 degrees of freedom between
+them once the intercept and `group`, the fixed effects that are constant within
+participants, are taken out.
+
+Rung 0 is the ceiling restricted to the terms that the design identifies, here
+the whole ceiling. The ladder then simplifies correlations before it removes
+variances. Rung 1 makes the three terms of the participant block uncorrelated,
+and rung 2 drops the slope of `trial`. The ladder stops there, because what is
+left is protected. The random intercept of the declared unit `subject` is kept
+because participants are the replication unit, and the slope of the focal
+effect `cond`, which varies within participants, because without that slope
+the test of the effect would ignore how the effect differs between
+participants. The last rung is the protected rung. A design whose ceiling holds
+terms that it cannot identify loses them in rung 0, and the guide
+[Crossed designs: subjects and items](crossed-designs.html) shows such a case.
+
+The plan names the stopping rule that will choose among the rungs,
+'localised_backoff' unless the argument `rule` asks for 'protected_lrt' or
+'no_reduction'. It also names the terminal state in which the analysis ends if
+the protected rung fails, 'no_confirmatory_model' unless the argument `terminal`
+asks for 'cluster_robust_cr2', and the sensitivity analyses that will be
+reported beside the selected rung. Its text states its limits too. Plans
+written by 0.x releases are not for preregistration, and the operating
+characteristics of the rule are known only for simulated conditions. A plan
+made after the outcome has been read is built with `outcome_access = "T1"` or
+`"T2"`, and its text then says that it was planned after outcome inspection.
+
+The plan itself is a list in the form of its JSON document.
+
+```{r}
+names(plan)
+plan$design_plan_hash
+```
+
+The member `design` holds what the design-plan hash covers, which is the
+declaration hash, the IR of every rung, the canonical representation of its
+model that `formula_ir()` gives, the protected set, the stopping rule with its
+version and the terminal state. The ceiling, the verdicts and the execution
+bindings lie outside it. A binding translates the rungs for a fitting engine,
+in R for lme4 when it is installed, and writes each rung as an lme4 formula
+over the columns of the fixed-effects matrix, which hold the contrasts that the
+plan froze.
+
+```{r, eval = has_lme4, purl = FALSE}
+binding <- plan$bindings[[1]]$binding
+binding$engine$name
+binding$rungs[[3]]$encoding
+```
+
+## Checking and keeping the plan
+
+`validate_plan()` checks a plan held in memory or in a file and returns it
+invisibly when it is valid. Among its rules, it recomputes the hashes that the
+plan records, so a plan whose design was edited after its hash was recorded
+fails.
+
+```{r}
+validate_plan(plan)
+edited <- plan
+edited$design$rule$id <- "no_reduction"
+problem <- tryCatch(validate_plan(edited), mixedcheck_error = function(e) e)
+problem$issues[[1]]$code
+problem$issues[[1]]$message
+```
+
+A plan is kept as its canonical bytes, which `validate_plan()` reads back.
+
+```{r}
+plan_file <- file.path(tempdir(), "plan.json")
+writeBin(canonical_bytes(plan, "hashable"), plan_file)
+validate_plan(plan_file)$design_plan_hash
+hash_file(plan_file)
+```
+
+The two hashes identify different things. The design-plan hash covers the
+design alone, so the R and Python packages give the same hash for the same
+design. The hash of the file covers the whole plan, including the time at which
+it was made, the language that made it and its execution bindings.
+
+## Auditing the design against the plan
+
+`audit()` runs the checks of the registry on the design of a model. The checks
+of tier T0, the default, read the design and never the outcome. Given a plan,
+the run must belong to it. Its declaration hash must equal the plan's, and its
+formula must give the IR of a rung, as the formula that `preregistration_text()`
+writes for that rung does. The formula of rung 0 can thus leave its intercepts
+implicit, as in `log(rt) ~ cond + trial + group + (cond + trial | subject)`,
+but it cannot list its terms in another order, which gives another IR.
+
+Each audit commits to its data under a commitment key, as the last sections of
+this guide explain. Without the argument `key`, `audit()` creates a key of its
+own, and the audits below take a fixed key, so that this guide gives the same
+commitments each time it runs. Anyone who knows a key can test guesses about
+the data against the commitments made under it, and this key is public, so a
+real analysis leaves the key to `audit()`, or takes one from
+`new_commitment_key()`, and keeps it private. The first audit takes rung 0.
+
+```{r}
+key <- paste(sprintf("%02x", 0:31), collapse = "")
+rung_0 <- "log(rt) ~ 1 + cond + trial + group + (1 + cond + trial | subject)"
+results <- audit(layout, rung_0, design, plan = plan, key = key)
+results
+```
+
+Each line gives a check, the part of the design it looked at, its finding and a
+message. The design identifies all seven covariance parameters of rung 0, the
+six of the participant block and the residual variance. The declared key
+identifies every row, and `cond` and `trial` vary within participants while
+`group` varies between them. The output is shareable, the default, so the
+privacy filter has withheld values that could disclose information about a
+person, such as the number of trials of each participant. A formula that gives
+the IR of no rung is refused.
+
+```{r}
+problem <- tryCatch(
+  audit(layout, "log(rt) ~ cond + trial + group + (1 + cond | subject)", design,
+        plan = plan, key = key),
+  mixedcheck_error = function(e) e
+)
+problem$issues[[1]]$code
+problem$issues[[1]]$message
+```
+
+## Reading the outcome
+
+Once the study has run, the response times are in the data. Here they are
+constructed from the layout by integer arithmetic, with a participant effect, a
+congruency effect that varies between participants, a practice effect and a
+remainder that changes from trial to trial, so that the R and Python versions
+of this guide work on the same numbers.
+
+```{r}
+participant <- 4 * ((number * 37) %% 41 - 20)
+congruency <- 40 + 3 * ((number * 13) %% 11 - 5)
+remainder <- 2 * ((number * 7 + layout$trial * (29 + 3 * number)) %% 61 - 30)
+experiment <- layout
+experiment$rt <- 560 + participant - 2 * layout$trial +
+  congruency * (layout$cond == "incongruent") + remainder
+head(experiment, 3)
+```
+
+A read of the outcome takes its tier, here T1 for a check that reads the
+outcome by grouping factor, and a reason, which the access log records as
+given. `audit()` takes the data as a data frame, as here, or as the path of a
+CSV file, which it reads by the strict rules of the shared specification.
+
+```{r}
+results <- audit(
+  experiment, rung_0, design, plan = plan, key = key, outcome_access = "T1",
+  reason = "Check that response times vary within every participant."
+)
+jsonlite::toJSON(results$document$access_log, auto_unbox = TRUE, pretty = TRUE)
+```
+
+The access log names the plan and records two entries, one for the checks of
+tier T0, which read no outcome, and one for the read of the outcome at T1. That
+entry is 'planned', because the run belongs to the plan, and it carries a keyed
+commitment to the outcome column. Without a plan, the same read would be
+recorded as 'exploratory'.
+
+The check of tier T1 counts the participants within whom the response time does
+not vary. Its finding rests on that count, which counts people, and in a
+shareable document the privacy filter suppresses a count of people below its
+minimum count, 0 included. A finding of a check that reads the outcome is then
+suppressed as a whole, since its status alone would give the count away.
+Internal mode, which takes `privacy = "internal"`, writes every value, and its
+documents must not leave the analyst's machine.
+
+```{r}
+results$document$privacy$min_count
+outcome_findings <- function(results) {
+  keep <- vapply(results$document$findings, function(f) f$tier == "T1", NA)
+  results$document$findings <- results$document$findings[keep]
+  results
+}
+outcome_findings(results)
+internal <- audit(
+  experiment, rung_0, design, plan = plan, key = key, outcome_access = "T1",
+  reason = "Check that response times vary within every participant.",
+  privacy = "internal"
+)
+outcome_findings(internal)
+```
+
+## Results documents and their sidecars
+
+A results document commits to the data that it describes with keyed
+commitments, HMAC-SHA-256 digests of the data under the commitment key, since
+an unkeyed hash of a small data set can be reversed by trying every possible
+value. Every document of `audit()` commits to the analysis table, which holds
+every column of the data other than the outcome, and a document of a run that
+read its data from a CSV file also commits to the bytes of the file, as
+`keyed_commitment()` computes it. The commitments name the key by its
+identifier, and the key itself is kept in the internal sidecar of the document,
+never in a shareable file. `new_commitment_key()` creates a key from a secure
+source of random bytes, on Windows through the suggested package openssl, and
+gives the code E1312 when it finds no such source.
+
+```{r}
+commitment_key_id(key)
+results$document$inputs$data$analysis_table$digest
+fresh <- tryCatch(new_commitment_key(), mixedcheck_error = function(e) NULL)
+names(fresh)
+```
+
+`write_results()` writes the document as its canonical bytes and returns the
+hash of the file it wrote. It also writes the internal sidecar, which holds the
+commitment key, the pseudonyms of a shareable document and that hash. The file
+names must show which files may be shared, so the name of the sidecar, and of
+an internal document, ends in '.internal.json', and the name of a shareable
+document does not.
+
+```{r}
+document_file <- file.path(tempdir(), "audit.json")
+sidecar_file <- file.path(tempdir(), "audit.sidecar.internal.json")
+file_hash <- write_results(results, document_file, sidecar_file)
+file_hash == hash_file(document_file)
+```
+
+`validate_results()` validates the document, and with the sidecar and the data
+of the run it recomputes every commitment. Data whose outcome differs from that
+of the run, here by one millisecond in one response time, no longer match the
+commitment to the outcome column. The commitment to the analysis table, which
+leaves out the outcome, still matches, so the documents of the runs at T0 and
+T1 on the same data can be matched.
+
+```{r}
+validate_results(document_file, sidecar_file, data = experiment,
+                 declaration = design)$privacy$mode
+changed <- experiment
+changed$rt[1] <- changed$rt[1] + 1
+problem <- tryCatch(
+  validate_results(document_file, sidecar_file, data = changed,
+                   declaration = design),
+  mixedcheck_error = function(e) e
+)
+vapply(problem$issues, function(issue) issue$message, "")
+```
+
+## Next steps
+
+The same functions plan and audit designs with more than one grouping factor.
+[Nested designs: cluster-randomised and multisite trials](nested-designs.html)
+works through pupils in classes and schools, and
+[Crossed designs: subjects and items](crossed-designs.html) through
+participants who respond to items. The help page of each function gives its
+arguments, what it returns and the codes of its errors.
+
+```{r, include = FALSE}
+unlink(c(declaration_file, plan_file, document_file, sidecar_file))
+```

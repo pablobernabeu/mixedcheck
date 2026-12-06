@@ -989,3 +989,12 @@ An algorithm that is later reimplemented or corrected gets a new entry, and earl
 - Code consulted: None.
 - AI assistance: Claude Code (Anthropic), under the maintainer's direction, submitted the jobs, read the cost summary and Slurm's accounting, and wrote the updates of the record.
 - Verification: the install step's checks of the commit, of lme4 ≥ 2.1-0 and of `plan_walk()`; each job's state, allocated CPUs, elapsed time and peak memory from Slurm's accounting; and the versions of R, lme4, Matrix and mixedcheck in the session file of every task.
+
+### 2026-12-06: the paper route, the full reading of Bradley (1978) and the venue facts rechecked (local session)
+
+- Files: docs/design/02-decisions.md (Summary, Q9 and Decisions for the maintainer), docs/design/03-execution-plan.md (Milestones, M3 and M3b, R0 and P1, M6, Local session and Open checks), the new reading note docs/design/evidence/reading/bradley-1978.md, the row on Seedorff et al. (2019) in docs/design/evidence/reading/gap-ladder-study.md, docs/design/evidence/reading/venues/oxford-oa-agreements.md, rr-psychological-methods.md, rr-ampps.md, review-times.md and journal-scopes.md, and CHANGELOG.md.
+- Algorithm: None.
+- Sources: Bradley, J. V. (1978). Robustness? *British Journal of Mathematical and Statistical Psychology, 31*(2), 144–152. https://doi.org/10.1111/j.2044-8317.1978.tb00581.x, read in full through the maintainer's institutional access; the pages of APA, Hogrefe, OA Forward, the Bodleian Libraries and APS that the venue notes name, read on 4 December 2026; and seedorff-2019.md for the pages read of Seedorff et al. (2019).
+- Code consulted: None.
+- AI assistance: Claude Code (Anthropic), under the maintainer's direction, read the sources and wrote the updates of the record.
+- Verification: a second reader checked the claims, pages and quotations of the reading of Bradley (1978) against the page images, and each venue fact on its page. bradley-1978.md was checked against that reading and the evidence files it cites, and its reference against Crossref. The changed passages were checked against the rest of the record.

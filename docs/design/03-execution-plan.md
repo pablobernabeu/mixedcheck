@@ -17,7 +17,7 @@ Each component is built in R first. Rscript then writes JSON fixtures, and the P
 | H0 Environment and pilot | Apptainer image built on ARC, ARC limits, rerun of the benchmark and the ladder simulations with current engines | ARC, from the local session | Objective-match tolerances, memory classes and the cost of H1 re-estimated with lme4 ≥ 2.1-0 |
 | M3b Convergence-triage core | Optimisation statuses, scale-free rank and second-optimiser restarts for lme4 fits in R | Cloud | Statuses agree with the H0 benchmark, and every step of the stopping rule runs in R |
 | R0 Release 0.x | Stream B with the results object, console output and preregistration text, privacy-filtered | Cloud and local | CRAN incoming checks pass, a rerun of the name checks finds no conflict, plans are marked 'not for preregistration' until plan versioning is in place, and every unvalidated thresholded check is labelled descriptive |
-| P1 Stage 1 Registered Report | Protocol for the ladder and stopping-rule study (V5 with the V3 criteria it needs) | Local | Submitted, or deposited on OSF if the regular route is chosen |
+| P1 Stage 1 Registered Report | Protocol for the ladder and stopping-rule study (V5 with the V3 criteria it needs) | Local | Submitted, or deposited on OSF if the study falls back to the regular route |
 | M4 Reports | Shared Mustache renderer, inline SVG layouts, aggregated CSV per figure, accessibility | Cloud | Golden reports agree across languages and pass axe-core and HTML validation |
 | M5 Stream A (Gaussian) | Reference evaluator, adapters, objective-match gate, residual and random-effect diagnostics, plan execution, reconciliation with Stream B | Cloud | Conformance corpus passes in CI with current engines, and the check code is frozen at a v0.9 tag |
 | M6 Validation, phase 1 | V1, V2, V3, V5 and V7 on ARC under preregistration | ARC | OSF deposit for V1, V2 and V7 before their runs, in-principle acceptance (or OSF deposit on the regular route) before the V3 and V5 runs, and results archived with a DOI |
@@ -343,7 +343,7 @@ The gate asks for identical design-plan hashes across the languages on the zoo a
 - The validator does not check that the rungs are nested, that `/ceiling/ir`, which lies outside the design-plan hash, is the ceiling of the rungs, that a verdict suits the family, that each step matches the difference between its rungs or that every rung has the fixed part and response of the ceiling, since documents.md lists no such rule. A plan edited by hand and rehashed can pass with such faults, and the rules belong to the next version of the plan.
 
 ### M3b
-M3b adds the convergence-triage core for lme4 fits in R: optimisation statuses from the gap to the best objective found, a scale-free rank criterion and second-optimiser restarts. Every step of the stopping rule then runs in R, which is enough to preregister V3 and V5 and submit the Stage 1 report while M4 and M5 continue.
+M3b adds the convergence-triage core for lme4 fits in R: optimisation statuses from the gap to the best objective found, a scale-free rank criterion and second-optimiser restarts. Every step of the stopping rule then runs in R. The Stage 1 report, which preregisters V3 and V5, needs this and the further items listed under R0 and P1, and it can be submitted while M4 and M5 continue.
 
 M3b also checks that rung 0 leaves out the slopes of within-unit factors that each unit observes only once per level, which the ceiling of M3 includes but Barr et al. (2013) and Barr (2013) leave out as unidentifiable (02-decisions.md, Q3), and it writes the timing of the stopping-rule walk that the H0 gate asks for (H0, The gate).
 
@@ -370,7 +370,12 @@ Every step of the stopping rule runs in R, and the tests of the R package check 
 
 Stream B ships to CRAN, PyPI and R-universe as 0.1, with the results object, console output and the preregistration text, all passed through the privacy filter. Examples and tests use only bundled zoo fixtures and stay within CRAN's limits of two cores and short run times. Before R0, both privacy filters add the spacing condition of the quantile rule and the registry options for the SRS's dominance rule and for a threshold on counts of organisational units, with unit tests and parity cases (02-decisions.md, Q5). Early users also give JOSS its evidence of research use.
 
-P1 is the Stage 1 Registered Report, or the OSF preregistration if the maintainer chooses the regular route (02-decisions.md, Q9). It is written in the local session from the H0 results.
+P1 is the Stage 1 Registered Report on the ladder study (V5, with the V3 criteria it depends on), for the registered-report special issue of Psychological Methods, the route that the maintainer chose on 5 December 2026 (02-decisions.md, Q9). It was drafted on 5 and 6 December 2026 from the H0 results and the record at 8e8bcd6, with a filled-in ADEMP-PreReg template as its supplement for a later OSF registration. It stays in a private repository until it is submitted. Before the submission, due by 1 April 2027, it needs:
+
+- M3b merged and a tagged release that contains the triage core, which the report then cites
+- timings on ARC, with peak memory, of what the cost estimates do not yet price: the probe and restart outside H1, the inference on the selected models, the comparators' own fits and the unprotected back-off's rungs below the protected rung
+- the code that the journal asks for with a simulation study: the generators of the simulations, the comparators that the packages do not implement, the analysis and the mock results
+- a rerun of the literature search for the ladder study, first run on 22 November 2026 (evidence/reading/gap-ladder-study.md)
 
 ## M4. Reports
 
@@ -406,7 +411,7 @@ The benchmark becomes the conformance corpus under fixtures/conformance/engines/
 
 All simulation programmes share one codebase in sim/, with one SLURM runner, one results schema and one register of studies with memory classes. Its starting point is the SLURM templates, cost model and protocol tables in evidence/decisions/F and F-verify, and the zoo generators serve as its data-generating mechanisms.
 
-Studies V1, V2 and V7 are preregistered on OSF and run once the v0.9 code is frozen. V3 and V5 run after in-principle acceptance of the Stage 1 report, or after their OSF deposit if the maintainer chooses the regular route. V2 starts with the priority modules recommended in report F (evidence/decisions/reports.json, research:paper-hpc):
+Studies V1, V2 and V7 are preregistered on OSF and run once the v0.9 code is frozen. V3 and V5 run after in-principle acceptance of the Stage 1 report, or after their OSF deposit if the study falls back to the regular route (02-decisions.md, Q9). V2 starts with the priority modules recommended in report F (evidence/decisions/reports.json, research:paper-hpc):
 
 - M06, the omitted random slope
 - M10, the omitted randomisation level in a cluster-randomised trial
@@ -458,13 +463,13 @@ Studies V8 to V10 validate them. Python covers GLMMs through the routes in Q1 (0
 
 Full texts, publisher pages, Oxford's internal pages and ARC are out of reach of the cloud sessions. They are handled in one local session at the start of M3b, which covers the H0 pilot on ARC, the reading of the papers listed under Open checks, the venue facts and the privacy guidance. That point comes before the first steps that depend on them: the M3b gate needs H0, the Stage 1 report (P1) needs the full texts and the venue facts, and the first CRAN release (R0) should rest on no claim that has not been read in full. Until then, registry thresholds taken from the literature are labelled descriptive, with their sources marked as not yet read in full. Checks that need only network access run as GitHub Actions jobs instead, among them the DOI metadata of every reference, through the Crossref API, and the name checks.
 
-That session took place on 21 and 22 November 2026. It ran the H0 pilot on ARC (H0) and wrote one note for each source, venue fact and standard it read (evidence/reading), with the reference as checked against Crossref or the publisher, the pages read and a verdict on each claim the record takes from it. Sources available only as PDFs were read from copies kept outside the repository, and no full text entered it. What it left open is listed under Open checks. A later local session ran the last run of the pilot, the timing of the stopping-rule walk, on 4 December 2026 (H0).
+That session took place on 21 and 22 November 2026. It ran the H0 pilot on ARC (H0) and wrote one note for each source, venue fact and standard it read (evidence/reading), with the reference as checked against Crossref or the publisher, the pages read and a verdict on each claim the record takes from it. Sources available only as PDFs were read from copies kept outside the repository, and no full text entered it. What it left open is listed under Open checks. A later local session ran the last run of the pilot, the timing of the stopping-rule walk, on 4 December 2026 (H0). The facts on Psychological Methods, AMPPS and Oxford's open-access agreements were rechecked on 4 December 2026, and Bradley (1978) was read in full on 5 December 2026 (evidence/reading).
 
 ## Open checks
 
 Each item needs the local session, CI with network access or ARC. Delete an item once it is resolved, and record the outcome in 02-decisions.md if it changes a decision.
 
-The arrangement for succession was settled on 22 November 2026: no successor is named, and the repository would be archived, with the MIT licence allowing a fork (.github/GOVERNANCE.md). The decisions still open are the paper route, settled at P1 (02-decisions.md, Decisions for the maintainer) and, for each restricted dataset, where its agreement allows it to be analysed.
+The arrangement for succession was settled on 22 November 2026: no successor is named, and the repository would be archived, with the MIT licence allowing a fork (.github/GOVERNANCE.md). The maintainer chose the paper route on 5 December 2026 (02-decisions.md, Q9). The decision still open is, for each restricted dataset, where its agreement allows it to be analysed.
 
 The local session of 21 and 22 November 2026 resolved the checks on registries and current software, the environment checks of the H0 pilot, the venue facts, the privacy and reporting standards, the licence checks, the terms of the conformance test vectors and the reading of the papers and registry sources listed here, as evidence/H0 and evidence/reading record and 02-decisions.md summarises. The checks that remain are:
 

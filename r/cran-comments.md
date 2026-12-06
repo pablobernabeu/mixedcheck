@@ -1,7 +1,7 @@
 ## Resubmission
 
-This resubmission replaces mixedcheck 0.1.0, which was submitted on
-5 December 2026 and has not yet been reviewed. It adds:
+This resubmission, version 0.1.1, replaces mixedcheck 0.1.0, which was
+submitted on 5 December 2026 and has not yet been reviewed. It adds:
 
 * three vignettes, built with knitr and rmarkdown, which join Suggests, and
   the package's website in URL;
@@ -38,17 +38,17 @@ the plural of 'schema'. Each is spelled as intended.
 
 ## Test environments
 
-GitHub Actions, for commit 19b67a0 on the branch that adds the vignettes. In
+GitHub Actions, for commit 2659974 on the branch that adds the vignettes. In
 the package directory, only this file, which `.Rbuildignore` keeps out of
 the tarball, has changed since.
 
-The cran-tarball workflow (run 47665112488) built the tarball and ran
+The cran-tarball workflow (run 47706346967) built the tarball and ran
 `R CMD check --as-cran` on it with CRAN's remote incoming checks and with
 NOT_CRAN unset, as on CRAN:
 
 * ubuntu-24.04 (Ubuntu 24.04.5 LTS), R 4.6.2: 1 NOTE, the one above
 
-The R-CMD-check workflow (run 47665107352) ran `R CMD check --as-cran
+The R-CMD-check workflow (run 47706346612) ran `R CMD check --as-cran
 --no-manual` in each of these configurations, without the remote incoming
 checks:
 
@@ -69,8 +69,8 @@ checks:
 
 On CRAN, the tests run the first case of each file of the audit corpus and
 every fifth case after it, which reaches every file, while CI runs every
-case. Under CRAN's settings they took 141 s of CPU time on the Ubuntu runner
-above, and the vignettes took about 9 s to rebuild. The tests that compare
+case. Under CRAN's settings they took 145 s of CPU time on the Ubuntu runner
+above, and the vignettes took about 10 s to rebuild. The tests that compare
 the package with lme4 skip when lme4 is absent. No example, test or vignette
 needs brms, and the tests pass with and without it. The examples, tests and
 vignettes write files only to tempdir().

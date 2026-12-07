@@ -19,7 +19,7 @@ Three status values are used. 'Decided' means the evidence settles the question.
 | Q9 Validation and papers | Preregistered validation on ARC, a Stage 1 Registered Report on the ladder study and a JOSS paper for the software | Decided, venue facts read on 21 and 22 November 2026, paper route: maintainer, at P1 |
 | Q10 Versions and licence | R ≥ 4.2.0, Python ≥ 3.11 with SPEC 0 floors, MIT for everything that ships, with clean-room implementation | Decided |
 
-Further choices within these questions are listed, each with a recommended default, under 'Decisions for the maintainer' before the references, for the maintainer to settle or confirm.
+Further choices within these questions are listed under 'Further decisions' before the references, each with the maintainer's choice or the default that applies.
 
 ## Cross-cutting conventions
 
@@ -426,15 +426,15 @@ Running GPL-2, GPL-3, AGPL-3 or LGPL dependencies does not conflict with an MIT 
 
 Code is never copied or translated from GPL or AGPL packages. Algorithms are implemented from papers and documentation, and the provenance of each is logged. The log records any AI assistance in writing the implementation, which JOSS also requires authors to disclose. Third-party data enter shipped fixtures only under CC0 or CC BY with attribution. Any inlined third-party JavaScript, CSS or fonts would need their own notices, which the report design avoids.
 
-## Decisions for the maintainer
+## Further decisions
 
-The following choices rest with the maintainer. On 8 November 2026, the maintainer chose the package name, subject to the registry checks (Q7), and settled the copyright holder, repository visibility and the privacy settings. The paper route stays open until P1, with a recommended default. The other rows restate decisions recorded under Q1, Q2, Q3, Q8 and Q10 for the maintainer to confirm.
+On 8 November 2026, the maintainer chose the package name, subject to the registry checks (Q7), and settled the copyright holder, repository visibility and the privacy settings. The paper route is settled at P1, and the default below applies until then. The other rows restate decisions recorded under Q1, Q2, Q3, Q8 and Q10.
 
-| Choice | Decision or recommended default |
+| Choice | Decision or default |
 |---|---|
 | Copyright holder | The maintainer, as LICENSE states (Q10) |
 | Repository visibility | Renamed mixedcheck and made public on 14 November 2026, after M0 was merged and the name checks passed (Q7 and 03-execution-plan.md, M0), which started the six months of public history that JOSS requires (Q9) |
-| First paper and gating of 1.0 | Recommended: a Stage 1 Registered Report on the ladder study after M3 and M3b, to the Psychological Methods special issue if ready by 1 April 2027 and otherwise to AMPPS, with V1, V2 and V7 under an OSF preregistration that gates 1.0 without waiting for review. Settled at P1, with the H0 results in hand (Q9) |
+| First paper and gating of 1.0 | Default: a Stage 1 Registered Report on the ladder study after M3 and M3b, to the Psychological Methods special issue if ready by 1 April 2027 and otherwise to AMPPS, with V1, V2 and V7 under an OSF preregistration that gates 1.0 without waiting for review. Settled at P1, with the H0 results in hand (Q9) |
 | Privacy settings | The shareable defaults of Q5 (k = 10 members of the disclosure unit, dominance (2, 0.90), shareable files by default, detail only in internal mode, and exact counts for non-person units, parameters and df), adopted on 8 November 2026, with the counts of columns and df that give back levels that the filter hides suppressed since 12 November 2026 and the class kept-levels accepted in the tier-A guarantee since 13 November 2026 and restated as one class on 14 November 2026, checked against the UK guidance on 21 and 22 November 2026, with the spacing of reported quantiles added to the quantile rule and the SRS's dominance rule and a threshold for counts of organisations added as options on 22 November 2026 (Q5) |
 | Python route for designs statsmodels cannot express | statsmodels and bring-your-own estimates, with not_available naming the R and bring-your-own routes (Q1, Q3) |
 | Terminal state when the protected rung fails | 'No confirmatory model' in both languages, plus CR2 for nested designs in R (Q3) |

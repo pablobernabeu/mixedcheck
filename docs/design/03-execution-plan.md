@@ -324,7 +324,7 @@ M3 implements what Q3 (02-decisions.md) lists for the first 0.x release, and `dr
 
 ### Decisions that bind later milestones
 
-- The maintainer chose on 19 November 2026 the three points of the public API that Q3 and Q4 left open: the ceiling derived from the fixed part and the grouping factors, `declaration()` with one helper for each block and a statsmodels binding in Python (02-decisions.md, Decisions for the maintainer).
+- The maintainer chose on 19 November 2026 the three points of the public API that Q3 and Q4 left open: the ceiling derived from the fixed part and the grouping factors, `declaration()` with one helper for each block and a statsmodels binding in Python (02-decisions.md, Further decisions).
 - Rung 0 adds the random intercepts and then the slopes one at a time and keeps each that identifiability.gram_rank does not find unidentified, so that the terms left out do not depend on which parameter the eigenvectors of a larger model confound. A plan inherits the parity of that check, so its design-plan hash agrees across the languages except where a verdict is near_threshold (conventions.md, Comparison across languages).
 - Each rung is built by the IR builder from a formula that repeats the caller's fixed part, cut from the formula between its summands, since writing the fixed part from the IR's term names could change the order of the variables of an interaction written before its main effects (ir.md, Order of terms and variables).
 - The counts of the ceiling come from a shareable audit of the ceiling, so the privacy filter decides them, and the internal key of that audit never leaves the builder.
@@ -445,7 +445,7 @@ That work took place on 21 and 22 November 2026. It ran the H0 pilot on ARC (H0)
 
 Each item needs the maintainer's machine, CI with network access or ARC. Delete an item once it is resolved, and record the outcome in 02-decisions.md if it changes a decision.
 
-The arrangement for succession was settled on 22 November 2026: no successor is named, and the repository would be archived, with the MIT licence allowing a fork (.github/GOVERNANCE.md). The decisions still open are the paper route, settled at P1 (02-decisions.md, Decisions for the maintainer) and, for each restricted dataset, where its agreement allows it to be analysed.
+The arrangement for succession was settled on 22 November 2026: no successor is named, and the repository would be archived, with the MIT licence allowing a fork (.github/GOVERNANCE.md). The decisions still open are the paper route, settled at P1 (02-decisions.md, Further decisions) and, for each restricted dataset, where its agreement allows it to be analysed.
 
 The local work of 21 and 22 November 2026 resolved the checks on registries and current software, the environment checks of the H0 pilot, the venue facts, the privacy and reporting standards, the licence checks, the terms of the conformance test vectors and the reading of the papers and registry sources listed here, as evidence/H0 and evidence/reading record and 02-decisions.md summarises. The checks that remain are:
 

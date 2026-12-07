@@ -12,7 +12,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Pablo Bernabeu", email = "pcbernabeu@gmail.com" }]
-keywords = ["mixed-effects models", "multilevel models", "study design", "model diagnostics"]
+keywords = ["mixed-effects models", "multilevel models", "study design", "random effects"]
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
   "Intended Audience :: Science/Research",

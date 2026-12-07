@@ -15,7 +15,7 @@ keywords:
   - mixed-effects models
   - multilevel models
   - study design
-  - model diagnostics
+  - random effects
 # The fields version, date-released (the day a package first became public
 # on CRAN or PyPI), doi (the bare Zenodo concept DOI) and identifiers are
 # added at the first release, with the identifiers in this order: the Zenodo

@@ -3,30 +3,33 @@
 This resubmission, version 0.1.1, replaces mixedcheck 0.1.0, which was
 submitted on 5 December 2026 and has not yet been reviewed. The Title and
 Description of 0.1.0 described diagnostics of fitted models, which the
-package does not yet provide. This version corrects them, with references
-for the most complex random effects that a design allows and for one of the
-rules that decide how far to simplify them, and it adds:
+package does not yet provide. This version corrects them, and its
+Description now cites the two articles that the package's random-effects
+plans draw on, Barr et al. (2013) and Matuschek et al. (2017). It also
+adds:
 
-* three vignettes, built with knitr and rmarkdown (both join Suggests), and
-  the package's website in URL;
-* describe_plan(), which states the model of a plan in plain language, and
-  plot_plan(), which draws the random effects of a plan with base graphics
-  (graphics and grDevices join Imports) and restores the graphical
-  parameters that it sets;
-* the model family in each plan and, when brms is installed, an execution
-  binding that records, as text, how brm() of brms would fit the plan. The
-  package finds brms with system.file() and reads its version with
-  packageDescription() from utils. It never loads or calls brms, and no
-  example, test or vignette needs it, so brms is needed neither to install
-  nor to check the package and is not declared in DESCRIPTION;
+* three vignettes, built with knitr and rmarkdown (both join Suggests);
+* the package's website, in the URL field;
+* describe_plan(), which states a plan in plain language, and plot_plan(),
+  which draws the random effects of a plan with base graphics (graphics
+  and grDevices join Imports) and restores the graphical parameters that
+  it sets;
+* the family of the model in each plan and, when brms is installed, an
+  execution binding that records as text how brm() of brms would fit the
+  plan;
 * a CITATION file, which cites the package by its website until CRAN
   publishes it.
 
+The package never loads or calls brms. It detects brms with system.file()
+and reads its version with packageDescription() from utils. No example,
+test or vignette needs brms, so neither installing nor checking the
+package needs it. DESCRIPTION therefore does not declare brms.
+
 The registry of checks, the schemas and the test fixtures are shared with a
 Python package of the same name, which is in the same GitHub repository and
-is not yet on PyPI. The R package installs under inst/ the registry, the
-schemas and the simulated data sets that pathology_zoo() returns for the
-examples and tests, and its tests read the shared conformance cases in
+is not yet on PyPI. The R package holds in inst/ the registry, the schemas
+and the simulated data sets that pathology_zoo() returns for the examples
+and tests. Its tests also read the shared conformance cases in
 tests/conformance/.
 
 ## R CMD check results
@@ -64,8 +67,8 @@ NOT_CRAN set to true and without CRAN's incoming checks:
 * ubuntu-latest, R-devel (2026-12-05 r91033): OK
 * ubuntu-latest, R 4.5.3: OK
 * ubuntu-latest, R 4.6.2 with LC_ALL=C: OK
-* ubuntu-latest, R 4.6.2, with the examples and tests checked with
-  _R_CHECK_DEPENDS_ONLY_ set to true: OK
+* ubuntu-latest, R 4.6.2 with _R_CHECK_DEPENDS_ONLY_ set to true for the
+  examples and tests: OK
 * ubuntu-latest, R 4.6.2 with lme4 1.1-35.1: OK
 * ubuntu-latest, R 4.2.3 with Matrix 1.4-1: 1 NOTE, that the suggested
   packages lme4, lpSolve and openssl, which this configuration leaves out,
@@ -79,15 +82,16 @@ the last release of R 4.2.
 ## Tests
 
 On CRAN, the tests run the first case of each file of the audit corpus in
-tests/conformance/audits/ and every fifth case after it, and they skip the
-timing tests, the comparisons with lme4 and other long or
+tests/conformance/audits/ and every fifth case after it. They audit the
+fixtures of pathology_zoo() in one of the two privacy modes, and they skip
+the timing tests, the comparisons with lme4 and other long or
 platform-dependent tests. The R-CMD-check configurations above ran every
-case and all of these tests, except where the tests could not load lme4,
-lpSolve or openssl. Under CRAN's settings, on the ubuntu-24.04 runner of
-the cran-tarball workflow, the tests took 145 s of CPU time, and
-re-building the vignettes took under 10 s.
+case, both privacy modes and all of these tests, except where lme4,
+lpSolve or openssl was not available. With NOT_CRAN unset, on the
+ubuntu-24.04 runner of the cran-tarball workflow, the tests took 145 s of
+CPU time (131 s elapsed), and re-building the vignettes took under 10 s.
 
 The tests build the binding for brms from a version that they supply, or
-mock the functions that detect brms and read its version, so that they
-cover plans with and without that binding. The code of the examples, tests
-and vignettes writes files only to tempdir().
+mock both the function that detects brms and the one that reads its
+version, so that they cover plans with and without that binding. The code
+of the examples, tests and vignettes writes files only to tempdir().

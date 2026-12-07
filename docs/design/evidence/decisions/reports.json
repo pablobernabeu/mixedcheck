@@ -2685,7 +2685,7 @@
    {
     "item": "Complete the partial bibliographic checks: Kirtley et al. (2021) volume and issue, Kumle et al. (2021) issue, Siepe et al. (2026) article number and Haslbeck's initials, Blair et al. (2023) publication date, and the DDI-CDI class definitions.",
     "kind": "other",
-    "why": "The web-search budget was exhausted and docs.ddialliance.org was unreachable, so these could not be checked here."
+    "why": "The limit on web searches was reached and docs.ddialliance.org was unreachable, so these could not be checked here."
    },
    {
     "item": "Test reading parity of the table block for polars, pyarrow-backed pandas and nullable dtypes. Also test R on Windows, and R under readr and data.table readers.",
@@ -2944,7 +2944,7 @@
     "claim": "Network constraints on verification",
     "kind": "experiment",
     "source": "curl probes (one per host) and the status page of the network proxy",
-    "result": "Reachable: raw.githubusercontent.com, api.github.com (per-repo gated), PyPI. Blocked: doi.org, Crossref, OpenAlex, PubMed/PMC, arXiv, OSF, Zenodo, all publisher sites, jstatsoft.org, joss.theoj.org, readthedocs, arc.ox.ac.uk. The web-search budget ran out near the end, so several check-specific papers remain unverified and are listed for the local work"
+    "result": "Reachable: raw.githubusercontent.com, api.github.com (per-repo gated), PyPI. Blocked: doi.org, Crossref, OpenAlex, PubMed/PMC, arXiv, OSF, Zenodo, all publisher sites, jstatsoft.org, joss.theoj.org, readthedocs, arc.ox.ac.uk. The limit on web searches was reached near the end, so several check-specific papers remain unverified and are listed for the local work"
    }
   ],
   "references": [
@@ -3340,7 +3340,7 @@
    {
     "id": "B-E16",
     "verdict": "unverifiable",
-    "how_checked": "The Barr (2013) full text was unreachable: the web-search budget was exhausted and the publisher and PMC hosts are blocked."
+    "how_checked": "The Barr (2013) full text was unreachable: the limit on web searches was reached and the publisher and PMC hosts are blocked."
    },
    {
     "id": "B-E17",
@@ -3434,7 +3434,7 @@
    {
     "apa": "Coretta, S., Casillas, J. V., Roessig, S., et al. (2023). Multidimensional signals and analytic flexibility. AMPPS, 6(3). https://doi.org/10.1177/25152459231162567",
     "verdict": "unverifiable",
-    "source_checked": "none reachable (web-search budget exhausted; Crossref, PubMed and publisher hosts blocked)"
+    "source_checked": "none reachable (web-search limit reached; Crossref, PubMed and publisher hosts blocked)"
    },
    {
     "apa": "Dutilh, G., Sarafoglou, A., & Wagenmakers, E.-J. (2021). Flexible yet fair: Blinding analyses in experimental psychology. Synthese, 198(Suppl. 23), 5745-5772. https://doi.org/10.1007/s11229-019-02456-7",
@@ -3641,7 +3641,7 @@
    "The ladder depends on roles the user declares. Declaring every effect a nuisance yields an aggressive ladder, so the plan should record the role declarations and the report should flag an empty protected set.",
    "The power comparisons are not size-adjusted. Report size-adjusted power, or report power next to the realised Type I error.",
    "The claim that no published simulation evaluates a singular-triggered rule conflicts with the report's own extraction of Oberpriller et al. (2022).",
-   "Of the 42 references, 29 could not be checked when the report was written: the web-search budget was exhausted and Crossref, PubMed and publisher hosts are blocked. The content behind B-E16 to B-E21 and B-E23 to B-E28 is also unverified. Points to check locally: Barr (2013) Type I figures; Matuschek's alpha of .2; Heisig & Schaeffer's figures; Eager & Roy's 82%; Scandola & Tidoni's procedure; Sarafoglou's 120 teams; Coretta's 46 teams; Meteyard & Davies' 163 researchers and 400 papers; Verissimo's 'mismatch'; Roettger (2021). Details are in <workdir>/B-verify/out/reference_verdicts.tsv and <workdir>/B-verify/out/evidence_verdicts.tsv."
+   "Of the 42 references, 29 could not be checked when the report was written: the limit on web searches was reached and Crossref, PubMed and publisher hosts are blocked. The content behind B-E16 to B-E21 and B-E23 to B-E28 is also unverified. Points to check locally: Barr (2013) Type I figures; Matuschek's alpha of .2; Heisig & Schaeffer's figures; Eager & Roy's 82%; Scandola & Tidoni's procedure; Sarafoglou's 120 teams; Coretta's 46 teams; Meteyard & Davies' 163 researchers and 400 papers; Verissimo's 'mismatch'; Roettger (2021). Details are in <workdir>/B-verify/out/reference_verdicts.tsv and <workdir>/B-verify/out/evidence_verdicts.tsv."
   ]
  },
  "verify:python-engines": {
@@ -3804,7 +3804,7 @@
     "apa": "Seabold, S., & Perktold, J. (2010). statsmodels: Econometric and statistical modeling with Python. In Proceedings of the 9th Python in Science Conference (pp. 92\u201396).",
     "verdict": "unverifiable",
     "source_checked": "statsmodels docs (index.rst, CITATION.cff) and the SciPy 2010 proceedings source (scipy_proceedings branch 2010, papers/seabold)",
-    "note": "Authors, title, year and proceedings confirmed. The pages and the DOI 10.25080/Majora-92bf1922-011 could not be checked: proceedings.scipy.org, doi.org and Crossref are unreachable, and the web-search budget was exhausted."
+    "note": "Authors, title, year and proceedings confirmed. The pages and the DOI 10.25080/Majora-92bf1922-011 could not be checked: proceedings.scipy.org, doi.org and Crossref are unreachable, and the limit on web searches was reached."
    },
    {
     "apa": "Jolly, E. (2018). Pymer4: Connecting R and Python for linear mixed modeling. Journal of Open Source Software, 3(31), 862.",
@@ -3838,7 +3838,7 @@
    {
     "apa": "Harville, D. A. (1977). Maximum likelihood approaches to variance component estimation and to related problems. Journal of the American Statistical Association, 72(358), 320\u2013338.",
     "verdict": "unverifiable",
-    "source_checked": "No source reachable: JSTOR, doi.org and Crossref are blocked and the web-search budget was exhausted. The DOI prefix 10.1080/01621459 is that of JASA.",
+    "source_checked": "No source reachable: JSTOR, doi.org and Crossref are blocked and the limit on web searches was reached. The DOI prefix 10.1080/01621459 is that of JASA.",
     "note": "Its use for the REML criterion is appropriate. The page range should be checked in the local work (320\u2013338 against 320\u2013340)."
    },
    {
@@ -3873,7 +3873,7 @@
    "The reference versions are outdated. lme4 2.1-0 changed the Laplace deviance (stale-factor fix), the AGQ constants, GLMM SEs and the dispersion constants for GLMMs; glmmTMB 1.1.9 changed the Gaussian dispersion scale. My attempt to build lme4 2.1-0 from the CRAN GitHub mirror into a private library was not permitted in the environment, so this is left for the local work.",
    "Under the bring-your-own path, the PEV that includes beta uncertainty can differ from the beta-fixed conditional variance by up to 24% (sleepstudy). Both quantities must be labelled.",
    "mixedlm 1.3.0's changelog shows that earlier versions were incorrect (nested fits omitted parent factors; GLMM fits were joint-PIRLS approximations; constants were missing). Any adapter should therefore require mixedlm >= 1.3.0. Its next release requires Python 3.11, against the proposal's Python 3.10 minimum.",
-   "For the local work:\n- Check the reference fields that could not be verified here (Seabold & Perktold pages and DOI, Sigrist article number and pages, Pinheiro & Bates and Harville pages, pbkrtest pages); the web-search budget was exhausted, and doi.org and Crossref are blocked.\n- Rerun the benchmark with lme4 2.1-0 and glmmTMB 1.1.15.2, which should resolve the lme4 Laplace objective mismatch.\n- Run the HPC conformance study with replicates."
+   "For the local work:\n- Check the reference fields that could not be verified here (Seabold & Perktold pages and DOI, Sigrist article number and pages, Pinheiro & Bates and Harville pages, pbkrtest pages); the limit on web searches was reached, and doi.org and Crossref are blocked.\n- Rerun the benchmark with lme4 2.1-0 and glmmTMB 1.1.15.2, which should resolve the lme4 Laplace objective mismatch.\n- Run the HPC conformance study with replicates."
   ]
  },
  "verify:scope-reports": {
@@ -3950,7 +3950,7 @@
    {
     "id": "C-E06",
     "verdict": "unverifiable",
-    "how_checked": "The web-search budget was exhausted when the report was written, and Frontiers, PubMed, Europe PMC and DOAJ are blocked."
+    "how_checked": "The limit on web searches was reached when the report was written, and Frontiers, PubMed, Europe PMC and DOAJ are blocked."
    },
    {
     "id": "C-E07",
@@ -4006,7 +4006,7 @@
    {
     "id": "C-E16",
     "verdict": "unverifiable",
-    "how_checked": "ONS, GOV.UK and UK Data Service hosts are blocked, and the web-search budget was exhausted."
+    "how_checked": "ONS, GOV.UK and UK Data Service hosts are blocked, and the limit on web searches was reached."
    },
    {
     "id": "C-E17",
@@ -4059,7 +4059,7 @@
    {
     "apa": "Bono, R., Alarc\u00f3n, R., & Blanca, M. J. (2021). Report quality of generalized linear mixed models in psychology: A systematic review. Frontiers in Psychology, 12, Article 666182.",
     "verdict": "unverifiable",
-    "source_checked": "None reachable: web-search budget exhausted; Frontiers, PubMed and doi.org blocked",
+    "source_checked": "None reachable: web-search limit reached; Frontiers, PubMed and doi.org blocked",
     "note": "Central to Q2. Re-read its tables in the local work."
    },
    {
@@ -4189,7 +4189,7 @@
    "The essential colours fail 3:1 against each other (1.12\u20131.69): add gaps or outlines and keep the data tables. Quarto's axe-core scans only documents Quarto renders, so CI must run axe-core on the package's own HTML. veraPDF needs Java.",
    "Compute is not the binding constraint. The bootstrap grids are an upper-bound scenario; without refits a grid costs 1.4\u201312 CPU-h, while maintainer time is the real limit. Releasing Stream B to CRAN and PyPI as 0.x would bring earlier feedback for the planned paper.",
    "Legal frame: for an Oxford project the operative law is the UK GDPR and DPA 2018 as amended by the Data (Use and Access) Act 2025, plus the ICO guidance. Check whether CONSORT 2025, reportedly published in 2025, changes the cluster-trial items. Neither point was verified here.",
-   "Verification gaps: the web-search budget was exhausted when the report was written, and publisher and index hosts are blocked. 16 of the 23 references, and the usage-prevalence, UK SDC, ICO, GDPR and JARS-Quant claims, remain unverified for the local work. Tables: C-verify/out/reference_verdicts_C.csv and C-verify/out/evidence_verdicts_C.csv under <workdir>/."
+   "Verification gaps: the limit on web searches was reached when the report was written, and publisher and index hosts are blocked. 16 of the 23 references, and the usage-prevalence, UK SDC, ICO, GDPR and JARS-Quant claims, remain unverified for the local work. Tables: C-verify/out/reference_verdicts_C.csv and C-verify/out/evidence_verdicts_C.csv under <workdir>/."
   ]
  },
  "verify:packaging-names-licence": {
@@ -4210,7 +4210,7 @@
    {
     "question": "Q7-name",
     "verdict": "supported_with_changes",
-    "reasoning": "I re-checked availability independently, with controls. Sources were the CRAN mirror (raw DESCRIPTION files and git ls-remote, including archived packages and case-insensitive matches), the bioc mirror, PyPI (exact names, Warehouse's ultranormalised 'too similar' rule and an edit-distance-1 screen), conda-forge channeldata and feedstocks, and a GitHub repository search. mixedcheck, lmecheck, lmmcheck, mixedaudit and the other candidates are free. mmcheck is taken on PyPI. The only GitHub hit is pablobernabeu/lmecheck. CRAN policy revision 6985 confirms that names are permanent. Beyond availability, the choice is a judgement call. The case against 'diag' is weak, because HLMdiag, an established mixed-model diagnostics package, already uses 'diag' to mean diagnostics. The 'MixChecker' search-noise claim could not be checked because the web-search budget was used up. R-universe and pak::pkg_name_check() could not be run.",
+    "reasoning": "I re-checked availability independently, with controls. Sources were the CRAN mirror (raw DESCRIPTION files and git ls-remote, including archived packages and case-insensitive matches), the bioc mirror, PyPI (exact names, Warehouse's ultranormalised 'too similar' rule and an edit-distance-1 screen), conda-forge channeldata and feedstocks, and a GitHub repository search. mixedcheck, lmecheck, lmmcheck, mixedaudit and the other candidates are free. mmcheck is taken on PyPI. The only GitHub hit is pablobernabeu/lmecheck. CRAN policy revision 6985 confirms that names are permanent. Beyond availability, the choice is a judgement call. The case against 'diag' is weak, because HLMdiag, an established mixed-model diagnostics package, already uses 'diag' to mean diagnostics. The 'MixChecker' search-noise claim could not be checked because the limit on web searches was reached. R-universe and pak::pkg_name_check() could not be run.",
     "change": "Treat mixedcheck as provisional. Run pak::pkg_name_check() and the R-universe search in the local work, then rename the repository before the first public release. If 'diag' names are to be avoided, give similarity to HLMdiag as the reason, not the diag() covariance terms."
    },
    {
@@ -4295,7 +4295,7 @@
    {
     "id": "D-E11",
     "verdict": "confirmed",
-    "how_checked": "Independent script <workdir>/D-verify/scripts/names_verify.py, output out/names_verify.tsv. Controls behaved as expected: lme4 and LME4 found, archived rgdal found, limma found on Bioconductor, lmm flagged as too similar to imm on PyPI. Only mmcheck is taken, on PyPI, and the GitHub repository search found only pablobernabeu/lmecheck. R-universe and the 'MixChecker' search-noise claim remain unverifiable: the host is blocked and the web-search budget is used up."
+    "how_checked": "Independent script <workdir>/D-verify/scripts/names_verify.py, output out/names_verify.tsv. Controls behaved as expected: lme4 and LME4 found, archived rgdal found, limma found on Bioconductor, lmm flagged as too similar to imm on PyPI. Only mmcheck is taken, on PyPI, and the GitHub repository search found only pablobernabeu/lmecheck. R-universe and the 'MixChecker' search-noise claim remain unverifiable: the host is blocked and the limit on web searches has been reached."
    },
    {
     "id": "D-E12",
@@ -4377,7 +4377,7 @@
    {
     "id": "D-E27",
     "verdict": "unverifiable",
-    "how_checked": "gnu.org is blocked for both curl and web fetch, and the web-search budget is used up. No primary mirror was found; GitHub hits were secondary quotations."
+    "how_checked": "gnu.org is blocked for both curl and web fetch, and the limit on web searches has been reached. No primary mirror was found; GitHub hits were secondary quotations."
    },
    {
     "id": "D-E28",
@@ -4392,7 +4392,7 @@
    {
     "id": "D-E30",
     "verdict": "unverifiable",
-    "how_checked": "researchsupport.admin.ox.ac.uk is unreachable and the web-search budget is used up."
+    "how_checked": "researchsupport.admin.ox.ac.uk is unreachable and the limit on web searches has been reached."
    }
   ],
   "reference_verdicts": [
@@ -4503,7 +4503,7 @@
    {
     "apa": "Free Software Foundation. (n.d.). Frequently asked questions about the GNU licenses. Retrieved November 7, 2026, from https://www.gnu.org/licenses/gpl-faq.html",
     "verdict": "unverifiable",
-    "source_checked": "gnu.org is blocked for both curl and web fetch; the web-search budget is used up",
+    "source_checked": "gnu.org is blocked for both curl and web fetch; the limit on web searches has been reached",
     "note": "Read #IfLibraryIsGPL in the local work."
    },
    {
@@ -4534,7 +4534,7 @@
    "Byte-identical vendoring needs .gitattributes (eol=lf) to survive Windows checkouts. A monorepo releasing two packages needs tags prefixed by language and will share one Zenodo concept DOI.",
    "Third-party JavaScript, CSS or fonts inlined into the self-contained HTML report need licence notices (LICENSE.note or inst/COPYRIGHTS, cph in Authors@R) in both packages. R's two-line LICENSE stub and Python's full-text LICENSE must stay separate files.",
    "JOSS counts at least six months of public, iterative history, so the repository should be public now; renaming it later keeps its history.",
-   "Not checkable when the report was written; needs the local work: R-universe and Bioconductor web search, pak::pkg_name_check(), gnu.org FAQ wording, the Oxford release policy, the Zenodo version DOI for the rOpenSci guide, the publication year of R Packages 2e, the bundled Matrix version in R 4.2.2 and 4.2.3 (checkable in rocker images), and the 'MixChecker' search noise. The web-search budget was used up."
+   "Not checkable when the report was written; needs the local work: R-universe and Bioconductor web search, pak::pkg_name_check(), gnu.org FAQ wording, the Oxford release policy, the Zenodo version DOI for the rOpenSci guide, the publication year of R Packages 2e, the bundled Matrix version in R 4.2.2 and 4.2.3 (checkable in rocker images), and the 'MixChecker' search noise. The limit on web searches was reached."
   ]
  },
  "verify:declarations-data": {
@@ -4692,12 +4692,12 @@
    {
     "id": "E-E21",
     "verdict": "unverifiable",
-    "how_checked": "The web-search budget was exhausted, and BMJ, PubMed, EQUATOR and doi.org were unreachable. Not re-checked; the item content agrees with my background knowledge only."
+    "how_checked": "The limit on web searches was reached, and BMJ, PubMed, EQUATOR and doi.org were unreachable. Not re-checked; the item content agrees with my background knowledge only."
    },
    {
     "id": "E-E22",
     "verdict": "unverifiable",
-    "how_checked": "This is an absence claim based on search. I could not search again (budget exhausted)."
+    "how_checked": "This is an absence claim based on search. I could not search again (limit reached)."
    },
    {
     "id": "E-E23",
@@ -4715,7 +4715,7 @@
     "apa": "Blair, G., Cooper, J., Coppock, A., & Humphreys, M. (2019). Declaring and diagnosing research designs. American Political Science Review, 113(3), 838\u2013859.",
     "verdict": "unverifiable",
     "source_checked": "DeclareDesign 2.0.0 inst/CITATION (raw.githubusercontent.com/cran/DeclareDesign)",
-    "note": "Authors, year, title, journal, volume, issue and pages are confirmed. DOI 10.1017/S0003055419000194 was not re-checked: Cambridge Core, doi.org and Crossref were unreachable and the search budget was exhausted. Supports the cited use."
+    "note": "Authors, year, title, journal, volume, issue and pages are confirmed. DOI 10.1017/S0003055419000194 was not re-checked: Cambridge Core, doi.org and Crossref were unreachable and the limit on searches was reached. Supports the cited use."
    },
    {
     "apa": "Blair, G., Coppock, A., & Humphreys, M. (2023). Research design in the social sciences: Declaration, diagnosis, and redesign. Princeton University Press.",
@@ -4726,7 +4726,7 @@
    {
     "apa": "Campbell, M. K., Piaggio, G., Elbourne, D. R., & Altman, D. G. (2012). Consort 2010 statement: Extension to cluster randomised trials. BMJ, 345, e5661.",
     "verdict": "unverifiable",
-    "source_checked": "None reachable (BMJ, PubMed, doi.org and Crossref unreachable; search budget exhausted)",
+    "source_checked": "None reachable (BMJ, PubMed, doi.org and Crossref unreachable; search limit reached)",
     "note": "No field could be re-checked when the report was written."
    },
    {
@@ -4813,7 +4813,7 @@
    "Define data_hash as SHA-256 of the raw bytes for provenance, and keep the parsed-table hash for parity tests only.",
    "Offer a code-first builder API in R and Python that writes the same JSON. The proposal already calls for a structured specification builder for Python users.",
    "The open item on Exam's student IDs is mostly settled: mlmRev's Exam.Rd states 'Student id (within school)'. Goldstein et al. (1993) is needed only to explain the 4 duplicated pairs within schools.",
-   "12 of the 14 references could not be fully re-verified (search budget exhausted; publisher hosts, PubMed, doi.org and Crossref unreachable). Re-check them in the local work, starting with Hopewell et al. (2025) (volume 388 or 389), Kirtley et al. (2021) and Siepe et al. (2026)."
+   "12 of the 14 references could not be fully re-verified (search limit reached; publisher hosts, PubMed, doi.org and Crossref unreachable). Re-check them in the local work, starting with Hopewell et al. (2025) (volume 388 or 389), Kirtley et al. (2021) and Siepe et al. (2026)."
   ]
  },
  "verify:paper-hpc": {
@@ -4822,7 +4822,7 @@
    {
     "question": "Q9-venue (software-plus-validation paper and a separate methods paper)",
     "verdict": "supported_with_changes",
-    "reasoning": "Splitting the work into a validation paper and a JOSS paper follows from JOSS policy, which I re-read on 2026-11-07 (docs/submitting.md, paper.md, policies.md, review_criteria.md). The policy forbids papers that focus on research results, allows co-publication if disclosed, charges no fees, sets 750\u20131,750 words and requires State of the field, Software design, Research impact and AI-usage sections. The reasons for rejecting The R Journal also check out. Four problems remain. (1) F did not consider a Registered Report, although it already recommends preregistration after a pilot. The ADEMP-PreReg authors' wiki (raw.githubusercontent.com/wiki/bsiepe/ADEMP-PreReg/Home.md) lists AMPPS, Behavior Research Methods and BJMSP as journals that accept Registered Reports for simulation studies. Precedents include a Registered Report simulation study in AMPPS and a registered replication of Maas & Hox (2005) on multilevel sample sizes. In-principle acceptance before the HPC runs would protect a sole maintainer if checks turn out 'not assessable', which also makes F's revisit_if branch moot. (2) Psychological Methods as the default first target is weakly supported. The study validates one developer's own implementations, which F itself declares non-neutral, and that weakens any claim to general findings. Psychological Methods is not on the Registered Report list, and its review times were not checked. (3) JOSS for a sole author: the review criteria call 'single author with no evidence of community engagement, external use, or collaborative input' not acceptable and invite reviewers to question a short author list. Research use should therefore come from the maintainer's own substantive analyses, not only from the validation paper. The repository pablobernabeu/lmecheck is still private (created 2026-11-02), so the six-month clock has not started. (4) All facts about JSS, BRM, AMPPS, Psychological Methods and JORS remain unverified, because the publisher hosts are blocked and the web-search budget was exhausted when the report was written.",
+    "reasoning": "Splitting the work into a validation paper and a JOSS paper follows from JOSS policy, which I re-read on 2026-11-07 (docs/submitting.md, paper.md, policies.md, review_criteria.md). The policy forbids papers that focus on research results, allows co-publication if disclosed, charges no fees, sets 750\u20131,750 words and requires State of the field, Software design, Research impact and AI-usage sections. The reasons for rejecting The R Journal also check out. Four problems remain. (1) F did not consider a Registered Report, although it already recommends preregistration after a pilot. The ADEMP-PreReg authors' wiki (raw.githubusercontent.com/wiki/bsiepe/ADEMP-PreReg/Home.md) lists AMPPS, Behavior Research Methods and BJMSP as journals that accept Registered Reports for simulation studies. Precedents include a Registered Report simulation study in AMPPS and a registered replication of Maas & Hox (2005) on multilevel sample sizes. In-principle acceptance before the HPC runs would protect a sole maintainer if checks turn out 'not assessable', which also makes F's revisit_if branch moot. (2) Psychological Methods as the default first target is weakly supported. The study validates one developer's own implementations, which F itself declares non-neutral, and that weakens any claim to general findings. Psychological Methods is not on the Registered Report list, and its review times were not checked. (3) JOSS for a sole author: the review criteria call 'single author with no evidence of community engagement, external use, or collaborative input' not acceptable and invite reviewers to question a short author list. Research use should therefore come from the maintainer's own substantive analyses, not only from the validation paper. The repository pablobernabeu/lmecheck is still private (created 2026-11-02), so the six-month clock has not started. (4) All facts about JSS, BRM, AMPPS, Psychological Methods and JORS remain unverified, because the publisher hosts are blocked and the limit on web searches was reached when the report was written.",
     "change": "Paper 1: after the pilot, submit the validation study as a Stage 1 Registered Report to BRM (or AMPPS). Fall back to a preregistered regular BRM article. Target Psychological Methods only if the paper is reframed as a general comparison of diagnostic procedures. Paper 2: JOSS for both packages once the repository has more than 6 months of public history and real research use. Make the repository public now. Keep JSS as the single-paper alternative and drop the AMPPS tutorial until v1.0 is out."
    },
    {
@@ -4888,7 +4888,7 @@
    {
     "id": "F-E08",
     "verdict": "unverifiable",
-    "how_checked": "slurm-faq.rst, slurm-reference.rst and arc-priority-jobs.rst confirm JobHeldUser, mybalance, the 14-day fair-share half-life, and Basic QoS for MSD (one concurrent job, 24 h). No array-size limit is stated in the guide. arc.ox.ac.uk is blocked and the web-search budget was exhausted.",
+    "how_checked": "slurm-faq.rst, slurm-reference.rst and arc-priority-jobs.rst confirm JobHeldUser, mybalance, the 14-day fair-share half-life, and Basic QoS for MSD (one concurrent job, 24 h). No array-size limit is stated in the guide. arc.ox.ac.uk is blocked and the limit on web searches was reached.",
     "correction": "Social Sciences Division standard credits, 25,000 free core-hours and \u00a30.01 per core-hour remain unverified, so 'fits a free allocation' is unconfirmed."
    },
    {
@@ -4912,13 +4912,13 @@
    {
     "id": "F-E12",
     "verdict": "unverifiable",
-    "how_checked": "jstatsoft.org, Springer, psychonomic.org, APS, APA and ubiquity hosts are blocked by curl and web fetch, and the web-search budget was exhausted.",
+    "how_checked": "jstatsoft.org, Springer, psychonomic.org, APS, APA and ubiquity hosts are blocked by curl and web fetch, and the limit on web searches was reached.",
     "correction": "New evidence: the ADEMP-PreReg wiki lists AMPPS, BRM and BJMSP as accepting Registered Reports for simulation studies."
    },
    {
     "id": "F-E13",
     "verdict": "unverifiable",
-    "how_checked": "Publisher, Jisc and ESAC hosts blocked; no search budget. Must be confirmed with the Bodleian."
+    "how_checked": "Publisher, Jisc and ESAC hosts blocked; search limit reached. Must be confirmed with the Bodleian."
    },
    {
     "id": "F-E14",
@@ -4941,7 +4941,7 @@
    {
     "id": "F-E17",
     "verdict": "confirmed",
-    "how_checked": "My curl probes found the same blocks (publishers, doi.org, Crossref, PubMed, arc.ox.ac.uk, jstatsoft.org). Only api.github.com, raw.githubusercontent.com and PyPI are reachable, and the web search reported its budget exhausted."
+    "how_checked": "My curl probes found the same blocks (publishers, doi.org, Crossref, PubMed, arc.ox.ac.uk, jstatsoft.org). Only api.github.com, raw.githubusercontent.com and PyPI are reachable, and the web search reported that its limit was reached."
    }
   ],
   "reference_verdicts": [
@@ -5139,7 +5139,7 @@
    "Python-side operating characteristics rest only on the V7 parity subset. Registry thresholds should state the language and engine they were validated in.",
    "Contingency if the project's QoS limits concurrency (as Basic QoS does): switch to whole-node multi-core jobs.",
    "The month-based timeline needs replacing with milestone gates. Preregistration requires frozen check code in both languages, and journal and Stage 1 review times are not included.",
-   "Verification limits: publisher hosts, doi.org, Crossref and arc.ox.ac.uk were blocked and the web-search budget was exhausted. All venue, open-access and ARC-allocation facts remain for the local work. The files of this report are in <workdir>/F-verify/ (tables/experiments_summary.csv, tables/budget_sensitivity.csv, tables/reference_check.csv, exp/, out/)."
+   "Verification limits: publisher hosts, doi.org, Crossref and arc.ox.ac.uk were blocked and the limit on web searches was reached. All venue, open-access and ARC-allocation facts remain for the local work. The files of this report are in <workdir>/F-verify/ (tables/experiments_summary.csv, tables/budget_sensitivity.csv, tables/reference_check.csv, exp/, out/)."
   ]
  }
 }

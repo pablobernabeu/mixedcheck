@@ -1,5 +1,5 @@
 import sys, json, urllib.request, ssl, os
-ctx = ssl.create_default_context(cafile="/root/.ccr/ca-bundle.crt")
+ctx = ssl.create_default_context()
 outdir = sys.argv[1]
 rows = []
 for name in sys.argv[2:]:

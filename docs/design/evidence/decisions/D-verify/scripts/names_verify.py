@@ -4,7 +4,7 @@ a looser edit-distance-1 screen), conda-forge channeldata, CRAN and Bioc GitHub 
 HTTP status, which also covers archived CRAN packages), conda-forge feedstocks, and PyPI JSON API."""
 import sys, json, re, os, ssl, urllib.request, subprocess, concurrent.futures as cf
 D = sys.argv[1]; names = sys.argv[2:]
-ctx = ssl.create_default_context(cafile="/root/.ccr/ca-bundle.crt")
+ctx = ssl.create_default_context()
 def status(url):
     try:
         req = urllib.request.Request(url, method="GET")

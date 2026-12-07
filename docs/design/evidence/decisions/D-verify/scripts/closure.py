@@ -8,7 +8,7 @@ BASE = {"R","base","compiler","datasets","graphics","grDevices","grid","methods"
         "stats","stats4","tcltk","tools","utils"}
 REC = {"KernSmooth","MASS","Matrix","boot","class","cluster","codetools","foreign","lattice","mgcv",
        "nlme","nnet","rpart","spatial","survival"}
-ctx = ssl.create_default_context(cafile="/root/.ccr/ca-bundle.crt")
+ctx = ssl.create_default_context()
 def get(p):
     fp = os.path.join(cache, p + ".DESCRIPTION")
     if not os.path.exists(fp):

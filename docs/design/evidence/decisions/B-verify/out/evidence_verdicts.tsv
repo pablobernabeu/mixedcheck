@@ -14,7 +14,7 @@ B-E12	confirmed	Read current master inst/NEWS.Rd, man/Covariance-class.Rd, man/g
 B-E13	confirmed	Read glmmTMB master vignettes/covstruct.rmd (1.1.15.2)	homcs rho range (-1/(n-1), 1); CRI requires rho >= 0
 B-E14	corrected	Read lmerTest master R/step.R (3.2-1) and buildmer master man/buildmerControl.Rd (2.13)	Defaults confirmed, but buildmer's include= keeps user-named terms 'at all times', i.e. a protected set already exists
 B-E15	confirmed	Read afex master vignette and RePsychLing KB.Rmd	KB vignette uses ML fits and does not state the LRT alpha
-B-E16	unverifiable	Barr (2013) full text not reachable (WebSearch budget exhausted; publisher/PMC hosts blocked)	Bibliographic record partly confirmed via afex
+B-E16	unverifiable	Barr (2013) full text not reachable (web-search limit reached; publisher/PMC hosts blocked)	Bibliographic record partly confirmed via afex
 B-E17	unverifiable	Abstracts not reachable here	-
 B-E18	unverifiable	Not reachable here	-
 B-E19	unverifiable	Luo & Li not reachable; Heisig et al. (2017) half consistent with a quotation in datawizard demean.Rd (precision of context effects)	Heisig et al. 2017 is about precision (wide CIs, low power), not anticonservatism

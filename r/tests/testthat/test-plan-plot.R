@@ -134,6 +134,12 @@ test_that("the cells of 'random_effects' compare rung 0 with the ceiling", {
   expect_identical(found$cells[[1L]]$levels, list(below = 10))
 })
 
+# On CRAN, the first of the next four tests of the cells runs, since no
+# other test there gives the state 'not_all_vary', and the other three are
+# skipped. The test above checks the other cells of 'random_effects', and
+# the tests of plot_plan() below check the cells of 'ladder', with complex
+# random intercepts, and the boxes, keys and engines that the plots draw.
+# CI runs every test.
 test_that("a term of several variables that the ceiling lacks is 'not_all_vary'", {
   plan <- between_within_plan()
   expect_identical(plan$design_plan_hash, between_within_hash)
@@ -167,6 +173,7 @@ test_that("a term of several variables that the ceiling lacks is 'not_all_vary'"
 })
 
 test_that("the cells of 'ladder' follow the components and the protected set", {
+  skip_on_cran()
   plan <- block_plan()
   expect_identical(plan$design_plan_hash, block_hash)
   bound <- plan
@@ -214,6 +221,7 @@ test_that("the cells of 'ladder' follow the components and the protected set", {
 })
 
 test_that("complex intercepts follow their parents and share their protection", {
+  skip_on_cran()
   plan <- crossed_plan()
   expect_identical(plan$design_plan_hash, crossed_hash)
   plan$bindings <- list()
@@ -241,6 +249,7 @@ test_that("complex intercepts follow their parents and share their protection", 
 })
 
 test_that("a random effect of the ladder is one row whatever the order of its variables", {
+  skip_on_cran()
   plan <- split_plan()
   expect_identical(plan$design_plan_hash, split_hash)
   plan$bindings <- list()
@@ -314,7 +323,10 @@ test_that("plot_plan() draws on the current device and restores its parameters",
   expect_identical(graphics::par("mfg"), c(1L, 2L, 1L, 2L))
 })
 
+# On CRAN, the next two tests of the layout are skipped, and the test above
+# draws the plots in the two panels of a layout. CI runs every test.
 test_that("plot_plan() sizes its margins to the panel it fills", {
+  skip_on_cran()
   fixture <- pathology_zoo("Z05N")
   plan <- design_plan(fixture$data, fixture$formula, fixture$declaration)
   grDevices::pdf(NULL, width = 10, height = 5)
@@ -325,6 +337,7 @@ test_that("plot_plan() sizes its margins to the panel it fills", {
 })
 
 test_that("plot_plan() lays its plot out again when its device replays it", {
+  skip_on_cran()
   fixture <- pathology_zoo("Z05N")
   plan <- design_plan(fixture$data, fixture$formula, fixture$declaration)
   # A binding for brms, which needs no engine to be installed, gives the
@@ -398,7 +411,11 @@ test_that("each box names its state in words and the protected ones are framed",
   expect_identical(boxes("ladder")[7:8, 3L], c("yes", "no"))
 })
 
+# On CRAN, the next three tests of small devices and long labels are
+# skipped, and the other tests draw the plots on devices of 7 by 7 inches.
+# CI runs every test.
 test_that("the plots fit small devices and long labels", {
+  skip_on_cran()
   plan <- block_plan()
   plan$bindings <- list(mixedcheck:::brms_binding(plan$design, plan$design_plan_hash, "2.23.0"))
   for (size in list(c(7, 5), c(4, 3), c(3, 7))) {
@@ -450,6 +467,7 @@ test_that("the plots fit small devices and long labels", {
 })
 
 test_that("a device too small for the plot gives a clear error", {
+  skip_on_cran()
   plan <- block_plan()
   grDevices::pdf(NULL, width = 2, height = 2)
   on.exit(grDevices::dev.off(), add = TRUE)
@@ -458,6 +476,7 @@ test_that("a device too small for the plot gives a clear error", {
 })
 
 test_that("labels that overflow their boxes at their smallest size give a warning", {
+  skip_on_cran()
   plan <- crossed_plan()
   plan$bindings <- list(mixedcheck:::brms_binding(plan$design, plan$design_plan_hash, "2.23.0"))
   with_device(7, 5, expect_no_warning(plot_plan(plan, "ladder")))

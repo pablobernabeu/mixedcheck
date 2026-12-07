@@ -86,7 +86,11 @@ test_that("the reader handles escapes across many strings at once", {
                         offset = 1L))
 })
 
+# CRAN skips this test of 20,000 objects. There, the smaller tests of this
+# file and the JSON corpus read and write the same kinds of value, escape and
+# key. CI runs every test.
 test_that("the reader reads a large document", {
+  skip_on_cran()
   item <- '{"check":"structure.cluster_sizes","value":0.30000000000000004,"labels":["a","b\\"c"]}'
   input <- text_bytes(paste0("[", paste(rep(item, 20000L), collapse = ","), "]"))
   value <- read_json_strict(input, "data")

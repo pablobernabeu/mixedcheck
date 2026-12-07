@@ -185,8 +185,9 @@ this version before it was reviewed, so it was never published.
   examples of the help pages use its fixtures in place of data of their own.
 
 * The tests run the conformance corpora that both packages share. On CRAN,
-  the audit corpus runs the first case of each file and every fifth after
-  it.
+  a subset of the tests runs that reaches every exported function, every
+  check of the registry and each step and channel of the privacy filter,
+  with the first case of each file of the audit corpus. CI runs every test.
 
 ## Documentation
 

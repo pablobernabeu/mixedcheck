@@ -30,8 +30,15 @@ message_real_vectors <- function() {
 test_that("reals are rendered as the vectors of the number corpus give them", {
   vectors <- message_real_vectors()
   expect_gt(length(vectors$x), 20000L)
-  rendered <- t(vapply(vectors$x, real_text, character(7L), digits = 0:6))
-  wrong <- which(rendered != vectors$text, arr.ind = TRUE)
+  # On CRAN, where skip_on_cran() would skip, every seventh double of the
+  # corpus is rendered, to keep the check within CRAN's time. CI renders
+  # every double.
+  cases <- seq_along(vectors$x)
+  if (!interactive() && !isTRUE(as.logical(Sys.getenv("NOT_CRAN", "false")))) {
+    cases <- cases[cases %% 7L == 1L]
+  }
+  rendered <- t(vapply(vectors$x[cases], real_text, character(7L), digits = 0:6))
+  wrong <- which(rendered != vectors$text[cases, , drop = FALSE], arr.ind = TRUE)
   expect_identical(nrow(wrong), 0L, label = paste(head(rendered[wrong]), collapse = " "))
   # One number of places at a time gives the same strings.
   rows <- seq(1L, length(vectors$x), by = 97L)

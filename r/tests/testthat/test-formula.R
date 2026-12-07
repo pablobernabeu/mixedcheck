@@ -246,7 +246,11 @@ numeric_declaration <- function(names) {
   })))
 }
 
+# On CRAN, the two cases of the formula corpus that exceed the limit of
+# 10,000 terms (malformed.json) test E6038, and this test, which builds 8,192
+# terms, is skipped. CI runs every test.
 test_that("a list of terms holds at most 10,000 terms", {
+  skip_on_cran()
   names <- paste0("x", 1:14)
   ir <- formula_ir(paste("y ~", paste(names[1:13], collapse = "*")), numeric_declaration(names[1:13]))
   expect_length(ir$fixed$terms, 8192L)
@@ -335,7 +339,10 @@ test_that("integral numbers count as integers in the coding argument", {
   expect_identical(issue_of(formula_ir("y ~ x", data = numbers, coding = coding))$code, "E6063")
 })
 
+# On CRAN, the formula corpus tests ':', '*' and '/' on short formulas, and
+# this test of runs of thousands of operands is skipped. CI runs every test.
 test_that("a run of 4,998 operands of ':', '*' or '/' builds the IR", {
+  skip_on_cran()
   # The parser holds a run as one chain, so that no walk recurses once per
   # operand.
   for (op in c(":", "*", "/")) {

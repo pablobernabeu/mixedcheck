@@ -2,7 +2,10 @@
 # of disclosure by differencing that the filter closes, tried on inputs of
 # these tests, the pseudonyms of labels, which registry 0.1.0 does not write,
 # and the steps that the audit corpus cannot reach. Every shareable document
-# that a test produces must pass validate_results().
+# that a test produces must pass validate_results(). On CRAN, at least one
+# test of each step and of each channel in the table of privacy.md
+# (Guarantees) runs, and the others are skipped to keep the check within
+# CRAN's time. CI runs every test.
 
 privacy_key <- paste(sprintf("%02x", 0:31), collapse = "")
 
@@ -101,6 +104,7 @@ test_that("a part of a total cannot be recovered from the total and the other pa
 })
 
 test_that("parts of a total whose remainder is below min_count are suppressed", {
+  skip_on_cran()
   # 40 rows, 12 under 6 repeated key values, 22 without a key and 6 with a
   # key of their own: the rows minus both parts would give back the 6, which
   # no statistic counts. 'x' is missing in 10 rows, so that the table keeps
@@ -135,6 +139,7 @@ test_that("parts of a total whose remainder is below min_count are suppressed", 
 })
 
 test_that("a product of written counts is hidden only beside the analysis sample", {
+  skip_on_cran()
   # 15 subjects, the disclosure unit, meet both items once in one of five
   # sessions, the first of which holds one subject, so that the 5 levels of
   # 'session' are a person count below min_count, while the 10 combinations
@@ -282,6 +287,7 @@ test_that("the spacing condition keeps the quantiles nearest the median", {
 })
 
 test_that("the sizes of two samples do not give back the rows that a missing outcome removes", {
+  skip_on_cran()
   # 3 of 40 rows lack the outcome: the rows of the design sample minus those
   # of the analysis sample would give 3.
   counts <- c(NA, NA, NA, rep(0:5, length.out = 37))
@@ -303,6 +309,7 @@ test_that("the sizes of two samples do not give back the rows that a missing out
 })
 
 test_that("levels and levels with two rows do not give back the levels with one row", {
+  skip_on_cran()
   # 20 subjects, 3 of them with one row and 17 with three. The levels with
   # one row and with two or more are parts of the levels, and both have the
   # detail 'secondary', which does not show which part is below k.
@@ -333,6 +340,7 @@ test_that("levels and levels with two rows do not give back the levels with one 
 })
 
 test_that("two parts of a written total do not show which is below k", {
+  skip_on_cran()
   # 20 subjects of three trials, the first 9 keys repeated identically and
   # the next 9 with another x: 18 duplicated keys, 9 identical and 9
   # conflicting. Details that showed both below k would bound each by
@@ -393,6 +401,7 @@ test_that("a count that measures no quantity is written whatever a suppressed qu
 })
 
 test_that("the rows and levels of the analysis sample do not show that a level has one row", {
+  skip_on_cran()
   # 12 subjects in the analysis sample, 9 of two rows and 3 of one, and 10
   # subjects of four rows without an outcome: 21 analysed rows are fewer
   # than twice the 12 levels, so at least 3 subjects have one analysed row
@@ -423,6 +432,7 @@ test_that("the rows and levels of the analysis sample do not show that a level h
 })
 
 test_that("the rows and levels of the design sample do not bound what it loses", {
+  skip_on_cran()
   # 20 subjects of two rows, 10 of them with a constant outcome, 10 subjects
   # of one row with an outcome and 10 of one row without one. The 20 levels
   # with two rows of the analysis sample, which outcome.constant_clusters
@@ -442,6 +452,7 @@ test_that("the rows and levels of the design sample do not bound what it loses",
 })
 
 test_that("the rows of a pair of columns are a sample of their own", {
+  skip_on_cran()
   # 14 classes of two rows, declared within schools, of which 2 have no
   # school: structure.label_incidence counts the 12 classes with a school,
   # and the 14 classes of the design sample minus them would give 2.
@@ -465,6 +476,7 @@ test_that("the rows of a pair of columns are a sample of their own", {
 })
 
 test_that("nested samples other than the design sample are compared with each other", {
+  skip_on_cran()
   # 60 subjects of three rows, two of them assigned. z1 is missing for
   # subjects 1 to 20 and z2 for subjects 1 to 15, so the units of z2, 45,
   # minus those of z1, 40, would give back 5 subjects.
@@ -514,6 +526,7 @@ test_that("nested samples other than the design sample are compared with each ot
 })
 
 test_that("the contributors of the basis grouping_factors measure the levels of a factor", {
+  skip_on_cran()
   # Without a disclosure unit, the contributors are the levels of the factor
   # with the fewest levels: 'g', with 20 levels in the design sample, where
   # 'h' has 40. 'g' keeps 15 levels in the analysis sample, so its 20 levels
@@ -537,6 +550,7 @@ test_that("the contributors of the basis grouping_factors measure the levels of 
 })
 
 test_that("crossed columns do not give back the combinations that lack an outcome", {
+  skip_on_cran()
   # 12 levels of g crossed with 12 of h, two pupils in each combination but
   # one, so that g and h count non-persons and their combinations persons.
   # The outcome is missing in the 10 rows of 5 combinations. The design
@@ -606,6 +620,7 @@ test_that("the labels that repeat do not give back the labels that occur once", 
 })
 
 test_that("counts that equal a suppressed quantity are suppressed", {
+  skip_on_cran()
   # 15 subjects of two rows, the second outcome of two missing: the 15
   # levels of the design sample exceed the 15 of the analysis sample by 0,
   # and cells of identifiability.residual_confounding counts the same levels.
@@ -625,6 +640,7 @@ test_that("counts that equal a suppressed quantity are suppressed", {
 })
 
 test_that("a count that resolves as non-person is not suppressed for an equal value", {
+  skip_on_cran()
   # Ten pupils, the disclosure unit, in five schools of two, one pupil with
   # two rows and the outcome constant within school S1. The analysis sample
   # has 1 level of 'pupil' with two rows, which rule 2 suppresses, and the 1
@@ -664,6 +680,7 @@ test_that("nested parts of totals are suppressed whatever the order of the rules
 })
 
 test_that("an absent ratio whose denominator is suppressed is written as suppressed", {
+  skip_on_cran()
   # Three subjects crossed with four items, with no candidate attribute, so
   # that changing_share is absent: its absence would show nothing more than
   # the suppressed shared_labels.
@@ -695,6 +712,7 @@ test_that("the dominance rule is written as a boolean without the share", {
 })
 
 test_that("a T1 finding that rests on a suppressed outcome count is suppressed as a whole", {
+  skip_on_cran()
   found <- same_samples()
   shared <- finding_of(found$shareable, "outcome.constant_clusters", factor = "subject")
   expect_identical(shared$status, list(availability = list(
@@ -795,6 +813,7 @@ test_that("binomial events and non-events beside the rows do not give back small
 })
 
 test_that("outcome.separation does not show that missing outcomes emptied a cell", {
+  skip_on_cran()
   skip_if_not_installed("lpSolve")
   # The outcome is missing in the 3 rows with smoker 's2', which leaves 3
   # kept columns in the analysis sample against 4 in the design sample, or
@@ -819,6 +838,7 @@ test_that("outcome.separation does not show that missing outcomes emptied a cell
 })
 
 test_that("outcome.separation with the levels of one factor is suppressed whatever its verdict", {
+  skip_on_cran()
   skip_if_not_installed("lpSolve")
   # Three arms of 40 rows, with events exactly in arm 'b': complete would
   # show that each arm holds one class, and events which.
@@ -840,6 +860,7 @@ test_that("outcome.separation with the levels of one factor is suppressed whatev
 })
 
 test_that("the smallest eigenvalue does not give back the rows without an outcome", {
+  skip_on_cran()
   # 20 subjects of 4 rows with a condition balanced within subjects: the
   # eigenvalue is 1 - sqrt((J - 1) / (N - 2)), which gives back N. At T0
   # this is residual risk on the rows of the design sample, so it is
@@ -862,6 +883,7 @@ test_that("the smallest eigenvalue does not give back the rows without an outcom
 })
 
 test_that("a quartile that is the minimum is suppressed by the quantile rule whatever its value", {
+  skip_on_cran()
   # Three schools of pupils, the disclosure unit: the lower quartile of 3
   # sizes is the smallest, and its detail must not show whether it is
   # below min_count.
@@ -882,6 +904,7 @@ test_that("a quartile that is the minimum is suppressed by the quantile rule wha
 })
 
 test_that("levels that an assignment removes from a person sample are compared", {
+  skip_on_cran()
   # 29 schools of 4 pupils and S30 of 1 pupil, whose rows alone lack 'arm':
   # the schools are person counts in the design sample and not in the rows
   # of the assignment, and 30 levels minus 29 units would count S30.
@@ -961,6 +984,7 @@ expect_same_reading <- function(first, second) {
 }
 
 test_that("a gaussian T1 run that shows no value of the analysis sample writes the T0 values", {
+  skip_on_cran()
   # 10 subjects of one row and 30 of two, the trial of subjects s01 to s10
   # missing and both outcomes of s01 to s06 missing. Without a constant
   # subject, outcome.constant_clusters rests on a suppressed count and is
@@ -1010,6 +1034,7 @@ test_that("a gaussian T1 run that shows no value of the analysis sample writes t
 })
 
 test_that("a sample that loses a quantity beside the analysis sample is compared with no other", {
+  skip_on_cran()
   # 50 subjects of four rows and 10 of one row: the 10 rows lack the
   # covariate, or 9 lack it and 1 lacks the outcome. The design sample
   # loses its rows beside the 200 analysed rows in both tables, and were
@@ -1057,6 +1082,7 @@ test_that("a sample that loses a quantity beside the analysis sample is compared
 })
 
 test_that("contributors, parts and combined items do not bound the levels that a sample loses", {
+  skip_on_cran()
   # 40 levels of f crossed with 42 of g over 168 rows with an outcome, and 20
   # rows without one in 10 new levels of f, in 9 new levels of g of two rows
   # and 2 rows of existing levels, or in 8 new levels and 4 rows. The
@@ -1114,6 +1140,7 @@ test_that("contributors, parts and combined items do not bound the levels that a
 })
 
 test_that("the counts of the design sample do not bound the levels that it loses", {
+  skip_on_cran()
   # 50 levels of f in the design sample, 10 of one row without an outcome,
   # so that the rows and the levels lost are equal: the 10 singletons of f
   # beside them would show that no analysed level of f has one row.
@@ -1170,6 +1197,7 @@ test_that("the levels of a non-person item are compared beside the analysis samp
 })
 
 test_that("the columns of a factor that is also a predictor do not give back its lost levels", {
+  skip_on_cran()
   # 50 schools of four rows, 9 without an outcome: df 49 of design.collinearity
   # gives the 50 schools of the design sample, so the analysis sample loses
   # its 41, whether the schools count persons or, with two pupils or more
@@ -1210,6 +1238,7 @@ test_that("the columns of a factor that is also a predictor do not give back its
 })
 
 test_that("the columns of a factor do not give back the levels that the filter hides", {
+  skip_on_cran()
   # 20 subjects of two rows nested in 2 sites, site a fixed term and a
   # declared unit: structure.label_incidence counts the 2 sites as a person
   # count below k, which df 1 of design.collinearity, kept 3 and columns 3
@@ -1261,6 +1290,7 @@ test_that("the columns of a factor do not give back the levels that the filter h
 })
 
 test_that("the absence of an internal_only statistic does not show the kept columns", {
+  skip_on_cran()
   skip_if_not_installed("lpSolve")
   # 90 rows of 49 covariates and three indicators that are 1 in one row
   # each: the analysis sample keeps 53 columns, more than max_bound_programs
@@ -1392,6 +1422,7 @@ test_that("a written part does not bound a hidden count of the analysis sample",
 })
 
 test_that("the rows and the columns of a factor that is also a predictor do not bound its lost levels", {
+  skip_on_cran()
   # 30 schools of two rows and 20 of one, the 10 schools s41 to s50 of one
   # row without an outcome: df 49 and 80 rows would bound the design
   # sample's schools with two rows by 30, which outcome.constant_clusters
@@ -1466,6 +1497,7 @@ test_that("the levels that the analysis sample hides are hidden in the design sa
 })
 
 test_that("the analysed rows are hidden beside k contributors or more when fewer than 2k", {
+  skip_on_cran()
   # 9 subjects of one row and one of two, every outcome present: the
   # minimum-count rule holds for 10 subjects, which beside 11 written rows
   # would show that 9 have one analysed row.
@@ -1529,6 +1561,7 @@ test_that("a count of levels lost beside the analysis sample is compared with no
 })
 
 test_that("a ratio is suppressed with its numerator or denominator whatever their class", {
+  skip_on_cran()
   # 50 schools of 3 pupils with one row each, pupils the disclosure unit, so
   # that the schools count as non-person, school a fixed term and a grouping
   # factor, and the outcome constant within 12 schools and missing in 3. The
@@ -1582,6 +1615,7 @@ test_that("a ratio is suppressed with its numerator or denominator whatever thei
 })
 
 test_that("the analysis sample loses the levels of the disclosure unit with its contributors", {
+  skip_on_cran()
   # 50 schools of 2 pupils with two rows each, pupils the disclosure unit and
   # a grouping factor, school a fixed term. With 9 pupils without an
   # outcome, the 50 schools of two pupils or more that the columns of school
@@ -1647,6 +1681,7 @@ test_that("the analysis sample loses the levels of a non-person item that the me
 })
 
 test_that("a disclosure unit whose members each have one row keeps its counts", {
+  skip_on_cran()
   # 200 pupils of one row each in 20 schools, 30 of them without an
   # outcome: the analysed pupils are the analysed rows whatever the outcome,
   # so rule 3 leaves the pupils out, and the pupils' levels with two rows,
@@ -1677,6 +1712,7 @@ test_that("a disclosure unit whose members each have one row keeps its counts", 
 })
 
 test_that("the analysis sample loses its rows with the levels of an item of one row a level", {
+  skip_on_cran()
   # 11 class labels reused in 11 schools, one pupil of one row in each
   # combination, the pupils the disclosure unit. The crossing of class and
   # school writes the 121 combinations of the design sample, which are the
@@ -1737,6 +1773,7 @@ test_that("the analysis sample loses its rows with the levels of an item of one 
 })
 
 test_that("outcome.separation with one kept column of two variables or one factor is suppressed", {
+  skip_on_cran()
   skip_if_not_installed("lpSolve")
   # One kept column besides the intercept, which reads x and z: a verdict of
   # quasi or complete would name a cell of x:z.
@@ -1761,6 +1798,7 @@ test_that("outcome.separation with one kept column of two variables or one facto
 })
 
 test_that("only the rows of assignments that yield findings are samples", {
+  skip_on_cran()
   # 30 classes of 2 rows without a disclosure unit. 'arm' is missing in
   # classes 1 to 10 and 'dose' in classes 1 to 11, so the rows of 'dose'
   # lie in those of 'arm' and differ by one class.
@@ -1787,6 +1825,7 @@ test_that("only the rows of assignments that yield findings are samples", {
 })
 
 test_that("the rows of two pairs of columns that hold the same rows are one sample", {
+  skip_on_cran()
   # 24 classes and 24 teachers in 12 schools, which are not in the formula
   # and are missing in schools 7 to 12: the pairs (class, school) and
   # (school, teacher) read the same 24 rows.
@@ -1813,6 +1852,7 @@ test_that("the rows of two pairs of columns that hold the same rows are one samp
 })
 
 test_that("a draft declaration has the disclosure unit of the units that do not count as absent", {
+  skip_on_cran()
   data <- data.frame(y = seq_len(24) %% 5, x = seq_len(24) %% 7,
                      class = rep(sprintf("c%d", 1:6), each = 4),
                      pupil = rep(sprintf("p%02d", 1:12), each = 2))
@@ -1842,6 +1882,7 @@ test_that("a draft declaration has the disclosure unit of the units that do not 
 # --- Counts of columns, chains and the clauses of steps 6 and 7 -----------------------
 
 test_that("a term's variables are matched to an item on the rows that its counts read", {
+  skip_on_cran()
   # 99 cells of A and B with three rows each, the outcome missing in one,
   # and cell, which labels them, missing in one row, which leaves the
   # design sample: A:B divides the design sample, though not the table, into
@@ -1910,6 +1951,7 @@ test_that("a term's variables are matched to an item on the rows that its counts
 })
 
 test_that("the columns of the IR do not give back the levels that rule 1 hides in the table", {
+  skip_on_cran()
   # 12 sites crossed with 20 districts, two rows each, and x missing in
   # every row of S12: dimension 12 of (0 + site | district), and columns 12
   # of identifiability.residual_confounding, count the sites of the table,
@@ -1963,6 +2005,7 @@ test_that("the random terms that '||' splits from a frozen factor keep their dim
 })
 
 test_that("the columns of a term on analysed rows are suppressed with the levels hidden there", {
+  skip_on_cran()
   # 50 schools of 4 pupils with two rows each, and 9 schools without the
   # outcome or treat, which is assigned to the pupils, so that the rows of
   # the assignment are the analysis sample: units 164 less design_df would
@@ -1994,6 +2037,7 @@ test_that("the columns of a term on analysed rows are suppressed with the levels
 })
 
 test_that("the columns of a factor are hidden when every finding that counts its levels fails", {
+  skip_on_cran()
   # 12 sites of two rows beside a grouping factor of 3 levels, so that every
   # finding fails the minimum-count rule, which hides the 12 sites although
   # they are k or more.
@@ -2060,6 +2104,7 @@ test_that("the columns of a term on the rows of an assignment are hidden with th
 })
 
 test_that("the columns of a term on rows of an assignment beside the analysed rows hide the analysed levels", {
+  skip_on_cran()
   # 60 schools of 2 pupils of one row and 2 of two rows, school a fixed term
   # and a grouping factor, and treat assigned to the pupils. Neither treat
   # nor the outcome is present in schools 51 to 60. When the outcome is
@@ -2099,6 +2144,7 @@ test_that("the columns of a term on rows of an assignment beside the analysed ro
 })
 
 test_that("the columns of the combination of a term's factors are hidden with its levels", {
+  skip_on_cran()
   # 13 subjects, the disclosure unit, each with a row in each combination of
   # A and B apart from (a2, b3), which one subject holds: step 3 hides the 6
   # levels of the grouping factor A:B, which kept, columns and empty_cells
@@ -2134,6 +2180,7 @@ test_that("the columns of the combination of a term's factors are hidden with it
 })
 
 test_that("a count of columns below k that rule 6 suppresses has the detail 'secondary'", {
+  skip_on_cran()
   # 18 subjects of two rows nested in 9 sites: step 3 hides the 9 sites, and
   # budget 18 - 9 = 9 with the detail 'min_count' would bound them by
   # 18 - 9, so that they would be 9.
@@ -2155,6 +2202,7 @@ test_that("a count of columns below k that rule 6 suppresses has the detail 'sec
 })
 
 test_that("a sample inside one that loses its levels beside the analysis sample is compared", {
+  skip_on_cran()
   # 50 subjects of four rows, the unit to which z is assigned, z missing for
   # s50, and s01 without the covariate or without the outcome. The design
   # sample loses its subjects beside the 49 analysed ones either way, and
@@ -2193,6 +2241,7 @@ test_that("a sample inside one that loses its levels beside the analysis sample 
 })
 
 test_that("the rows that the analysis sample hides are hidden in the samples that hold its rows", {
+  skip_on_cran()
   # 12 subjects of two rows, each with one outcome or two: 13 or 15
   # analysed rows, which rule 3 hides beside 12 contributors. Beside 15, rule
   # 1 hides the 24 rows of the design sample, and beside 13 the design sample
@@ -2240,6 +2289,7 @@ test_that("the contributors of a factor that the design sample loses are hidden 
 })
 
 test_that("part_of reads the parts that steps 1 to 5 leave written", {
+  skip_on_cran()
   # 30 rows of 22 subjects: 8 subjects have two rows of the same trial, 9
   # one row and 5 one row without a trial. The total of 30 rows less the 16
   # duplicate rows, the only part that step 3 leaves written, is 14, so
@@ -2446,6 +2496,7 @@ with_min_count <- function(k, code) {
 }
 
 test_that("the findings on an item of crossed columns that can be left one member are suppressed", {
+  skip_on_cran()
   # Class labels 01 to 10 reused in 4 schools and declared within_parent, one
   # pupil of one row in each combination. Each school holds every label, so
   # that a school or a label left with one analysed pupil, which the class
@@ -2511,6 +2562,7 @@ small_sample <- function(schools, waves, analysed, observed = 1L, constant = FAL
 }
 
 test_that("a T1 finding below the minimum count with fewer than k rows is suppressed", {
+  skip_on_cran()
   # 6 schools of 2 pupils, one row each, and the outcome of school s01 alone.
   # outcome.constant_clusters writes multi_row_levels 1 non_person, which
   # shows two analysed pupils or more, and the 12 pupils of the design
@@ -2542,6 +2594,7 @@ test_that("a T1 finding below the minimum count with fewer than k rows is suppre
 })
 
 test_that("at k = 3 such a finding is suppressed as a whole whatever its rows", {
+  skip_on_cran()
   # 6 schools of 2 pupils with 4 waves, the outcome of waves 1 to 3 of school
   # s01: 6 analysed rows of 2 pupils. The class non_person of multi_row_levels
   # shows two analysed pupils or more, which beside contributors below 3 are
@@ -2571,6 +2624,7 @@ test_that("constant_share does not give back analysed rows below an odd k", {
 })
 
 test_that("a written part of the analysed levels of a non-person item is suppressed beside the design sample's levels", {
+  skip_on_cran()
   # 10 subjects who each answer 5 of 10 items, item j alone in condition
   # c_j, and an outcome constant within every item. The end of rule 1 hides
   # the analysed items beside the 10 that kept gives, and constant_levels 10
@@ -2633,6 +2687,7 @@ test_that("events and non_events are suppressed with the analysed rows of a bern
 })
 
 test_that("the verdict of outcome.separation stays written beside events hidden with the rows", {
+  skip_on_cran()
   skip_if_not_installed("lpSolve")
   # 12 subjects crossed with 15 items, one row in each combination, a binary
   # accuracy and two predictors whose values differ between every two rows,
@@ -2686,6 +2741,7 @@ small_pupils <- function(pupils, analysed, family = "gaussian", formula = NULL) 
 }
 
 test_that("findings below the minimum count are suppressed when written values bound their contributors by k - 1", {
+  skip_on_cran()
   # At k = 3, 2 analysed pupils of one school: the class non_person of the
   # levels of outcome.zero_shares for school shows two analysed pupils or
   # more, which beside contributors below 3 are 2. The findings on the
@@ -2742,6 +2798,7 @@ test_that("a part of 0 of the hidden analysed levels of a non-person item stays 
 })
 
 test_that("a part of the hidden analysed levels is written when the design sample's levels exceed it by k", {
+  skip_on_cran()
   # 10 subjects who each answer 5 of 12 items, item j alone in condition c_j,
   # and an outcome constant within the first 2 or 3 items. The end of rule 1
   # hides the 12 analysed items beside the 12 that kept gives. constant_levels
@@ -2773,6 +2830,7 @@ test_that("a part of the hidden analysed levels is written when the design sampl
 })
 
 test_that("the rows of a level without a member count towards its loss to one member", {
+  skip_on_cran()
   # 10 class labels reused in 10 schools, one pupil of one row in each
   # combination, and in every school a further row of class 01 without a
   # pupil. A school holds 11 rows, and losing those of 9 pupils, fewer than
@@ -2799,6 +2857,7 @@ test_that("the rows of a level without a member count towards its loss to one me
 })
 
 test_that("the analysed rows are hidden within k of the product of a unique key's levels", {
+  skip_on_cran()
   # 10 subjects crossed with 10 items, each combination twice, the key
   # (subject, item, rep) unique and rep declared with the categories 1 and
   # 2, in a Poisson T1 run with no outcome missing or one. The crossing
@@ -2830,6 +2889,7 @@ test_that("the analysed rows are hidden within k of the product of a unique key'
 })
 
 test_that("a key column whose levels nothing gives leaves the analysed rows written", {
+  skip_on_cran()
   # The design of the test above with the key (subject, item, slot), slot a
   # copy of rep that the formula does not read and the declaration does not
   # give categories. Nothing gives the levels of slot, so the key bounds the
@@ -2853,6 +2913,7 @@ test_that("a key column whose levels nothing gives leaves the analysed rows writ
 })
 
 test_that("a key column with a level of fewer than k rows leaves the analysed rows written", {
+  skip_on_cran()
   # 60 pupils in 12 schools, each at waves 1 and 2, the key (pupil, wave)
   # unique and the pupils the disclosure unit, in a Poisson T1 run with one
   # count missing. Beside the firing of rule 1 a pupil of two rows may have
@@ -2904,6 +2965,7 @@ test_that("the rows that repeat a key value count towards the bound of the key's
 })
 
 test_that("a key column declared boolean gives its two levels", {
+  skip_on_cran()
   # The design of the test of the product of a unique key's levels with the
   # key (subject, item, second) and second declared of type 'boolean', which
   # the formula does not read and whose values are false and true alone, so
@@ -2930,6 +2992,7 @@ test_that("a key column declared boolean gives its two levels", {
 })
 
 test_that("the rows without a key value count towards the bound of the key's levels", {
+  skip_on_cran()
   # The design of the test of the product of a unique key's levels with rep
   # not read by the formula and 10 further rows, one for each subject at
   # item i01, without a value of rep, which keeps them in the design sample.
@@ -2981,6 +3044,7 @@ school_pupils <- function(sizes, lost) {
 }
 
 test_that("the analysed levels are hidden wherever rule 3 could fire with a bound that gives the rows without an outcome", {
+  skip_on_cran()
   # At k = 3, 5 schools of two pupils, 2 without an outcome: rule 3 hides the
   # 5 analysed schools, beside 8 analysed rows, and its firing would show 5
   # or more, which beside the class non_person of the schools of the design
@@ -3021,6 +3085,7 @@ keyed_subjects <- function(doubles, x_lost, missing_key) {
 }
 
 test_that("the table loses its rows beside the analysis sample when the names show k - 1 rows that leave the design sample", {
+  skip_on_cran()
   # At k = 3, 4 subjects of two rows with every outcome. With 2 subjects of
   # one row without x and a row without a subject, the names show a subject
   # that loses its level and a row without a subject, 2 rows that leave the

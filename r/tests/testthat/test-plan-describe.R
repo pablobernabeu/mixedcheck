@@ -559,6 +559,15 @@ one_rung_text <- c(
     "of every rung."
 )
 
+# On CRAN, twelve of the tests below run, which between them reach every
+# section of the description: the exact texts of the cluster-randomised trial
+# and of a plan of one rung, the text of the multisite trial read from a plan
+# file, the phrases of terms, counts and numbers, the sentences of every
+# family, the access to the outcome, a protected slope that complex_intercepts
+# replaces, the reasons for the protected slopes of a focal interaction, a
+# protected plan of one rung, the sentences of every rule, those of the
+# terminal state cluster_robust_cr2 and the engines. The others, which state
+# further cases of the same sections, are skipped there. CI runs every test.
 test_that("the description of the guide's cluster-randomised trial is exact", {
   plan <- guide_cluster_plan()
   expect_identical(plan$design_plan_hash, cluster_hash)
@@ -568,12 +577,14 @@ test_that("the description of the guide's cluster-randomised trial is exact", {
 })
 
 test_that("the description of the guide's multisite trial is exact", {
+  skip_on_cran()
   plan <- guide_site_plan()
   expect_identical(plan$design_plan_hash, site_hash)
   expect_identical(description_lines(describe_unbound(plan)), site_text)
 })
 
 test_that("the description of a crossed fixture is exact", {
+  skip_on_cran()
   plan <- zoo_plan("Z05N")
   expect_identical(plan$design_plan_hash, crossed_hash)
   expect_identical(description_lines(describe_unbound(plan)), crossed_text)
@@ -586,6 +597,7 @@ test_that("the description of a plan of one rung is exact", {
 })
 
 test_that("the text is wrapped at spaces into lines of at most 72 code points", {
+  skip_on_cran()
   texts <- list(paste0(paste(cluster_text, collapse = "\n"), "\n"),
                 describe_unbound(zoo_plan("Z07N")), describe_unbound(zoo_plan("Z14N")))
   for (text in texts) {
@@ -833,6 +845,7 @@ test_that("each family has its sentences", {
 })
 
 test_that("the degrees of freedom of a cumulative model count its thresholds as one", {
+  skip_on_cran()
   df_paragraph <- function(family) {
     description_block(describe_unbound(plan_at_zero(layout_data(), layout_formula,
                                                     family = family)), "For 'subject'")
@@ -848,6 +861,7 @@ test_that("the degrees of freedom of a cumulative model count its thresholds as 
 })
 
 test_that("the outcome and the fixed effects are stated", {
+  skip_on_cran()
   fixed <- function(formula, ...) {
     description_block(describe_unbound(plan_at_zero(layout_data(), formula, ...)),
                       "The model is")
@@ -895,6 +909,7 @@ test_that("the outcome and the fixed effects are stated", {
 })
 
 test_that("the coding of each categorical predictor is stated", {
+  skip_on_cran()
   fixed <- function(plan) description_block(describe_unbound(plan), "The model is")
   sum_coding <- list(cond = list(contrast = "sum"))
   two_levels <- plan_at_zero(layout_data(), layout_formula, coding = sum_coding)
@@ -926,6 +941,7 @@ test_that("the coding of each categorical predictor is stated", {
 })
 
 test_that("a model without an intercept is stated as such", {
+  skip_on_cran()
   text <- describe_unbound(plan_at_zero(layout_data(), "y ~ 0 + cond + (1 | subject)"))
   expect_true(endsWith(description_block(text, "The model is"), paste(
     "The outcome is 'y'. The model has no intercept and estimates the effect of 'cond'. The",
@@ -1188,6 +1204,7 @@ undeclared_exploratory <- paste(
 )
 
 test_that("counts below the minimum and withheld counts are written as such", {
+  skip_on_cran()
   # The counts of the ceiling lie outside the design-plan hash. A df budget
   # below the minimum count gives no paragraph on the degrees of freedom.
   plan <- zoo_plan("Z05N")
@@ -1209,6 +1226,7 @@ test_that("the access to the outcome is stated", {
 })
 
 test_that("the groupings are named by their grouping variables alone", {
+  skip_on_cran()
   groups <- function(formula) {
     description_block(describe_unbound(plan_at_zero(crossed_data(), formula)),
                       "The observations")
@@ -1223,6 +1241,7 @@ test_that("the groupings are named by their grouping variables alone", {
 })
 
 test_that("the random effects of rung 0 and those it lacks are stated", {
+  skip_on_cran()
   nested <- describe_unbound(plan_at_zero(crossed_data(), "rt ~ cond + (1 | subject/item/rep)"))
   expect_identical(description_block(nested, "Rung 0 leaves out"), nested_left_out)
   # A factor whose intercept rung 0 lacks has no sentence on constant terms.
@@ -1248,6 +1267,7 @@ test_that("the random effects of rung 0 and those it lacks are stated", {
 })
 
 test_that("each step of the ladder is stated", {
+  skip_on_cran()
   expect_identical(description_block(describe_unbound(zoo_plan("Z07N")), "- Rung 1"),
                    complex_steps)
   # The terms that decorrelate splits by level name their levels.
@@ -1328,6 +1348,7 @@ test_that("the engines and the rungs they can express are stated", {
 })
 
 test_that("a binding without a function cannot express any rung", {
+  skip_on_cran()
   # This package writes a binding for lme4, which has no function for the
   # beta family, and the Python package one for statsmodels, which has none
   # for the binomial family.

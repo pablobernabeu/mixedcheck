@@ -165,7 +165,11 @@ differing_texts <- function(texts, field_names) {
   encodeString(texts[!same])
 }
 
+# On CRAN, the cases of the table corpus test the division into records and
+# fields and the codes E5001, E5004 and E5005, and this comparison of every
+# short text is skipped. CI runs every test.
 test_that("the division into records and fields agrees with a scan of each character", {
+  skip_on_cran()
   texts <- all_texts(c(",", "\"", "\n", "\r", "a"), 5L)
   expect_identical(differing_texts(paste0("a,b\n", texts), c("a", "b")), character(0))
   short <- texts[nchar(texts) <= 4L]

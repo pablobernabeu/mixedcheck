@@ -42,7 +42,12 @@ test_that("a fixture has its elements in order, read with its declaration", {
   expect_identical(read_table(fixture$data_file, fixture$declaration), fixture$data)
 })
 
+# On CRAN, this test of all 60 fixtures is skipped, since the tests around it
+# read Z01, Z18, Z19 and Z20 through pathology_zoo(), test-zoo.R runs fixtures
+# of each tier and test-table.R checks the vector that each declared type
+# gives. CI runs every test.
 test_that("the data of every fixture have the types of its declared fields", {
+  skip_on_cran()
   zoo <- pathology_zoo()
   tests <- list(string = is.character, date = is.character, datetime = is.character,
                 integer = is.double, number = is.double, boolean = is.logical)

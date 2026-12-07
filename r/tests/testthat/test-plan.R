@@ -80,7 +80,14 @@ test_that("a protected plan validates, records its hashes and ends at the protec
   expect_length(plan$verdicts, length(plan$design$rungs))
 })
 
+# On CRAN, the second of the next three tests runs, since no other test
+# there checks that no value of the outcome enters a plan, and the other
+# two are skipped. The test above checks the ladder of a protected plan,
+# the plans below without a declaration have exploratory ladders and the
+# plots of block_plan() in test-plan-plot.R draw complex random intercepts.
+# CI runs every test.
 test_that("every rung freezes the factors and reads the columns of the ceiling", {
+  skip_on_cran()
   plan <- plan_at_zero(crossed_data(), "rt ~ cond + freq + (1 | subject) + (1 | item)",
                        crossed_declaration())
   for (rung in plan$design$rungs) {
@@ -108,6 +115,7 @@ test_that("the outcome is never read", {
 })
 
 test_that("a factor slope of three levels becomes complex random intercepts", {
+  skip_on_cran()
   plan <- plan_at_zero(crossed_data(), "rt ~ block + (1 | subject)")
   kinds <- vapply(plan$design$rungs[-1L], function(r) r$step$kind, "")
   expect_identical(kinds[1L], "complex_intercepts")
@@ -141,7 +149,13 @@ binary_declaration <- function(response = "acc", event_level = NULL) {
   declaration(variables = variables)
 }
 
+# On CRAN, the first of the next two tests is skipped, and the second runs
+# as the one test of the line of the weights in the text of a plan. The
+# plans of the lme4 binding below take their family from the argument,
+# those of binomial responses in test-plan-bindings.R take it from the
+# declaration, and the second test writes the default. CI runs every test.
 test_that("the family of a plan comes from the argument, the declaration or the default", {
+  skip_on_cran()
   formula <- "y ~ cond + (1 | subject)"
   default <- plan_at_zero(subject_data(), formula)
   expect_identical(default$design$family,
@@ -214,7 +228,13 @@ test_that("the lme4 binding names the function that fits the family", {
   }
 })
 
+# On CRAN, the next two tests are skipped. The test of fixture Z30 below
+# checks an lme4 encoding, test-plan-bindings.R encodes responses with
+# trials, event levels and log() for brms, and the cells of 'random_effects'
+# in test-plan-plot.R show a slope that rung 0 leaves out. CI runs every
+# test.
 test_that("the lme4 encoding writes the response as lme4 reads it", {
+  skip_on_cran()
   skip_if_not_installed("lme4")
   data <- subject_data()
   encoding <- function(formula, declaration = NULL) {
@@ -241,6 +261,7 @@ test_that("the lme4 encoding writes the response as lme4 reads it", {
 })
 
 test_that("rung 0 leaves out what the design does not identify", {
+  skip_on_cran()
   # One row for each subject and condition: the slope is confounded with the
   # residual.
   data <- expand.grid(cond = c("a", "b"), subject = sprintf("s%02d", 1:20),
@@ -284,7 +305,13 @@ test_that("design_plan() refuses what it cannot plan", {
   expect_match(issue$message, "'1' of 'school'")
 })
 
+# On CRAN, this test is skipped. The other protected plans record the
+# default rule and terminal state, the test above refuses an unknown rule
+# and a terminal state that the design does not allow, and
+# test-plan-describe.R states plans with the other rules and with the
+# terminal state cluster_robust_cr2. CI runs every test.
 test_that("the stopping rules and terminal states are written with their parameters", {
+  skip_on_cran()
   fixture <- pathology_zoo("Z30N")
   plan <- plan_at_zero(fixture$data, fixture$formula, fixture$declaration,
                        rule = "protected_lrt", outcome_access = "T1")
@@ -353,7 +380,11 @@ test_that("validate_plan() reports the rules in code", {
   expect_identical(codes(edited), "E1441 /plan_version")
 })
 
+# On CRAN, this test is skipped, and the test of the lme4 binding above and
+# test-plan-bindings.R check the lines of the text that name the engines. CI
+# runs every test.
 test_that("the preregistration text states the plan", {
+  skip_on_cran()
   fixture <- pathology_zoo("Z30")
   plan <- plan_at_zero(fixture$data, fixture$formula, fixture$declaration)
   text <- preregistration_text(plan)
@@ -455,7 +486,11 @@ test_that("a unit written as school/class is the factor school:class", {
                    c("1 | school", "0 + arm | school", "1 | school:class"))
 })
 
+# On CRAN, the next three tests are skipped. The tests above check the
+# protected sets of crossed and nested designs, audits bound to a plan and
+# an lme4 encoding. CI runs every test.
 test_that("focal slopes are protected only by declared units", {
+  skip_on_cran()
   data <- crossed_data()
   plan <- plan_at_zero(data, "rt ~ cond + (1 | subject:item) + (1 | subject)",
                        crossed_declaration())
@@ -464,6 +499,7 @@ test_that("focal slopes are protected only by declared units", {
 })
 
 test_that("a caller's coding keeps the plan's frozen factors", {
+  skip_on_cran()
   coding <- list(cond = list(contrast = "simple"))
   plan <- plan_at_zero(crossed_data(), "rt ~ cond + freq + (1 | subject) + (1 | item)",
                        crossed_declaration(), coding = coding)
@@ -474,6 +510,7 @@ test_that("a caller's coding keeps the plan's frozen factors", {
 })
 
 test_that("the lme4 encoding escapes backquotes and backslashes", {
+  skip_on_cran()
   skip_if_not_installed("lme4")
   data <- crossed_data()
   data$cond <- ifelse(data$cond == "a", "a`x", "b\\y")
@@ -492,6 +529,9 @@ test_that("a design that identifies no random intercept gives E7317", {
   expect_identical(plan_issue(data, "y ~ cond + (1 | item:subject)")$code, "E7317")
 })
 
+# On CRAN, this test runs as the one test of a plan built with a caller's
+# coding, and the others, above and in test-plan-describe.R, are skipped.
+# CI runs every test.
 test_that("a caller's centring replaces the plan's with its members", {
   data <- crossed_data()
   plan <- plan_at_zero(data, "rt ~ freq + (1 | subject)",

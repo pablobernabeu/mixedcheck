@@ -32,6 +32,9 @@ trials_declaration <- function() {
   ))
 }
 
+# Every test of this file runs on CRAN, where test-plan.R skips its tests
+# of binomial responses and, except for the line of the weights, of the text
+# of a plan. CI runs every test.
 test_that("the brms binding calls brm with the plan's family and brms's defaults", {
   plan <- bound_at_zero(binding_data(), "y ~ x + (1 | subject)")
   entry <- brms_entry(plan)

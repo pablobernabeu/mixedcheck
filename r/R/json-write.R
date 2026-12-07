@@ -175,8 +175,12 @@ write_canonical <- function(x, profile) {
         return(fail("E1303", id))
       }
       # Keys of printable ASCII characters other than '"' and '\\' need no
-      # check and no escape, so only their order and duplicates matter.
-      if (!any(grepl("[^\\x20-\\x7E]|[\"\\\\]", keys, useBytes = TRUE, perl = TRUE))) {
+      # check and no escape, so only their order and duplicates matter. The
+      # tests run byte by byte without PCRE, whose set-up on each call costs
+      # more than the match.
+      if (!any(grepl("[^ -~]", keys, useBytes = TRUE)) &&
+          !any(grepl("\"", keys, fixed = TRUE, useBytes = TRUE)) &&
+          !any(grepl("\\", keys, fixed = TRUE, useBytes = TRUE))) {
         # The keys joined serve as the name of a variable in the cache, which
         # R limits to 10,000 bytes, so longer sets of keys are not cached.
         cache_key <- paste(keys, collapse = "\001")

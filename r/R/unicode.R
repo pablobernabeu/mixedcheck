@@ -149,9 +149,11 @@ sort_identifiers <- function(x) {
   x[order(comparison_form(x), method = "radix")]
 }
 
-# Whether each string holds a byte of 80 or above.
+# Whether each string holds a byte of 80 or above. The bracket expression is
+# matched byte by byte by the default engine, which costs far less than PCRE
+# to set up on each call, and this function runs on many short vectors.
 has_non_ascii <- function(x) {
-  grepl("[^\\x01-\\x7F]", x, useBytes = TRUE, perl = TRUE)
+  grepl("[^\001-\177]", x, useBytes = TRUE)
 }
 
 # Whether each string is a valid column name (defs.schema.json, column_name):

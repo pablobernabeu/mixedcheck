@@ -193,6 +193,24 @@ test_that("objects whose keys take more than 10,000 bytes together are written",
   expect_identical(text, paste0("[", expected, ",", expected, ",{\"a\":1,\"b\":2},{\"a\":1,\"b\":2}]"))
 })
 
+test_that("keys with quotation marks, backslashes, control characters or DEL follow RFC 8785", {
+  # Each of the first six objects has a single key, so that the key alone
+  # decides whether the writer checks and escapes the keys of its object. DEL
+  # needs no escape. The keys of the last object are sorted by their code
+  # units before they are escaped (RFC 8785, section 3.2.3), and each of its
+  # values is the rank of its key.
+  value <- list(
+    setNames(list(1), "\""), setNames(list(2), "\\"), setNames(list(3), "\177"),
+    setNames(list(4), "\001"), setNames(list(5), "\n"), setNames(list(6), "\037"),
+    setNames(list(6, 7, 5, 3, 4, 2, 1), c("~", "\177", "\\", "!", "\"", " ", "\n"))
+  )
+  expected <- paste0('[{"\\"":1},{"\\\\":2},{"\177":3},{"\\u0001":4},{"\\n":5},{"\\u001f":6},',
+                     '{"\\n":1," ":2,"!":3,"\\"":4,"\\\\":5,"~":6,"\177":7}]')
+  written <- vapply(c("plain", "data", "hashable"),
+                    function(profile) rawToChar(canonical_bytes(value, profile)), "")
+  expect_identical(written, c(plain = expected, data = expected, hashable = expected))
+})
+
 test_that("a value that starts with 'e' is an unexpected character, not a number", {
   expect_identical(issue_of(read_json_strict(charToRaw("[e]"), "plain"))$code, "E1022")
   expect_identical(issue_of(read_json_strict(charToRaw("E5"), "data"))$message,

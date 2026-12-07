@@ -1,12 +1,12 @@
 ## Resubmission
 
 This resubmission, version 0.1.1, replaces mixedcheck 0.1.0, which was
-submitted on 5 December 2026 and has not yet been reviewed. The Title and
-Description of 0.1.0 described diagnostics of fitted models, which the
-package does not yet provide. This version corrects them, and its
-Description now cites the two articles that the package's random-effects
-plans draw on, Barr et al. (2013) and Matuschek et al. (2017). It also
-adds:
+submitted on 5 December 2026 and which CRAN cancelled at my request on
+7 December 2026, before it was reviewed. The Title and Description of 0.1.0
+described diagnostics of fitted models, which the package does not yet
+provide. This version corrects them, and its Description now cites the
+two articles that the package's random-effects plans draw on, Barr et al.
+(2013) and Matuschek et al. (2017). It also adds:
 
 * three vignettes, built with knitr and rmarkdown (both join Suggests);
 * the package's website, in the URL field;

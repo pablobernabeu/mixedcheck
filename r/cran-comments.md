@@ -20,10 +20,22 @@ two articles that the package's random-effects plans draw on, Barr et al.
 * a CITATION file, which cites the package by its website until CRAN
   publishes it.
 
+The list of the code points that Unicode 14.0 assigns, in
+inst/spec/unicode/assigned-14.0.json, is derived from the Unicode
+Character Database and keeps the Unicode License V3. The new file
+inst/COPYRIGHTS gives the notice of that licence, the Copyright field of
+DESCRIPTION refers to it, and Authors@R names Unicode, Inc. as copyright
+holder and data contributor.
+
 The package never loads or calls brms. It detects brms with system.file()
 and reads its version with packageDescription() from utils. No example,
 test or vignette needs brms, so neither installing nor checking the
 package needs it. DESCRIPTION therefore does not declare brms.
+
+Each use of <<- in R/ assigns, from a closure, to a variable that the
+enclosing function created, and each use of assign() writes to an
+environment that the package creates with new.env(). None of them reaches
+the global environment.
 
 The registry of checks, the schemas and the test fixtures are shared with a
 Python package of the same name, which is in the same GitHub repository and
@@ -40,10 +52,10 @@ tests/conformance/.
 
       New submission
       Possibly misspelled words in DESCRIPTION:
-        Matuschek (14:34)
-        al (12:49, 14:47)
-        et (12:46, 14:44)
-        schemas (15:66)
+        Matuschek (17:34)
+        al (15:49, 17:47)
+        et (15:46, 17:44)
+        schemas (18:66)
 
 Besides 'New submission', the NOTE lists four words, each spelled as
 intended. 'Matuschek' is the surname of the first author of a cited
@@ -52,19 +64,19 @@ and 'schemas' is the plural of 'schema'.
 
 ## Test environments
 
-The cran-tarball workflow on GitHub Actions (run 47706346967) built the
-submitted tarball from commit 2659974 of the GitHub repository and ran
+The cran-tarball workflow on GitHub Actions (run 48021240551) built the
+submitted tarball from commit f388d39 of the GitHub repository and ran
 `R CMD check --as-cran` on it with CRAN's remote incoming checks and with
 NOT_CRAN unset, as on CRAN:
 
 * ubuntu-24.04 (Ubuntu 24.04.5 LTS), R 4.6.2: 1 NOTE, the one above
 
-The R-CMD-check workflow (run 47706346612) ran `R CMD check --as-cran
---no-manual` on the same commit in each of these configurations, with
+The R-CMD-check workflow (run 48021239767) ran `R CMD check --as-cran
+--no-manual` on the same sources in each of these configurations, with
 NOT_CRAN set to true and without CRAN's incoming checks:
 
 * ubuntu-latest (Ubuntu 26.04.1 LTS), R 4.6.2: OK
-* ubuntu-latest, R-devel (2026-12-05 r91033): OK
+* ubuntu-latest, R-devel (2026-12-07 r91041): OK
 * ubuntu-latest, R 4.5.3: OK
 * ubuntu-latest, R 4.6.2 with LC_ALL=C: OK
 * ubuntu-latest, R 4.6.2 with _R_CHECK_DEPENDS_ONLY_ set to true for the
@@ -81,15 +93,26 @@ the last release of R 4.2.
 
 ## Tests
 
-On CRAN, the tests run the first case of each file of the audit corpus in
-tests/conformance/audits/ and every fifth case after it. They audit the
-fixtures of pathology_zoo() in one of the two privacy modes, and they skip
-the timing tests, the comparisons with lme4 and other long or
-platform-dependent tests. The R-CMD-check configurations above ran every
-case, both privacy modes and all of these tests, except where lme4,
-lpSolve or openssl was not available. With NOT_CRAN unset, on the
-ubuntu-24.04 runner of the cran-tarball workflow, the tests took 145 s of
-CPU time (131 s elapsed), and re-building the vignettes took under 10 s.
+On CRAN, where NOT_CRAN is unset, the tests run a subset that reaches
+every exported function and gives findings of every check of the
+registry. Of the audit corpus in tests/conformance/audits/, they run the
+first case of each file and 19 cases that
+tests/testthat/test-corpus-audits.R names, 28 of its 307 cases. They
+compare 11 of the 60 fixtures and matched negatives of pathology_zoo()
+with their expected findings, in internal mode only, and render every
+seventh of the 20,573 doubles in
+tests/conformance/numbers/message_reals.txt.xz. The cases of the other
+corpus files in tests/conformance/ all run, apart from seven that are for
+the Python package alone. Of the remaining tests, skip_on_cran() skips
+110 in full, among them the comparisons with lme4, four of the five
+tests that bound the elapsed time and 62 of the 100 tests of the privacy
+filter, and two more in part. The fifth timing test runs on CRAN without
+its bound on the elapsed time. Comments in most test files say what the
+tests left on CRAN cover. The R-CMD-check configurations above ran every
+test, except 58 that need lme4, lpSolve or openssl where these were not
+available and 2 that skip on Windows. With NOT_CRAN unset, on the
+ubuntu-24.04 runner of the cran-tarball workflow, the tests took 60 s of
+CPU time (58 s elapsed), and re-building the vignettes took under 10 s.
 
 The tests build the binding for brms from a version that they supply, or
 mock both the function that detects brms and the one that reads its

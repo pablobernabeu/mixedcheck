@@ -39,8 +39,10 @@ random terms in the same way. Indices inside the intermediate representation
 install.packages("mixedcheck"), and keep the GitHub command for the
 development version. -->
 
-mixedcheck needs R 4.2.0 or later. It is being submitted to CRAN, and until it
-is published there, it installs from the `r/` directory of the
+mixedcheck needs R 4.2.0 or later. Once CRAN has published it,
+`install.packages("mixedcheck")` installs the released version. The
+development version, and the package before CRAN publishes it, install from
+the `r/` directory of the
 [GitHub repository](https://github.com/pablobernabeu/mixedcheck):
 
 ``` r
@@ -48,7 +50,6 @@ is published there, it installs from the `r/` directory of the
 remotes::install_github("pablobernabeu/mixedcheck", subdir = "r")
 ```
 
-Once the package is on CRAN, `install.packages("mixedcheck")` will install it.
 Neither command installs the suggested packages, which add optional features.
 Of these, yaml reads declarations written in YAML, and lpSolve solves the linear
 programs of the exploratory check outcome.separation, which is not available
@@ -171,7 +172,9 @@ which GitHub's *Cite this repository* button reads.
 
 MIT. The full text is on the
 [licence page](https://pablobernabeu.github.io/mixedcheck/r/LICENSE.html) of
-the website.
+the website. The one exception is the list of the code points that Unicode
+14.0 assigns, which is derived from the Unicode Character Database and keeps
+the Unicode License V3. The package's file COPYRIGHTS gives its notice.
 
 ## Contributing
 

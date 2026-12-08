@@ -105,7 +105,7 @@ The [About page](https://pablobernabeu.github.io/mixedcheck/python/about/) gives
 
 ## Licence
 
-MIT. The full text is on the [licence page](https://pablobernabeu.github.io/mixedcheck/python/licence/) of the documentation site.
+MIT. The full text is on the [licence page](https://pablobernabeu.github.io/mixedcheck/python/licence/) of the documentation site. The one exception is the list of the code points that Unicode 14.0 assigns, which is derived from the Unicode Character Database and keeps the Unicode License V3. The package's file COPYRIGHTS gives its notice.
 
 ## Contributing
 

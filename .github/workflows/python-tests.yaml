@@ -155,10 +155,20 @@ jobs:
               missing.append(f"{sdist.name}: src/mixedcheck/py.typed")
           if "mixedcheck/py.typed" not in in_wheel:
               missing.append(f"{wheel.name}: mixedcheck/py.typed")
-          if "LICENSE" not in in_sdist:
-              missing.append(f"{sdist.name}: LICENSE")
-          if not any(name.endswith(".dist-info/licenses/LICENSE") for name in in_wheel):
-              missing.append(f"{wheel.name}: the licence")
+          # COPYRIGHTS gives the notice of the Unicode License V3, which covers
+          # the list of assigned code points in _spec/unicode/.
+          for name in ("LICENSE", "COPYRIGHTS"):
+              if name not in in_sdist:
+                  missing.append(f"{sdist.name}: {name}")
+              if not any(entry.endswith(f".dist-info/licenses/{name}") for entry in in_wheel):
+                  missing.append(f"{wheel.name}: the licence file {name}")
+          with zipfile.ZipFile(wheel) as archive:
+              (metadata,) = [name for name in archive.namelist()
+                             if name.endswith(".dist-info/METADATA")]
+              expression = [line for line in archive.read(metadata).decode("utf-8").splitlines()
+                            if line.startswith("License-Expression:")]
+          if expression != ["License-Expression: MIT AND Unicode-3.0"]:
+              missing.append(f"{wheel.name}: the licence expression {expression}")
           sys.exit("\n".join(["Problems with the distributions:", *missing]) if missing else 0)
           PY
           uv tool run --from twine twine check --strict "$RUNNER_TEMP"/dist/*

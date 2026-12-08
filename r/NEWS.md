@@ -176,7 +176,9 @@ this version before it was reviewed, so it was never published.
   Unicode 14.0 assigns. `read_registry()` returns the registry after
   checking its digest and version, and `spec_versions()` reports the
   versions of the registry, the schema bundle and the canonicaliser, all
-  0.1.0.
+  0.1.0. The list of the code points is derived from the Unicode Character
+  Database and keeps the Unicode License V3, whose notice the file
+  COPYRIGHTS gives.
 
 * `pathology_zoo()` lists the fixtures of the pathology zoo, small simulated
   data sets that each plant one problem of a study design or are the matched
@@ -187,7 +189,9 @@ this version before it was reviewed, so it was never published.
 * The tests run the conformance corpora that both packages share. On CRAN,
   a subset of the tests runs that reaches every exported function, every
   check of the registry and each step and channel of the privacy filter,
-  with the first case of each file of the audit corpus. CI runs every test.
+  with the first case of each file of the audit corpus and 19 cases that
+  the tests name, 11 of the 60 fixtures of the zoo in internal mode and
+  every seventh double of the corpus of message reals. CI runs every test.
 
 ## Documentation
 
@@ -204,11 +208,16 @@ this version before it was reviewed, so it was never published.
   packages' sets out what the two packages share, how their agreement is
   tested and where they differ.
 
+* A CITATION file gives the reference that `citation("mixedcheck")` prints.
+  In this release, the reference gives the package's website, since the DOI
+  that CRAN registers for a package resolves only once CRAN has published it.
+
 ## Dependencies
 
-* mixedcheck imports cli, graphics, grDevices, jsonlite, Matrix, methods and
-  utf8 (>= 1.2.4). utf8 implements Unicode normalisation form C (NFC) under
-  Unicode 14.0, and `plot_plan()` draws with graphics and grDevices.
+* mixedcheck imports cli (>= 3.2.0), graphics, grDevices, jsonlite (>= 1.6),
+  Matrix (>= 1.4-1), methods and utf8 (>= 1.2.4). utf8 implements Unicode
+  normalisation form C (NFC) under Unicode 14.0, and `plot_plan()` draws
+  with graphics and grDevices.
 
 * Of the suggested packages, knitr and rmarkdown build the vignettes, and
   lme4 gives the lme4 binding and serves the tests as an oracle for the

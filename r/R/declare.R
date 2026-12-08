@@ -83,6 +83,24 @@
 #'   goal = "confirmatory"
 #' )
 #' canonical_hash(d, "hashable")
+#'
+#' # Subjects crossed with items, with the condition randomised within subjects.
+#' crossed <- declaration(
+#'   units = list(
+#'     declare_unit("subject", "subject", role = "participant"),
+#'     declare_unit("item", "item", role = "item")
+#'   ),
+#'   crossings = list(declare_crossing(c("subject", "item"))),
+#'   observation = declare_observation(key = c("subject", "item")),
+#'   assignment = list(declare_assignment("cond", "subject", randomised = TRUE,
+#'                                        level = "within_unit")),
+#'   variables = list(rt = declare_variable("outcome", measurement = "positive_duration"),
+#'                    cond = declare_variable("assigned")),
+#'   estimands = list(declare_estimand("priming", "cond", kind = "total_effect")),
+#'   features = "crossed_experiment",
+#'   goal = "confirmatory"
+#' )
+#' canonical_hash(crossed, "hashable")
 declaration <- function(units = NULL, crossings = NULL, observation = NULL, assignment = NULL,
                         variables = NULL, estimands = NULL, table = NULL, title = NULL,
                         goal = NULL, features = NULL, disclosure_unit = NULL,

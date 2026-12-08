@@ -196,7 +196,10 @@ which GitHub's *Cite this repository* button reads.
 
 ## Licence
 
-MIT. The full text is on the [licence page](LICENSE.html).
+MIT. The full text is on the [licence page](LICENSE.html). The one exception is
+the list of the code points that Unicode 14.0 assigns, which is derived from the
+Unicode Character Database and keeps the Unicode License V3. The package's file
+COPYRIGHTS gives its notice.
 
 ## Contributing
 

@@ -134,10 +134,14 @@ test_that("uniqueItems compares canonical forms in time proportional to the item
   # About 0.6 s, 0.7 s with a CPU-bound process on every core and 3 s with
   # four other jobs, each running BLAS on four threads, on four cores. The
   # bound is seven times the latter, so that a loaded machine does not fail
-  # the test.
+  # the test. On CRAN, where skip_on_cran() would skip, the items are still
+  # compared but the bound is not tested, since the time there depends on the
+  # load of a machine that others share. CI tests it.
   elapsed <- system.time(issues <- schema_issues(keys, "urn:test:unique", bundle))[["elapsed"]]
   expect_identical(issues, list())
-  expect_lt(elapsed, 20)
+  if (!skips_on_cran()) {
+    expect_lt(elapsed, 20)
+  }
   repeated <- c(keys[1:3], list(list("school", "pupil1", 1), list(b = list(1), a = 2),
                                 list(a = 2, b = list(1))))
   issues <- finish_issues(schema_issues(repeated, "urn:test:unique", bundle))

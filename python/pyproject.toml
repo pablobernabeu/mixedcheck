@@ -8,8 +8,12 @@ name = "mixedcheck"
 dynamic = ["version"]
 description = "Design audits and random-effects plans for mixed-effects models."
 readme = "README.md"
-license = "MIT"
-license-files = ["LICENSE"]
+# The package is MIT-licensed, apart from the list of the code points that
+# Unicode 14.0 assigns (_spec/unicode/), which is derived from the Unicode
+# Character Database and keeps the Unicode License V3. COPYRIGHTS gives its
+# notice.
+license = "MIT AND Unicode-3.0"
+license-files = ["LICENSE", "COPYRIGHTS"]
 requires-python = ">=3.11"
 authors = [{ name = "Pablo Bernabeu", email = "pcbernabeu@gmail.com" }]
 keywords = ["mixed-effects models", "multilevel models", "study design", "random effects"]

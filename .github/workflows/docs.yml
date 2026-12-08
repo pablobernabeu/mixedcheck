@@ -23,9 +23,10 @@ on:
       # touches only one of these files changes the published site. The landing
       # page and the 404 page are copied into the site as they are. The
       # changelog and licence pages embed the packages' own files (r/NEWS.md,
-      # r/LICENSE.md, python/CHANGELOG.md and python/LICENSE), which the two
-      # package directories cover, and neither site reads the CHANGELOG.md or
-      # the LICENSE at the root of the repository.
+      # r/LICENSE.md, python/CHANGELOG.md, python/LICENSE and
+      # python/COPYRIGHTS), which the two package directories cover, and
+      # neither site reads the CHANGELOG.md or the LICENSE at the root of the
+      # repository.
       - '.github/landing.html'
       - '.github/404.html'
       - '.github/check_links.py'

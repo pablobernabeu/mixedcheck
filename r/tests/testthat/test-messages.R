@@ -34,7 +34,7 @@ test_that("reals are rendered as the vectors of the number corpus give them", {
   # corpus is rendered, to keep the check within CRAN's time. CI renders
   # every double.
   cases <- seq_along(vectors$x)
-  if (!interactive() && !isTRUE(as.logical(Sys.getenv("NOT_CRAN", "false")))) {
+  if (skips_on_cran()) {
     cases <- cases[cases %% 7L == 1L]
   }
   rendered <- t(vapply(vectors$x[cases], real_text, character(7L), digits = 0:6))

@@ -118,10 +118,10 @@ markdown_extensions:
       # in a `text` fence from a source block and styles it as output.
       pygments_lang_class: true
   - pymdownx.superfences
-  # Snippets embeds the package's CHANGELOG.md and LICENSE, which sit beside
-  # this file, into the changelog and licence pages, so that neither page can
-  # drift from the file it reports. The base path is this file's directory, so
-  # the build finds them wherever it is started from.
+  # Snippets embeds the package's CHANGELOG.md, LICENSE and COPYRIGHTS, which
+  # sit beside this file, into the changelog and licence pages, so that no
+  # page can drift from the file it reports. The base path is this file's
+  # directory, so the build finds them wherever it is started from.
   - pymdownx.snippets:
       base_path: !relative $config_dir
       check_paths: true

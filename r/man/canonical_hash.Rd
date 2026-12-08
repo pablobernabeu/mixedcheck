@@ -12,7 +12,8 @@ canonical_hash(x, profile = c("data", "hashable", "plain"))
 \item{profile}{The profile: \code{"data"}, \code{"hashable"} or \code{"plain"}.}
 }
 \value{
-A character string.
+A character string: 'sha256:' followed by the 64 lower-case
+hexadecimal digits of the SHA-256 digest of the canonical bytes.
 }
 \description{
 Hashes the canonical bytes of a value and writes the hash as documents

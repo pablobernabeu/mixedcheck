@@ -12,7 +12,8 @@
 #'
 #' @param x A raw vector.
 #' @param path The path of a file.
-#' @return A character string.
+#' @return A character string: 'sha256:' followed by the 64 lower-case
+#'   hexadecimal digits of the SHA-256 digest of the bytes.
 #' @section Errors: `hash_file()` signals an error of class `mixedcheck_error`
 #'   with the code E1001 when the file does not exist and E1002 when it cannot
 #'   be read.
@@ -93,11 +94,13 @@ commitment_key_bytes <- function(key) {
 #' document and never in a shareable file.
 #'
 #' @param key A commitment key, as 64 lower-case hexadecimal digits.
-#' @return `new_commitment_key()` returns a list with the members `created`,
-#'   the UTC time of creation, `key` and `key_id`, the form in which the
-#'   internal sidecar stores a key. The time is that of the environment
-#'   variable MIXEDCHECK_TIME when it is set, as for [audit()].
-#'   `commitment_key_id()` returns a character string.
+#' @return `new_commitment_key()` returns a key as the internal sidecar
+#'   stores it, a list with the members `created`, the UTC time of creation
+#'   as a string of the form YYYY-MM-DDTHH:MM:SSZ, `key`, the key as 64
+#'   lower-case hexadecimal digits, and `key_id`, its identifier. The time is
+#'   that of the environment variable MIXEDCHECK_TIME when it is set, as for
+#'   [audit()]. `commitment_key_id()` returns the identifier of the key, a
+#'   character string of 16 lower-case hexadecimal digits.
 #' @section Errors: A key of another form gives an error of class
 #'   `mixedcheck_error` with the code E1311. On Windows, and wherever else
 #'   /dev/urandom cannot be read, a new key needs the package openssl.

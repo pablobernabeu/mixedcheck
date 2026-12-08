@@ -33,6 +33,16 @@ test_that("the vendored files match their MANIFEST.json", {
   expect_identical(vendored_problems(corpus_directory()), character(0), label = "conformance")
 })
 
+test_that("the notice of the Unicode License V3 is installed with the list of assigned code points", {
+  # The licence of the list in spec/unicode/ asks that its notice appear with
+  # every copy or in its documentation. R CMD check does not look for
+  # COPYRIGHTS, so this test does, on the installed package.
+  expect_true(nzchar(system.file("spec", "unicode", "assigned-14.0.json", package = "mixedcheck")))
+  notice <- system.file("COPYRIGHTS", package = "mixedcheck")
+  expect_true(nzchar(notice))
+  expect_true("UNICODE LICENSE V3" %in% readLines(notice, warn = FALSE))
+})
+
 test_that("vendored_problems() names a changed, missing or unlisted file", {
   root <- tempfile("vendored-")
   dir.create(root)

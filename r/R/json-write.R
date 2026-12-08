@@ -46,7 +46,8 @@ canonical_bytes <- function(x, profile = c("data", "hashable", "plain")) {
 #' SHA-256 digest.
 #'
 #' @inheritParams canonical_bytes
-#' @return A character string.
+#' @return A character string: 'sha256:' followed by the 64 lower-case
+#'   hexadecimal digits of the SHA-256 digest of the canonical bytes.
 #' @inheritSection canonical_bytes Errors
 #' @export
 #' @examples

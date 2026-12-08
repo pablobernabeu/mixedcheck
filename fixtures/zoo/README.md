@@ -152,6 +152,6 @@ Shareable mode:
 4. Every other finding has the status and the message identifier of the expectation.
 5. Every statistic and support count that the document writes must meet its expectation as in internal mode. A value that the filter suppressed is not compared, and an expectation marked absent also accepts a statistic written as suppressed. count_class must be equal where given.
 
-The R tests take outcome.separation as not available with the reason package_missing and the detail 'lpSolve' when lpSolve is not installed, as in the job of R CMD check without Suggests. The R tests run shareable mode only where CRAN does not run them, and the parity harness and CI run both modes.
+The R tests take outcome.separation as not available with the reason package_missing and the detail 'lpSolve' when lpSolve is not installed, as in the job of R CMD check without Suggests. On CRAN, the R tests run internal mode only, for Z01 and the ten directories that cran_zoo names in r/tests/testthat/test-zoo.R, and CI and the parity harness run every directory in both modes.
 
 When a package disagrees with an expectation, the derivation is checked again. A wrong expectation is corrected in the expected function of its generator, with its derivation, and regenerated, and a defect of a package is fixed in the specification and both packages. No expectation is changed to follow the code.

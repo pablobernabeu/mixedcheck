@@ -85,8 +85,8 @@ hashes of the rungs, which both languages compute alike.
 
 ## How their agreement is tested
 
-Each package's tests run every case of the conformance corpora from its own
-copy. The parity harness in
+In CI, each package's tests run every case of the conformance corpora from its
+own copy. The parity harness in
 [parity/](https://github.com/pablobernabeu/mixedcheck/blob/main/parity/README.md)
 runs both packages on every case and on every directory of the pathology zoo. It
 compares each outcome with the outcome of the other language and with the

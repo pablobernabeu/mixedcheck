@@ -15,7 +15,8 @@ hash_file(path)
 \item{path}{The path of a file.}
 }
 \value{
-A character string.
+A character string: 'sha256:' followed by the 64 lower-case
+hexadecimal digits of the SHA-256 digest of the bytes.
 }
 \description{
 \code{hash_bytes()} hashes bytes held in memory and \code{hash_file()} the bytes of a

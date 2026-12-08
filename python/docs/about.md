@@ -98,6 +98,10 @@ every case of the shared test corpora and every fixture of the pathology zoo.
 mixedcheck is released under the MIT licence, a permissive licence that allows
 use, modification and redistribution provided the copyright and licence notices
 are kept. The full text is reproduced on this site's [licence page](licence.md).
+The one exception is the list of the code points that Unicode 14.0 assigns,
+which is derived from the Unicode Character Database and keeps the Unicode
+License V3. The package's file COPYRIGHTS gives its notice, which the licence
+page also reproduces.
 
 ## Versioning and archival
 

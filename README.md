@@ -61,7 +61,7 @@ package's gives the concept DOI of the Zenodo archive,
 
 ## Licence
 
-The repository is MIT-licensed, except for third-party material identified in the evidence for the decisions.
+The repository is MIT-licensed, with two exceptions. Third-party material in the evidence for the decisions is identified there. The list of the code points that Unicode 14.0 assigns (spec/unicode/ and its copies in the two packages) is derived from the Unicode Character Database and keeps the Unicode License V3, whose notice the packages' COPYRIGHTS files give.
 
 ## Contributing
 

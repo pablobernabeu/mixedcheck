@@ -1,10 +1,13 @@
 Package: mixedcheck
 Title: Design Audits and Random-Effects Plans for Mixed-Effects Models
 Version: 0.1.1
-Authors@R:
+Authors@R: c(
     person("Pablo", "Bernabeu", role = c("aut", "cre"),
            email = "pcbernabeu@gmail.com",
-           comment = c(ORCID = "0000-0003-1083-2460"))
+           comment = c(ORCID = "0000-0003-1083-2460")),
+    person("Unicode, Inc.", role = c("cph", "dtc"),
+           comment = "Unicode Character Database")
+  )
 Description: Audits the design of a study before a mixed-effects model is
     fitted to its data, plans the random effects of the model without
     reading the outcome and writes results documents that record each
@@ -16,6 +19,10 @@ Description: Audits the design of a study before a mixed-effects model is
     and the test fixtures are shared with the 'Python' package of the same
     name.
 License: MIT + file LICENSE
+Copyright: The list of the code points that Unicode 14.0 assigns
+    (spec/unicode/assigned-14.0.json) is derived from the Unicode Character
+    Database, whose copyright Unicode, Inc. holds, and keeps the Unicode
+    License V3. See file inst/COPYRIGHTS.
 URL: https://pablobernabeu.github.io/mixedcheck/r/,
     https://github.com/pablobernabeu/mixedcheck
 BugReports: https://github.com/pablobernabeu/mixedcheck/issues
@@ -25,7 +32,7 @@ Imports:
     cli (>= 3.2.0),
     graphics,
     grDevices,
-    jsonlite,
+    jsonlite (>= 1.6),
     Matrix (>= 1.4-1),
     methods,
     utf8 (>= 1.2.4)

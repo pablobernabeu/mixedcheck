@@ -13,11 +13,13 @@ commitment_key_id(key)
 \item{key}{A commitment key, as 64 lower-case hexadecimal digits.}
 }
 \value{
-\code{new_commitment_key()} returns a list with the members \code{created},
-the UTC time of creation, \code{key} and \code{key_id}, the form in which the
-internal sidecar stores a key. The time is that of the environment
-variable MIXEDCHECK_TIME when it is set, as for \code{\link[=audit]{audit()}}.
-\code{commitment_key_id()} returns a character string.
+\code{new_commitment_key()} returns a key as the internal sidecar
+stores it, a list with the members \code{created}, the UTC time of creation
+as a string of the form YYYY-MM-DDTHH:MM:SSZ, \code{key}, the key as 64
+lower-case hexadecimal digits, and \code{key_id}, its identifier. The time is
+that of the environment variable MIXEDCHECK_TIME when it is set, as for
+\code{\link[=audit]{audit()}}. \code{commitment_key_id()} returns the identifier of the key, a
+character string of 16 lower-case hexadecimal digits.
 }
 \description{
 A commitment key is 32 bytes, written as 64 lower-case hexadecimal digits.

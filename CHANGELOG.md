@@ -82,6 +82,7 @@ Notable changes to the design of mixedcheck and to its shared specification are 
 - Python raises the new code E1316, in place of E1312, when the operating system offers no secure source of random bytes for a commitment key, so that E1312 arises only in R, as spec/errors.json already stated. The message of E1312 now asks for the R package openssl to be installed or for a key to be supplied ([errors.md](docs/spec/errors.md)).
 - The lme4 encoding of a rung writes its response as `log(response)` for the transform 'log', as `cbind(response, trials - response)` for a response with trials and as `I(response == level)` for a response with an event level. The statsmodels encoding records the transform 'log' as response_transform, and a rung whose response has trials or an event level, which MixedLM cannot take, is not available to statsmodels ([documents.md](docs/spec/documents.md), The plan builder).
 - Until the first release of the packages, every version of the specification stays at 0.1.0, and this changelog records each change ([conventions.md](docs/spec/conventions.md), Versions).
+- The list of the code points that Unicode 14.0 assigns (spec/unicode/assigned-14.0.json) is derived from the Unicode Character Database and keeps the Unicode License V3, the one exception to the MIT licence of what the packages ship. Both packages give its notice in COPYRIGHTS, and the [licence note](docs/design/evidence/reading/licences/unicode-data.md) records the terms (02-decisions.md, Q10).
 
 ### Fixed
 

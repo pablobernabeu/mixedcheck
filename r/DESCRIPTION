@@ -1,31 +1,50 @@
 Package: mixedcheck
-Title: Design Audits and Diagnostics for Mixed-Effects Models
-Version: 0.0.0.9000
-Authors@R:
+Title: Design Audits and Random-Effects Plans for Mixed-Effects Models
+Version: 0.1.1
+Authors@R: c(
     person("Pablo", "Bernabeu", role = c("aut", "cre"),
            email = "pcbernabeu@gmail.com",
-           comment = c(ORCID = "0000-0003-1083-2460"))
-Description: Audits study designs before mixed-effects models are fitted
-    and diagnoses and reports fitted models. The registry of checks, the
-    schemas and the test fixtures are shared with the 'Python' package of
-    the same name.
+           comment = c(ORCID = "0000-0003-1083-2460")),
+    person("Unicode, Inc.", role = c("cph", "dtc"),
+           comment = "Unicode Character Database")
+  )
+Description: Audits the design of a study before a mixed-effects model is
+    fitted to its data, plans the random effects of the model without
+    reading the outcome and writes results documents that record each
+    access to the outcome made in producing them. The most complex random
+    effects that a design allows follow Barr et al. (2013)
+    <doi:10.1016/j.jml.2012.11.001>, and one of the rules that decide how
+    far to simplify them follows Matuschek et al. (2017)
+    <doi:10.1016/j.jml.2017.01.001>. The registry of checks, the schemas
+    and the test fixtures are shared with the 'Python' package of the same
+    name.
 License: MIT + file LICENSE
-URL: https://github.com/pablobernabeu/mixedcheck
+Copyright: The list of the code points that Unicode 14.0 assigns
+    (spec/unicode/assigned-14.0.json) is derived from the Unicode Character
+    Database, whose copyright Unicode, Inc. holds, and keeps the Unicode
+    License V3. See file inst/COPYRIGHTS.
+URL: https://pablobernabeu.github.io/mixedcheck/r/,
+    https://github.com/pablobernabeu/mixedcheck
 BugReports: https://github.com/pablobernabeu/mixedcheck/issues
 Depends:
     R (>= 4.2.0)
 Imports:
     cli (>= 3.2.0),
-    jsonlite,
+    graphics,
+    grDevices,
+    jsonlite (>= 1.6),
     Matrix (>= 1.4-1),
     methods,
     utf8 (>= 1.2.4)
 Suggests:
+    knitr,
     lme4,
     lpSolve,
     openssl,
+    rmarkdown,
     testthat (>= 3.1.7),
     yaml (>= 2.3.8)
+VignetteBuilder: knitr
 Config/testthat/edition: 3
 Encoding: UTF-8
 Language: en-GB

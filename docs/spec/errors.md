@@ -188,10 +188,11 @@ The rules that defs.schema.json states in descriptions are checked with these co
 | Code | Name | Raised when |
 |---|---|---|
 | E1311 | hash_key_invalid | a supplied commitment key is not 64 lower-case hexadecimal digits |
-| E1312 | hash_key_unavailable | a key must be created and no secure source of random bytes is available, which only R can raise, when /dev/urandom cannot be read and the package openssl is not installed |
+| E1312 | hash_key_unavailable | a key must be created where /dev/urandom cannot be read and the package openssl is not installed, so that no secure source of random bytes is available (R only) |
 | E1313 | hash_key_not_found | verification needs a key that the sidecar does not hold |
 | E1314 | hash_commitment_mismatch | the data do not match a recorded commitment |
 | E1315 | hash_key_in_shareable | a writer of a shareable file finds a commitment key in it |
+| E1316 | hash_random_unavailable | a key must be created and `secrets.token_bytes()` fails because the operating system offers no secure source of random bytes (Python only) |
 | E1321 | hash_mismatch | a recorded hash does not match the content it covers |
 
 ### schema
@@ -418,7 +419,7 @@ The rules behind these codes, the stages in which they are checked and their loc
 | E7010 | results_file_suffix | `write_results()` is given a file name whose suffix does not match the privacy mode of the document, or a sidecar name without the internal suffix |
 | E7020 | results_person_count_shown | a shareable document writes a person count below the minimum count |
 | E7021 | results_statistic_shown | a shareable document writes a statistic of a finding that fails the minimum-count or dominance rule |
-| E7022 | results_quantile_shown | a shareable document writes a quantile without its n or one that the quantile rule suppresses |
+| E7022 | results_quantile_shown | a shareable document writes a quantile without its n, one that the quantile rule suppresses or two of the same n that its spacing condition does not allow together |
 | E7023 | results_label_not_pseudonym | a shareable document writes a label that is not a pseudonym |
 | E7024 | results_ratio_shown | a shareable document writes a ratio whose numerator or denominator is suppressed, or is a person count below the minimum count |
 | E7025 | results_quantile_n | a finding writes the n of a quantile without the count that gives it, or with a value other than that count's |
@@ -435,7 +436,7 @@ The rules behind these codes, the stages in which they are checked and their loc
 
 ### plan
 
-The rules behind these codes are in [documents.md](documents.md) (Plan, version 0.1, with The plan builder for E7311 to E7317, and Access log for E7310). E7307 is raised by the Python package only, because only the R package can run the terminal state cluster_robust_cr2.
+The rules behind these codes are in [documents.md](documents.md) (Plan, version 0.1, with The plan builder for E7311 to E7317, and Access log for E7310). E7307 is raised by the Python package only, because only the R package accepts the terminal state cluster_robust_cr2 in a plan.
 
 | Code | Name | Raised when |
 |---|---|---|
@@ -456,6 +457,8 @@ The rules behind these codes are in [documents.md](documents.md) (Plan, version 
 | E7315 | plan_no_random_part | the formula of a plan has no random term |
 | E7316 | plan_unit_not_grouping | a randomisation unit is not a grouping factor of the formula |
 | E7317 | plan_nothing_identified | no random intercept of the formula is identified by the design |
+| E7318 | plan_ceiling_factors | the grouping factors that the ceiling lists are not those of the random terms of its IR, each once and in IR order |
+| E7319 | plan_family_source | the family is taken from the declared measurement of the response, but rung 0 has no response |
 
 ### estimates
 

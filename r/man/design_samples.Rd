@@ -16,17 +16,23 @@ rules of \code{\link[=formula_ir]{formula_ir()}}.}
 }
 \value{
 A list with the elements \code{design_sample} and \code{analysis_sample}:
-the rows of \code{data} in each sample, as integer row numbers counted from
-\enumerate{
-\item The Python package counts them from 0.
-}
+the rows of \code{data} in each sample, as integer row numbers counted from 1
+(from 0 in the Python package).
 }
 \description{
-Determines, for the data, the design and analysis samples of an IR that
-\code{\link[=formula_ir]{formula_ir()}} returned, without building the design matrices. The samples
-are determined before X, Z and the vectors, so this function reports them
-even when \code{\link[=design_matrices]{design_matrices()}} would signal E6071, E6072, E6073 or E6077
-for the values of the rows.
+Determines, for the data, the design and analysis samples of an
+intermediate representation (IR) that \code{\link[=formula_ir]{formula_ir()}} returned, without
+building the design matrices. The samples are determined before X, Z and the
+vectors, so this function reports them even when \code{\link[=design_matrices]{design_matrices()}} would
+signal E6071, E6072, E6073 or E6077 for the values of the rows. Unlike
+\code{\link[=audit]{audit()}}, \code{design_samples()} and \code{\link[=design_matrices]{design_matrices()}} keep no record of
+reading the outcome. The analysis sample depends on which values of the
+response are missing, and \code{\link[=design_matrices]{design_matrices()}} also returns the response and
+trials vectors. While the outcome must stay unread, as before a study is
+registered, call them on data whose response column, and trials column if
+any, holds only \code{NA} of the column's type, such as \code{NA_real_} for numbers.
+The analysis sample is then empty, and the design sample, which depends on
+neither column, is unchanged.
 }
 \details{
 The design sample holds the rows in which no column that the IR reads is

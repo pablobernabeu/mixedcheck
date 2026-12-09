@@ -1,5 +1,5 @@
 {
-  "description": "Plans checked in the four stages of validate_plan(): the version, and the rules in code E1321, E6101 and E7301 to E7309 (fixtures/conformance/plans/README.md).",
+  "description": "Plans checked in the four stages of validate_plan(): the version, the structure against plan.schema.json and the rules in code E1321, E6101, E7301 to E7309, E7318 and E7319 (fixtures/conformance/plans/README.md).",
   "cases": [
     {
       "id": "plans-validate-001",
@@ -234,10 +234,15 @@
     },
     {
       "id": "plans-validate-018",
-      "description": "A grouping factor of the ceiling repeats an earlier one.",
+      "description": "A grouping factor of the ceiling repeats an earlier one, so that the ceiling also fails to list the factors of its IR each once (E7318).",
       "plan": "validate/018.json",
       "expected": {
         "issues": [
+          {
+            "code": "E7318",
+            "message": "The grouping factors at /ceiling/factors are not those of the random terms of the ceiling's IR, each once and in IR order.",
+            "pointer": "/ceiling/factors"
+          },
           {
             "code": "E7308",
             "message": "The grouping factor 'subject' at /ceiling/factors/1/factor is already described by an earlier entry.",
@@ -340,6 +345,150 @@
             "code": "E6101",
             "message": "The IR at /design/rungs/0/ir/fixed/terms/2 differs from what its own predictors and terms define.",
             "pointer": "/design/rungs/0/ir/fixed/terms/2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plans-validate-026",
+      "description": "A binomial family given as an argument, with verdicts that meet the necessary condition and an lme4 binding that calls glmer with the family_call binomial(link = \"logit\").",
+      "plan": "validate/026.json",
+      "expected": {
+        "issues": []
+      }
+    },
+    {
+      "id": "plans-validate-027",
+      "description": "A beta family, which lme4 cannot fit, so that its binding has no function and every rung is not_available.",
+      "plan": "validate/027.json",
+      "expected": {
+        "issues": []
+      }
+    },
+    {
+      "id": "plans-validate-028",
+      "description": "A binomial family with the link 'log', which is not its default: E1405.",
+      "plan": "validate/028.json",
+      "expected": {
+        "issues": [
+          {
+            "code": "E1405",
+            "message": "The value at /design/family/link must be 'logit'.",
+            "pointer": "/design/family/link"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plans-validate-029",
+      "description": "A binomial family with the source 'default', which only gaussian may have: E1405.",
+      "plan": "validate/029.json",
+      "expected": {
+        "issues": [
+          {
+            "code": "E1405",
+            "message": "The value at /design/family/name must be 'gaussian'.",
+            "pointer": "/design/family/name"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plans-validate-030",
+      "description": "A design section without the family: E1402.",
+      "plan": "validate/030.json",
+      "expected": {
+        "issues": [
+          {
+            "code": "E1402",
+            "message": "The object at /design lacks the required member 'family'.",
+            "pointer": "/design"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plans-validate-031",
+      "description": "An lme4 binding and a brms binding, which calls brm with its family_call, the default priors of brms, the sampler NUTS and the name that its encodings rename.",
+      "plan": "validate/031.json",
+      "expected": {
+        "issues": []
+      }
+    },
+    {
+      "id": "plans-validate-032",
+      "description": "A plan of the Python package whose response has the transform 'log', with a statsmodels binding that calls MixedLM and records the transform as response_transform.",
+      "plan": "validate/032.json",
+      "expected": {
+        "issues": []
+      }
+    },
+    {
+      "id": "plans-validate-033",
+      "description": "The ceiling lists its grouping factors in an order other than that of its IR.",
+      "plan": "validate/033.json",
+      "expected": {
+        "issues": [
+          {
+            "code": "E7318",
+            "message": "The grouping factors at /ceiling/factors are not those of the random terms of the ceiling's IR, each once and in IR order.",
+            "pointer": "/ceiling/factors"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plans-validate-034",
+      "description": "The ceiling lists one of the two grouping factors of its IR.",
+      "plan": "validate/034.json",
+      "expected": {
+        "issues": [
+          {
+            "code": "E7318",
+            "message": "The grouping factors at /ceiling/factors are not those of the random terms of the ceiling's IR, each once and in IR order.",
+            "pointer": "/ceiling/factors"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plans-validate-035",
+      "description": "A family taken from the declared measurement of the response for a design without a response.",
+      "plan": "validate/035.json",
+      "expected": {
+        "issues": [
+          {
+            "code": "E7319",
+            "message": "The family at /design/family/source is taken from the declared measurement of the response, but rung 0 has no response.",
+            "pointer": "/design/family/source"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plans-validate-036",
+      "description": "A protected random intercept, with the reason replication_unit, that names a variable: E1414.",
+      "plan": "validate/036.json",
+      "expected": {
+        "issues": [
+          {
+            "code": "E1414",
+            "message": "The array at /design/protected/0/variables has more than 0 items.",
+            "pointer": "/design/protected/0/variables"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plans-validate-037",
+      "description": "A protected slope, with the reason focal_slope, without variables: E1413.",
+      "plan": "validate/037.json",
+      "expected": {
+        "issues": [
+          {
+            "code": "E1413",
+            "message": "The array at /design/protected/0/variables has fewer than 1 items.",
+            "pointer": "/design/protected/0/variables"
           }
         ]
       }

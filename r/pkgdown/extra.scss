@@ -1,0 +1,924 @@
+// ---------------------------------------------------------------------------
+// Meridian — the shared documentation brand for Pablo Bernabeu's packages.
+//
+// An editorial, academic-press identity layered on top of pkgdown's Bootstrap 5
+// scaffolding: a deep-navy ink, a teal primary, a warm amber accent and a warm
+// paper background, with a Spectral / Inter / JetBrains Mono type system. The
+// data-figure palette (viridis) is deliberately left alone.
+//
+// This file is additive. It sets brand tokens as CSS custom properties, maps
+// them onto Bootstrap's own --bs-* variables so the existing components inherit
+// them, and restyles a few surfaces (navbar, hero, cards, footer). It does not
+// remove or rename any pkgdown structure. The twin mkdocs site carries the same
+// tokens in docs/stylesheets/brand.css.
+//
+// Per-package accent: override --brand-primary / --brand-primary-ink below (for
+// example depictr's blue) to retune the family without touching the layout.
+// ---------------------------------------------------------------------------
+
+:root {
+  // Core palette (sampled from the hex logos: navy ground, teal edge, warm accent)
+  --brand-ink:          #0E2233;  // deep navy — navbar, footer, dark ground
+  --brand-ink-raised:   #16324a;  // raised navy surface
+  --brand-teal:         #21A6A6;  // brand teal — borders, edges, dark-mode links
+  --brand-primary:      #0F6E6E;  // accessible deep teal — links, buttons (light)
+  --brand-primary-ink:  #0B5757;  // pressed
+  --brand-teal-light:   #5BC7C7;  // teal for dark backgrounds
+  --brand-amber:        #E8A33D;  // warm accent — the App link, hover, rules
+  --brand-amber-light:  #F2B860;
+  --brand-amber-dark:   #9C5A00;  // AA-contrast amber for link hover on light paper
+  --brand-paper:        #FBFAF6;  // warm off-white page
+  --brand-card:         #FFFFFF;
+  --brand-border:       #E7E1D5;  // warm hairline
+  --brand-body:         #1D2A32;  // ink body text
+  --brand-muted:        #5A6771;
+
+  // Type system
+  --bs-body-font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+                          Roboto, Helvetica, Arial, sans-serif;
+  --bs-font-monospace:   "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+                          Consolas, "Liberation Mono", monospace;
+  --brand-heading-font:  "Spectral", Georgia, "Times New Roman", serif;
+}
+
+// --- Light mode surface -----------------------------------------------------
+[data-bs-theme="light"] {
+  --bs-body-bg:          var(--brand-paper);
+  --bs-body-color:       var(--brand-body);
+  --bs-secondary-color:  var(--brand-muted);
+  --bs-link-color:       var(--brand-primary);
+  --bs-link-color-rgb:   15, 110, 110;
+  --bs-link-hover-color: var(--brand-amber-dark);
+  --bs-border-color:     var(--brand-border);
+  --bs-emphasis-color:   var(--brand-ink);
+}
+
+// --- Dark mode surface ------------------------------------------------------
+[data-bs-theme="dark"] {
+  --brand-paper:  #0B1B29;
+  --brand-card:   #12283C;
+  --brand-border: #23415c;
+  --brand-body:   #D7E0E6;
+  --brand-muted:  #8CA1AE;
+
+  --bs-body-bg:          #0B1B29;
+  --bs-body-color:       #D7E0E6;
+  --bs-secondary-color:  #8CA1AE;
+  --bs-link-color:       var(--brand-teal-light);
+  --bs-link-color-rgb:   91, 199, 199;
+  --bs-link-hover-color: var(--brand-amber-light);
+  --bs-border-color:     #23415c;
+  --bs-emphasis-color:   #FFFFFF;
+}
+
+body {
+  font-family: var(--bs-body-font-family);
+  font-size: 1.02rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+// --- Headings: Spectral, the editorial signal -------------------------------
+h1, h2, h3, h4, h5, h6,
+.navbar-brand,
+.template-home .page-header h1 {
+  font-family: var(--brand-heading-font);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--brand-ink);
+}
+[data-bs-theme="dark"] h1,
+[data-bs-theme="dark"] h2,
+[data-bs-theme="dark"] h3,
+[data-bs-theme="dark"] h4 { color: #EAF1F4; }
+// The home hero title carries a higher-specificity light-mode colour (below),
+// so its dark-mode colour must match that specificity to take effect; without
+// this the wordmark stays deep-navy on the dark page and all but disappears.
+[data-bs-theme="dark"] .template-home .page-header h1 { color: #EAF1F4; }
+
+h1 { font-size: 2.35rem; }
+h2 {
+  font-size: 1.6rem;
+  margin-top: 2.4rem;
+  padding-bottom: .3rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+h3 { font-size: 1.25rem; margin-top: 1.8rem; }
+
+// The parenthetical language tag in the hero title, e.g. "scopusflow (R)"
+.template-home .page-header h1 small,
+.template-home .page-header h1 .language-tag {
+  font-family: var(--bs-body-font-family);
+  font-weight: 400;
+  color: var(--brand-muted);
+  font-size: .55em;
+  letter-spacing: 0;
+}
+
+// ---------------------------------------------------------------------------
+// Page layout — keep the content row centred inside its container
+// ---------------------------------------------------------------------------
+// pkgdown caps the prose column at 50rem so a line never becomes unreadably
+// long, and from 1400px up it adds a 5rem gutter in front of the table of
+// contents. Neither the cap nor the gutter narrows the surrounding .row, so the
+// two columns sit flush against its left edge and every pixel they do not use
+// piles up on the right. Measured on an article page at a 1920px viewport, the
+// content began 292.5px from the left edge and ended 402.5px from the right.
+// pkgdown compensates only between 1200px and 1399px, where its own stylesheet
+// sets justify-content: space-evenly; above and below that band the page is
+// visibly off-centre. Pages with no table of contents are further out still,
+// because the empty three-column slot is never reclaimed: the article index
+// measured 300px against 820px at the same viewport.
+//
+// Fill the container instead, which is already centred. Where a table of
+// contents is present the spare width goes into the middle gutter, so the two
+// columns keep their existing alignment with the navbar brand and the navbar's
+// right-hand items. Where there is none, the prose column takes the full row
+// and centres itself once it reaches the 50rem cap. Below the md breakpoint the
+// row collapses to a single column and neither rule has anything to do.
+@media (min-width: 768px) {
+  body > .container > .row {
+    justify-content: space-between;
+  }
+
+  body > .container > .row:not(:has(> aside)) {
+    justify-content: center;
+
+    > main {
+      width: 100%;  // reclaim the empty sidebar slot, still capped at 50rem
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Navbar — always the deep-navy ink band with a teal underline, in both modes
+// ---------------------------------------------------------------------------
+.navbar {
+  background-color: var(--brand-ink) !important;
+  border-bottom: 3px solid var(--brand-teal);
+  --bs-navbar-color: rgba(255, 255, 255, .74);
+  --bs-navbar-hover-color: #ffffff;
+  --bs-navbar-active-color: #ffffff;
+  --bs-navbar-brand-color: #ffffff;
+  --bs-navbar-brand-hover-color: #ffffff;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .25);
+  --bs-navbar-toggler-border-color: rgba(255, 255, 255, .35);
+}
+// The band is navy in both modes, but Bootstrap draws the menu button that
+// replaces the links on narrow screens for the page's theme, which in light
+// mode left its bars dark on navy.
+.navbar .navbar-toggler-icon {
+  --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.85%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+.navbar .navbar-brand { color: #fff; font-weight: 600; letter-spacing: -0.01em; }
+.navbar .nav-link { color: rgba(255, 255, 255, .78); font-weight: 500; }
+.navbar .nav-link:hover,
+.navbar .nav-link:focus,
+.navbar .nav-link.active { color: #fff; }
+
+// Accent the App link (it carries the fa-play icon) in warm amber
+.navbar .nav-item:has(.fa-play) .nav-link,
+.navbar .nav-link:has(.fa-play) {
+  color: var(--brand-amber);
+  font-weight: 600;
+}
+// Focus as well as hover. The base rule above outweighs the navbar's shared
+// `.nav-link:focus` colour, so without naming focus here the App link was the
+// one navbar item that gave a keyboard user no answer at all.
+.navbar .nav-item:has(.fa-play) .nav-link:hover,
+.navbar .nav-item:has(.fa-play) .nav-link:focus,
+.navbar .nav-link:has(.fa-play):hover,
+.navbar .nav-link:has(.fa-play):focus { color: var(--brand-amber-light); }
+// Give the App link room to breathe before the search box that follows it.
+.navbar .navbar-nav .nav-item:has(.fa-play) { margin-right: .9rem; }
+
+// The icons in the navbar — the App link's play triangle, the GitHub mark, the
+// light switch — take their colour from the link that carries them. Pinned to a
+// fixed white, as they were, each icon ignored every state its own label
+// answered: the play triangle stayed white beside an amber label, and neither
+// the GitHub mark nor the light switch brightened under the pointer or under
+// keyboard focus.
+.navbar .navbar-nav .nav-link .fa { color: inherit; }
+
+// Bootstrap swaps the browser's focus outline for a soft glow in the theme
+// primary, which is a deep accent meant for a light page; on the navy band it
+// lands at about 1.2:1, so tabbing through the navbar showed nothing at all.
+// White reads on this ground in either mode, as the search field below assumes.
+.navbar .navbar-brand:focus-visible,
+.navbar .nav-link:focus-visible,
+.navbar .navbar-toggler:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .55);
+  border-radius: 5px;
+}
+
+// The search box sits inside the navy band in both modes, so it is dressed for
+// that ground rather than left to Bootstrap's form colours. Setting only its
+// text colour, as this file used to, left the field on `.form-control`'s own
+// ground, and that ground follows the page: navy in dark mode but warm paper in
+// light. In light mode the result was white text on near-white paper, about
+// 1.03:1, so the grey placeholder showed but whatever you typed was invisible.
+// Ground, border, placeholder, focus ring and the browser's own clear button
+// are now set together, so the field reads the same either way.
+.navbar #search-input {
+  background-color: rgba(255, 255, 255, .12);
+  // .40 rather than a fainter hairline: composited over the navy band that
+  // lands at about 3.7:1, the ratio WCAG asks of the visible boundary of a
+  // form control, whereas the field's own ground sits at only 1.5:1 against
+  // the band and cannot carry the edge on its own.
+  border-color: rgba(255, 255, 255, .40);
+  color: #fff;
+}
+.navbar #search-input::placeholder { color: rgba(255, 255, 255, .62); }
+.navbar #search-input:hover { background-color: rgba(255, 255, 255, .18); }
+.navbar #search-input:focus {
+  background-color: rgba(255, 255, 255, .18);
+  border-color: var(--brand-teal, var(--brand-violet, #21A6A6));
+  // A white ring rather than an accent one: the accent is a different hue on
+  // each site, and against the navy band white is the one glow that reads at
+  // the same strength on all of them.
+  box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .28);
+  color: #fff;
+}
+// Chrome and Edge draw the clear button of a type="search" field as a dark
+// mask, which all but disappears against the navy ground.
+.navbar #search-input::-webkit-search-cancel-button {
+  filter: invert(1);
+  opacity: .6;
+  cursor: pointer;
+}
+.navbar #search-input::-webkit-search-cancel-button:hover { opacity: 1; }
+
+// The results panel is a fixed 320px dropped from the LEFT edge of a field that
+// sits near the right of the navbar, so on any window narrower than about
+// 1300px it hangs off the side of the page — and the footer's full-bleed band
+// sets `body { overflow-x: hidden }`, so the overhang is clipped rather than
+// scrollable and the end of every result is simply cut off. Anchoring it to the
+// field's right edge keeps it on the page; the cap covers the narrow window
+// where even a right-aligned panel would not fit. The autocomplete library
+// writes `left: 0; right: auto` inline, and an inline declaration beats a
+// stylesheet one, so BOTH offsets need the !important — overriding only `left`
+// leaves `right: auto` in force and the panel simply falls back to where it was.
+.navbar .algolia-autocomplete .aa-dropdown-menu {
+  left: auto !important;
+  right: 0 !important;
+  max-width: calc(100vw - 1.5rem);
+}
+.navbar-nav .dropdown-menu { border-color: var(--bs-border-color); }
+// The released-version chip beside the wordmark carries Bootstrap's
+// `.text-muted`, whose grey is tuned for the paper page. The navbar is navy in
+// both modes, so in light mode the chip fell to 2.8:1 against it. The soft white
+// the search placeholder uses reads at 7:1 on this ground either way. The
+// `!important` answers Bootstrap's own, which the utility class carries.
+.navbar .nav-text,
+.navbar .text-muted { color: rgba(255, 255, 255, .62) !important; }
+
+// Dropdown rows: a clear brand-tinted hover, legible in both modes.
+.navbar .dropdown-menu {
+  --bs-dropdown-link-hover-bg: rgba(33, 166, 166, .14);
+  --bs-dropdown-link-hover-color: var(--brand-primary-ink);
+  --bs-dropdown-link-active-bg: var(--brand-primary);
+  --bs-dropdown-link-active-color: #fff;
+}
+[data-bs-theme="dark"] .navbar .dropdown-menu {
+  --bs-dropdown-link-hover-bg: rgba(91, 199, 199, .18);
+  --bs-dropdown-link-hover-color: #EAF1F4;
+}
+
+// ---------------------------------------------------------------------------
+// Home hero
+// ---------------------------------------------------------------------------
+.template-home .page-header {
+  border-bottom: none;
+  margin-bottom: 1.4rem;
+  padding-top: .5rem;
+}
+.template-home .page-header h1 { font-size: 2.9rem; margin-bottom: .2rem; }
+// On a phone the title shares a narrow column with the floated logo, and at
+// full size the package name broke in two.
+@media (max-width: 575.98px) {
+  .template-home .page-header h1 { font-size: 2.2rem; overflow-wrap: normal; }
+  .template-home img.logo { width: 96px; margin-left: 1rem; }
+}
+
+// The lead paragraph (first paragraph after the title) set larger and calmer,
+// which is how the mkdocs twin sets its tagline. pkgdown 2.x wraps the whole
+// README in a `div.section.level1`, so neither of the first two selectors
+// reaches that paragraph any more and the lead had quietly gone back to body
+// text; the third reaches through the wrapper. The first two are kept for the
+// older builds that put the paragraph directly in the column.
+.template-home main > .row > .col-md-9 > p:first-of-type,
+.template-home :is(.contents, main) > p:first-of-type,
+.template-home :is(.contents, main) > .section.level1 > p:first-of-type {
+  font-size: 1.18rem;
+  line-height: 1.6;
+  color: var(--brand-muted);
+}
+
+// Badges row. pkgdown caps the width of an image inside `main` but not of one
+// inside the sidebar, which is where the home page's status badges live, so
+// between the md and lg breakpoints the widest of them ran past the right edge
+// of a column only 156px wide. The footer's full-bleed band sets
+// `body { overflow-x: hidden }`, so the overhang was clipped rather than merely
+// off-screen: there was no way to scroll to it.
+.template-home :is(.contents, main) .badge,
+.template-home img[src*="badge"],
+aside img[src*="badge"] {
+  margin: 0 .15rem .35rem 0;
+  max-width: 100%;
+  height: auto;
+}
+
+// Logo in the hero
+.template-home .page-header img,
+img.logo { filter: drop-shadow(0 6px 18px rgba(14, 34, 51, .18)); }
+
+// ---------------------------------------------------------------------------
+// Sidebar (home + article table of contents)
+// ---------------------------------------------------------------------------
+#pkgdown-sidebar,
+aside {
+  font-size: .93rem;
+}
+#pkgdown-sidebar h2,
+aside h2 {
+  font-family: var(--bs-body-font-family);
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  font-weight: 600;
+  color: var(--brand-muted);
+  border-bottom: none;
+  margin-top: 1.4rem;
+}
+
+// Citation component. The CRAN DOI is shown as its full https://doi.org/ URL,
+// which the sidebar cannot break by itself, so the <wbr> hints in _pkgdown.yml
+// are its only break points: before the two slashes that follow doi.org and
+// before the last full stop, so no line ends in a full stop. At the size of the
+// Developers roles line, balanced, the link takes one or two lines from 216px
+// up and at most three in the 156px column between the md and lg breakpoints.
+// overflow-wrap guards against enlarged text, which could otherwise push one
+// piece of the URL past the column, where body's overflow-x: hidden clips it.
+// The rule and the next one match nothing until CRAN publishes the package,
+// since the DOI joins the sidebar and the badges on that day.
+aside .citation p:has(> a[href^="https://doi.org/"]) {
+  font-size: .875em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+// The DOI badge of the README and the home page serves GitHub and CRAN. pkgdown
+// copies every badge between the home page's badge markers into Dev status,
+// with no way to leave one out, and the Citation component already gives the
+// DOI as a link, so the badge is hidden here and the sidebar shows the DOI
+// once. The family's check_doi_display.py, run with --site, fails if pkgdown's
+// markup stops matching this selector. The check joins the site workflow on
+// the day the DOI appears.
+aside .dev-status li:has(> a[href^="https://doi.org/"]) {
+  display: none;
+}
+
+// ---------------------------------------------------------------------------
+// Reference index — treat each function group as a card
+// ---------------------------------------------------------------------------
+.template-reference-index .section {
+  background: var(--brand-card);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px;
+  padding: 1.1rem 1.3rem .4rem;
+  margin-bottom: 1.4rem;
+  box-shadow: 0 1px 2px rgba(14, 34, 51, .04);
+}
+// pkgdown floats the hex logo beside the index's one-line title, and the logo
+// reaches below the header's rule, so the first group card would start under
+// it. Clearing the float starts the card below the logo, with a little air.
+.template-reference-index .page-header img.logo { margin-bottom: .9rem; }
+.template-reference-index .page-header + .section { clear: right; }
+.template-reference-index .section > h2 {
+  margin-top: .2rem;
+  // The lead below is a subtitle to this title, so it sits just under it rather
+  // than a heading's usual gap away.
+  margin-bottom: .15rem;
+  border-bottom: none;
+  color: var(--brand-primary);
+}
+[data-bs-theme="dark"] .template-reference-index .section > h2 { color: var(--brand-teal-light); }
+// The lead under a group title is that group's subtitle, so it is set in a
+// softened version of the title's own colour rather than in body ink: near
+// enough to read as part of the heading, far enough not to compete with it.
+// color-mix follows a plain declaration of the muted grey, so a browser that
+// cannot compute the mix still gets a deliberate colour rather than none. The
+// accent is named per package, teal on most sites and violet on lexsync, so the
+// dark rule reaches it through a fallback chain.
+.template-reference-index .section-desc p {
+  margin-top: 0;
+  font-size: .95rem;
+  line-height: 1.5;
+  color: var(--brand-muted);
+  color: color-mix(in srgb, var(--brand-primary) 68%, var(--brand-muted));
+}
+[data-bs-theme="dark"] .template-reference-index .section-desc p {
+  color: color-mix(in srgb,
+    var(--brand-teal-light, var(--brand-violet-light)) 65%, var(--brand-muted));
+}
+// The lead belongs to the entries below it, so set it close to them rather than
+// a full paragraph away.
+.template-reference-index .section-desc p:last-child { margin-bottom: .35rem; }
+// pkgdown can emit a group as a heading section (with an empty dl) followed
+// by a headless section holding the functions; joined here so heading and
+// functions read as one card.
+.template-reference-index .section.level2:has(> h2):has(+ .section.level2 > dl:first-child) {
+  margin-bottom: 0;
+  border-bottom: none;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  // Nonzero padding, or the description's bottom margin collapses out of the
+  // card and reopens the gap this rule closes.
+  padding-bottom: .1rem;
+}
+.template-reference-index .section.level2:not(:has(> h2)) {
+  margin-top: 0;
+  border-top: none;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  // The card's 1.1rem top padding is meant for a card that opens with a
+  // heading. This half opens directly under one, so there the padding reads as
+  // a gap between a subtitle and the functions it introduces.
+  padding-top: .35rem;
+}
+.template-reference-index .section > dl:empty { display: none; }
+
+.template-reference-index .section > h2::before {
+  content: "";
+  display: inline-block;
+  width: .55rem; height: .55rem;
+  margin-right: .55rem;
+  border-radius: 2px;
+  background: var(--brand-amber);
+  vertical-align: middle;
+}
+
+// ---------------------------------------------------------------------------
+// Code
+// ---------------------------------------------------------------------------
+// Ligatures off, as on the mkdocs twin: an arrow drawn for '<-' is not what a
+// reader types.
+code, pre, kbd, samp { font-family: var(--bs-font-monospace); font-variant-ligatures: none; }
+code { font-size: .875em; }
+pre {
+  background: var(--brand-ink);
+  color: #E7EDF0;
+  border-radius: 10px;
+  border: 1px solid rgba(33, 166, 166, .25);
+  padding: .85rem 1rem;
+  // Source and output share one size a step below the prose: at prose size
+  // the wide monospace made output blocks read outsized next to their code,
+  // and a typical source line overflowed the narrower home and article
+  // columns. Long lines scroll inside the block where they cannot fit.
+  font-size: .85rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  max-width: 100%;
+}
+// Bootstrap's dark theme ships its own `[data-bs-theme="dark"] pre` rule, which
+// outranks a bare `pre` selector. Without restating the ground at that weight
+// the block loses the navy in dark mode and falls back to Bootstrap's
+// translucent grey, so source and output stop matching the rest of the family.
+[data-bs-theme="dark"] pre { background: var(--brand-ink); color: #E7EDF0; }
+pre code { color: inherit; background: none; }
+// The inline-code rule above (.875em) must not compound inside blocks: any
+// code nested in a pre carries the same absolute size as the pre itself.
+pre code { font-size: .85rem; }
+// pkgdown keeps the printed output of a reference example inside the source
+// block, and a long line of it made the whole block scroll. The output lines
+// wrap here under their '#>', as the output blocks of the guides wrap, and
+// keep the comment style that tells them from the code.
+.template-reference-topic pre.sourceCode code span.r-out.co {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: inline-block;
+  width: 100%;
+  padding-left: 3ch;
+  text-indent: -3ch;
+}
+// The pre's overflow-x makes it a block formatting context, which shrinks
+// beside the floated hex logo; without the same treatment the copy button's
+// wrapper stays full width and the button strands outside the block.
+div.sourceCode { display: flow-root; }
+
+// On a phone pkgdown widens a code block to the gutter, but it does so with
+// `div > div > pre`, which asks the block to sit exactly two divs deep. A source
+// block usually does; the bare pre knitr writes the output into usually does
+// not, so a block and the output printed beneath it ended up twelve pixels apart
+// — and which of the two moved depended on how deep the section happened to be.
+// Every block in the prose gets the same treatment here, so a pair still reads
+// as a pair.
+@media (max-width: 575.98px) {
+  :is(.contents, main) pre {
+    margin-left: calc(var(--bs-gutter-x) * -.5);
+    margin-right: calc(var(--bs-gutter-x) * -.5);
+    // The max-width of every pre would otherwise hold the block to the column,
+    // so it moved left by the gutter without growing into the right one.
+    max-width: none;
+  }
+}
+:not(pre) > code {
+  background: rgba(33, 166, 166, .10);
+  color: var(--brand-primary-ink);
+  border-radius: 4px;
+  padding: .1rem .35rem;
+}
+[data-bs-theme="dark"] :not(pre) > code { color: var(--brand-teal-light); background: rgba(91, 199, 199, .12); }
+
+// The code block is deep-navy in BOTH modes, but pkgdown's light-mode syntax
+// colours are tuned for a light background and wash out on it (comments come
+// out near-black, for instance). Re-map the tokens to one high-contrast,
+// brand-coherent palette that reads the same in light and dark.
+//
+// The theme has to be named as well as the block. `pre.sourceCode code span.X`
+// weighs exactly what pkgdown's `[data-bs-theme="dark"] pre code span.X` weighs,
+// and pkgdown appends its dark colours after this file, so on a tie of
+// specificity order handed dark mode back to pkgdown: comments came out
+// near-white, louder than the code they annotate, and the keywords, strings and
+// constants bore no relation to the same block seen in light mode. Adding the
+// theme to the selector settles it on specificity instead.
+//
+// The block need not carry `.sourceCode` either. A fence written with no
+// language still goes through downlit, which emits the same `fu`/`va`/`op`
+// spans but leaves the `<pre>` bare, so such a block took the output ground set
+// further down (raised navy) while its tokens kept pkgdown's light palette:
+// measured 1.43:1 for a variable and 2.05:1 for a function call on lexsync,
+// scopusflow and theoryforge. `:not(.sourceCode)` carries the same weight as
+// `.sourceCode`, so both halves outrank pkgdown in both themes.
+pre.sourceCode code,
+pre:not(.sourceCode) code,
+[data-bs-theme="dark"] pre.sourceCode code,
+[data-bs-theme="dark"] pre:not(.sourceCode) code {
+  span.co, span.do { color: #8FA9B5; font-style: italic; }              // comments
+  span.st, span.sc, span.ss, span.vs, span.ch, span.bu,
+  span.im { color: #9DE0A6; }                                           // strings
+  span.fu { color: #F2B860; }                                           // function calls
+  span.kw, span.cf, span.dt { color: #F2B860; font-weight: 600; }       // keywords, control
+  span.op { color: #AAB7BF; }                                           // operators
+  span.dv, span.fl, span.bn, span.an, span.in { color: #CBD6A6; }       // numbers
+  span.cn, span.cv, span.at, span.ot { color: #6FD3D3; }                // constants (TRUE/NULL), args
+  span.va { color: #DCE6EC; }                                           // variables
+  span.al, span.er, span.wa { color: #F0888F; }                         // warnings, errors
+  span.pp { color: #D6C2E8; }                                           // preprocessor
+}
+
+// ---------------------------------------------------------------------------
+// Blockquotes / callouts (notes and asides in the guides)
+// ---------------------------------------------------------------------------
+blockquote {
+  border-left: 3px solid var(--brand-amber);
+  background: rgba(232, 163, 61, .07);
+  padding: .75rem 1rem;
+  border-radius: 0 8px 8px 0;
+  color: var(--brand-body);
+}
+blockquote p:last-child { margin-bottom: 0; }
+
+// ---------------------------------------------------------------------------
+// Tables
+// ---------------------------------------------------------------------------
+:is(.contents, main) table, table.table {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  // A wide table scrolls inside its own box on a narrow viewport instead of
+  // stretching the page; fit-content keeps a narrow table at its natural
+  // width despite the block display.
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-bottom: 1.6rem;
+  // A step below the prose and level with the code blocks, so a data table
+  // reads as data rather than body text; this also lets more columns sit in
+  // the column before the box has to scroll. Lining figures keep the digit
+  // columns aligned. The mkdocs twin lands at the same size (~13.6px).
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+// Tighter cells than the Bootstrap default fit more of a wide table into the
+// column before it scrolls, without shrinking the type below a readable size.
+:is(.contents, main) table th, :is(.contents, main) table td,
+table.table th, table.table td {
+  padding: .4rem .55rem;
+}
+// A caption is neither a th nor a td, so the cell inset above never reached it:
+// the note under a table began .55rem to the left of the first column it
+// describes, which reads as a missing margin. Bootstrap drops the caption below
+// the table and gives it vertical padding only, so only the horizontal inset is
+// wanted here.
+:is(.contents, main) table caption,
+table.table caption {
+  padding-left: .55rem;
+  padding-right: .55rem;
+}
+:is(.contents, main) table thead th, table.table thead th {
+  background: var(--brand-ink);
+  color: #fff;
+  font-family: var(--bs-body-font-family);
+  font-weight: 600;
+  border-bottom: none;
+}
+// --brand-ink is the page itself on the dark theme, so the header band measured
+// 1.08:1 against it and vanished; with the bottom border switched off just above
+// there was then nothing at all between the column titles and the first row of
+// data. The raised navy gives the band back and the accent draws the boundary.
+[data-bs-theme="dark"] :is(.contents, main) table thead th,
+[data-bs-theme="dark"] table.table thead th {
+  background: var(--brand-ink-raised);
+  border-bottom: 2px solid var(--brand-teal, var(--brand-violet, #21A6A6));
+}
+:is(.contents, main) table td code, :is(.contents, main) table th code { white-space: nowrap; }
+// A header cell is the one place in the prose where inline code sits on the navy
+// ink rather than on the paper, so it cannot keep the deep accent it wears
+// everywhere else: on the band that measures about 1.7:1. White on a faint tint
+// keeps it reading as a code chip. Note the `code` is a child of the `th`, so a
+// descendant form such as `th :not(pre) > code` would match nothing.
+:is(.contents, main) table thead th code,
+table.table thead th code {
+  color: #fff;
+  background: rgba(255, 255, 255, .16);
+}
+
+// Breathing room beneath figures (a plot renders as a lone image in its
+// paragraph).
+:is(.contents, main) p > img:only-child { margin-bottom: .7rem; }
+
+// The home hero comes from README.Rmd rather than from a knitr chunk pkgdown
+// post-processes, so it never receives the `r-plt` class that pkgdown's own
+// dark-mode figure rule keys on, and it would otherwise stay a white slab
+// against the navy page. Apply the same transform here so it inverts with
+// every other figure on the site. Scoped by src, since the transparent hex
+// logo and the remote shields.io badges must be left alone.
+[data-bs-theme="dark"] .template-home img[src*="figures/README-"] {
+  filter: invert(100%) hue-rotate(180deg);
+}
+
+// ---------------------------------------------------------------------------
+// Buttons / links inside content
+// ---------------------------------------------------------------------------
+.btn-primary {
+  --bs-btn-bg: var(--brand-primary);
+  --bs-btn-border-color: var(--brand-primary);
+  --bs-btn-hover-bg: var(--brand-primary-ink);
+  --bs-btn-hover-border-color: var(--brand-primary-ink);
+  --bs-btn-active-bg: var(--brand-primary-ink);
+}
+// Outline buttons (the About page's Copy and Download .bib controls) take their
+// colour from --bs-primary, the deep accent, which is too dark on the navy
+// dark-mode page; use the light teal so the control stays legible.
+[data-bs-theme="dark"] .btn-outline-primary {
+  --bs-btn-color: var(--brand-teal-light);
+  --bs-btn-border-color: var(--brand-teal-light);
+  --bs-btn-hover-color: var(--brand-ink);
+  --bs-btn-hover-bg: var(--brand-teal-light);
+  --bs-btn-hover-border-color: var(--brand-teal-light);
+}
+a { text-underline-offset: .15em; }
+// Content links: underline on hover so the highlight is unmistakable in both
+// modes, on top of the amber hover colour set through --bs-link-hover-color.
+//
+// Buttons and heading anchors are excluded. A button already answers the
+// pointer by filling in, and an underline inside one reads as a mistake;
+// Bootstrap says as much with `.btn { text-decoration: none }`, but that sits
+// at specificity (0,1,0) and this selector at (0,2,1) outranked it, so the
+// About page's Copy and Download .bib controls grew an underline under the
+// pointer. A heading anchor holds no text to underline.
+:is(.contents, main) a:hover:not(.btn):not(.anchor),
+:is(#pkgdown-sidebar, aside) a:hover:not(.btn):not(.anchor) { text-decoration: underline; }
+
+// Stated for the focused and pressed states as well, and at a weight that beats
+// any later hover rule, so a button never carries a link's underline.
+:is(.contents, main) a.btn:hover,
+:is(.contents, main) a.btn:focus,
+:is(.contents, main) a.btn:active,
+:is(#pkgdown-sidebar, aside) a.btn:hover,
+.btn:hover, .btn:focus, .btn:active { text-decoration: none; }
+
+// ---------------------------------------------------------------------------
+// Footer — the deep-navy signature band
+// ---------------------------------------------------------------------------
+footer {
+  margin-top: 3rem;
+  // pkgdown gives the footer a 1rem bottom margin, which showed as a strip of
+  // page colour under the band.
+  margin-bottom: 0;
+  // Full-bleed: the navy band and its content span the whole viewport,
+  // escaping pkgdown's centred container, and the two footer sentences
+  // read as left-aligned rows.
+  display: block;
+  // 100vw counts the scrollbar, so the band came out fifteen pixels wider than
+  // the viewport and hung seven past each edge. extra.js measures the scrollbar
+  // and publishes it as --scrollbar-width, which takes those pixels back; where
+  // the script has not run the fallback is the old 100vw, so the band is never
+  // narrower than the window.
+  width: calc(100vw - var(--scrollbar-width, 0px));
+  margin-left: calc(50% - (100vw - var(--scrollbar-width, 0px)) / 2);
+  padding: 2rem clamp(1rem, 2.5vw, 2rem) 2.4rem;
+  background: var(--brand-ink);
+  border-top: 3px solid var(--brand-teal);
+  color: rgba(255, 255, 255, .78);
+}
+
+// A backstop, not the fix. The footer used to overshoot by the scrollbar width
+// and this clipped it, at the cost of eight pixels of phantom horizontal scroll
+// on every page and of a clip that hid anything else that overflowed — which is
+// how a clipped search panel and a badge running out of its column both went
+// unnoticed. The band is measured properly now; this stays only so that a page
+// content never grows a horizontal scrollbar, wide code blocks and tables having
+// their own.
+body { overflow-x: hidden; }
+
+// pkgdown's own stylesheet floats the two blocks side by side; both read
+// as full-width, left-aligned rows instead.
+footer .pkgdown-footer-left,
+footer .pkgdown-footer-right {
+  float: none;
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+footer .pkgdown-footer-right { margin-top: .3rem; }
+footer a { color: var(--brand-amber-light); }
+footer a:hover { color: #fff; }
+footer .pkgdown-footer-left,
+footer .pkgdown-footer-right { font-size: .92rem; }
+
+// Keep inline code readable inside the dark footer
+footer :not(pre) > code { background: rgba(255, 255, 255, .10); color: #E7EDF0; }
+
+// ---------------------------------------------------------------------------
+// Citation tools — the copy/download controls under the BibTeX block (About)
+// ---------------------------------------------------------------------------
+.citation-bibtex-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .75rem;
+}
+
+// ---------------------------------------------------------------------------
+// Scrollbars
+// ---------------------------------------------------------------------------
+// A wide code block, data table or output pane scrolls inside its own box (set
+// above). Give that scroll a branded, always-visible grip. Left to the browser
+// default the thumb is a mid-grey that all but vanishes against the deep-navy
+// code ground, so the bar reads as an empty gutter with no movable part, and
+// the increment arrows the OS paints on a styled bar do not scroll and read as
+// dead. Both the standard properties (Firefox) and the WebKit pseudo-elements
+// (Chrome, Edge, Safari) are set, so a clearly visible, well-proportioned
+// thumb — draggable, no dead arrow buttons — appears in every engine. The
+// colour is the package's bright accent: --brand-teal on most sites (retuned
+// to blue on depictr), falling back to --brand-violet on lexsync.
+pre,
+:is(.contents, main) table,
+table.table {
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand-teal, var(--brand-violet, #5BC7C7)) transparent;
+}
+pre::-webkit-scrollbar,
+:is(.contents, main) table::-webkit-scrollbar,
+table.table::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+pre::-webkit-scrollbar-track,
+:is(.contents, main) table::-webkit-scrollbar-track,
+table.table::-webkit-scrollbar-track { background: transparent; }
+pre::-webkit-scrollbar-thumb,
+:is(.contents, main) table::-webkit-scrollbar-thumb,
+table.table::-webkit-scrollbar-thumb {
+  background-color: var(--brand-teal, var(--brand-violet, #5BC7C7));
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 7px;
+}
+pre::-webkit-scrollbar-thumb:hover,
+:is(.contents, main) table::-webkit-scrollbar-thumb:hover,
+table.table::-webkit-scrollbar-thumb:hover { background-color: var(--brand-teal-light, var(--brand-violet-light, #8AD3D3)); }
+pre::-webkit-scrollbar-corner,
+:is(.contents, main) table::-webkit-scrollbar-corner,
+table.table::-webkit-scrollbar-corner { background: transparent; }
+
+// ---------------------------------------------------------------------------
+// Output blocks
+// ---------------------------------------------------------------------------
+// The vignettes set `comment = ""`, so an output line carries no `#>` marker
+// and the block itself has to show that it is output. knitr splits output off
+// into a bare <pre>, highlighted source always being wrapped in div.sourceCode,
+// which gives the hook: a raised navy surface a step above the source ground,
+// with an accent rule down the left edge, set close under the block it belongs
+// to so that the two read as a pair. The accent falls back through the family's
+// palettes, lexsync naming its bright accent violet rather than teal.
+//
+// Reference pages are left alone on purpose. pkgdown interleaves their input
+// and output line by line inside one block, and there the `#>` marker is what
+// tells the two apart.
+:is(.contents, main) div.sourceCode + pre { margin-top: -0.5rem; }
+:is(.contents, main) pre:not(.sourceCode) {
+  background: var(--brand-ink-raised);
+  border-color: rgba(33, 166, 166, .18);
+  // The accent rule is painted inside the box rather than added to the border.
+  // At 3px where the source block above has 1px it pushed the output text two
+  // pixels to the right of the code it belongs to, and on a monospace column
+  // that step is visible; an inset shadow takes no layout space at all.
+  box-shadow: inset 3px 0 0 var(--brand-teal, var(--brand-violet, #21A6A6));
+  // A chunk that prints its own text, a generated Graphviz DOT source say,
+  // cannot be divided line by line at the source, so let output wrap rather
+  // than force a horizontal scroll. Source keeps its exact layout: its long
+  // lines were shortened at the source, and anything still too wide to fit
+  // scrolls under the branded scrollbar.
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// ---------------------------------------------------------------------------
+// Bibliographies — hanging indent
+// ---------------------------------------------------------------------------
+// A reference list is read by running the eye down the author surnames, which
+// only works if the first line of each entry is the one at the left margin.
+// That is the APA convention and it is what a reader of this field expects.
+//
+// Two shapes are covered: a vignette's own `## References` section, where the
+// entries are the paragraphs following that heading, and the standalone
+// References article, whose entries are wrapped in a `.references` div because
+// there is no heading to anchor to.
+:is(.contents, main) {
+  h2#references ~ p,
+  .references p {
+    padding-left: 2.2em;
+    text-indent: -2.2em;
+    // A long DOI cannot be broken mid-token by default, and an unbroken one
+    // would push past the hanging indent it is meant to sit inside.
+    overflow-wrap: anywhere;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Print
+// ---------------------------------------------------------------------------
+// A browser prints text colours but leaves backgrounds out unless the reader
+// asks for them, and it prints whichever theme was on screen. Every ground this
+// file darkens — the code and output blocks, the table header band, the navbar,
+// the footer — therefore reaches the paper as bare white still carrying the
+// light text written for a dark ground, so a reader in dark mode printed blank
+// code blocks and an empty header row. Print is ink on paper: the chrome goes,
+// since a navigation bar has nothing to say on a sheet, and everything else is
+// restated in black. Syntax colour goes too, the palette having been mapped for
+// the navy ground rather than for paper.
+@media print {
+  .navbar,
+  footer,
+  .btn-copy-ex { display: none !important; }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  pre,
+  [data-bs-theme="dark"] pre,
+  :is(.contents, main) pre:not(.sourceCode) {
+    background: #fff !important;
+    color: #000 !important;
+    border: 1px solid #767676 !important;
+    white-space: pre-wrap;
+  }
+  pre code,
+  pre code span { color: #000 !important; }
+
+  :is(.contents, main) table thead th,
+  table.table thead th {
+    background: #fff !important;
+    color: #000 !important;
+    border-bottom: 1px solid #000 !important;
+  }
+
+  :not(pre) > code {
+    background: none !important;
+    color: #000 !important;
+  }
+
+  a { color: #000; }
+
+  // The dark theme states several colours directly rather than through a
+  // variable, and a direct colour survives on to the paper: the headings, the
+  // home wordmark and the reference-index group titles would all print
+  // near-white on white.
+  [data-bs-theme="dark"] h1,
+  [data-bs-theme="dark"] h2,
+  [data-bs-theme="dark"] h3,
+  [data-bs-theme="dark"] h4,
+  [data-bs-theme="dark"] .template-home .page-header h1,
+  [data-bs-theme="dark"] .template-reference-index .section > h2 { color: #000 !important; }
+  [data-bs-theme="dark"] .template-reference-index .section-desc p { color: #333 !important; }
+
+  pre, table, figure, img { break-inside: avoid; }
+}

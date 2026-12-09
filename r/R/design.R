@@ -5,11 +5,19 @@
 
 #' Build the design matrices of an IR
 #'
-#' Builds, for the data, the design and analysis samples of an IR that
-#' [formula_ir()] returned and the matrices and vectors of the model: the
-#' fixed-effects matrix X, with the columns that the sequential rule drops
-#' named separately, the random-effects matrix Z and the response, trials,
-#' offset and weight vectors.
+#' Builds, for the data, the design and analysis samples of an intermediate
+#' representation (IR) that [formula_ir()] returned and the matrices and
+#' vectors of the model: the fixed-effects matrix X, with the columns that the
+#' sequential rule drops named separately, the random-effects matrix Z and the
+#' response, trials, offset and weight vectors. Unlike [audit()],
+#' `design_matrices()` and [design_samples()] keep no record of reading the
+#' outcome. The analysis sample depends on which values of the response are
+#' missing, and `design_matrices()` also returns the response and trials
+#' vectors. While the outcome must stay unread, as before a study is registered,
+#' call them on data whose response column, and trials column if any, holds only
+#' `NA` of the column's type, such as `NA_real_` for numbers. The analysis
+#' sample is then empty, and the design sample, which depends on neither column,
+#' is unchanged.
 #'
 #' The design sample holds the rows in which no column that the IR reads is
 #' missing, other than the response and the trials column, and no sample
@@ -19,13 +27,14 @@
 #' [design_samples()] gives the two samples alone. X and Z have one row for
 #' each row of the design sample, in the order of the data. X has the
 #' fixed-part columns of the IR, computed in double arithmetic in the order
-#' the IR specification fixes, and the sequential rule drops each column
-#' whose values are all 0 or whose residual after projection onto the columns
-#' kept before it is at most 1e-7 times its norm, once the column is divided
-#' by its largest absolute value. Z has, for each random term in IR order, one
-#' column for each level of its grouping factor in the design sample and
-#' each column of the term, the columns of one level together, with one
-#' stored entry for each row and column of the term, zero or not.
+#' that the IR specification fixes. The sequential rule drops each column
+#' whose values are all 0, or whose residual after projection onto the
+#' columns kept before it is at most 1e-7 times its norm, once the column is
+#' divided by its largest absolute value. Z has, for each random term in IR
+#' order, one column for each level of its grouping factor in the design
+#' sample and each column of the term, with the columns of one level
+#' together. It stores one entry for each row and each column of the term,
+#' zero or not.
 #'
 #' @param ir An IR, as [formula_ir()] returns it with the data. Its version
 #'   and structure are checked, and a mean centring rule must hold its
@@ -34,8 +43,8 @@
 #'   rules of [formula_ir()].
 #' @return A list with these elements:
 #'   * `design_sample` and `analysis_sample`: the rows of `data` in each
-#'     sample, as integer row numbers counted from 1. The Python package
-#'     counts them from 0.
+#'     sample, as integer row numbers counted from 1 (from 0 in the Python
+#'     package).
 #'   * `x`: a double matrix with one row for each row of the design sample
 #'     and one column for each column of the fixed part, named as in the IR.
 #'   * `x_columns`: the names of the columns of `x`, in order.
@@ -47,8 +56,8 @@
 #'     columns `term`, the position of its random term in `ir$random`,
 #'     counted from 1 (from 0 in Python), `level`, the label of its level,
 #'     which for several grouping variables joins their labels by ':', with
-#'     each '\\' and ':' in a label preceded by '\\', and `column`, the
-#'     name of the column of the random term.
+#'     each backslash and ':' in a label preceded by a backslash, and
+#'     `column`, the name of the column of the random term.
 #'   * `response` and `trials`: double vectors with one value for each row
 #'     of the analysis sample, or `NULL`. The response is the response
 #'     itself, its natural logarithm for the transform 'log', 1 and 0 for
@@ -60,21 +69,28 @@
 #'     The offset is the sum of the offsets in IR order, with the natural
 #'     logarithm for the transform 'log'.
 #' @section Errors: A problem is signalled as an error of class
-#'   `mixedcheck_error` with one issue: E6073 for NaN or an infinity in a
-#'   numeric column that the IR reads in a row of the design sample, other
-#'   than the response and the trials column, checked by column in
-#'   code-point order, then E6077 for the first column of X and then of Z
-#'   with a value that is not finite, such as a product beyond the largest
-#'   double, E6071 for the logarithm of a value that is not
-#'   positive in an offset, in IR order, E6072 for a weight that is not
-#'   positive, E6073 for NaN or an infinity in the response and then the
-#'   trials column in a row of the analysis sample, E6078 for events or
-#'   trials of a response with a trials column that are not integers with
-#'   0 <= events <= trials and E6071 for a response written with log(). An
-#'   IR that is not valid gives the codes of the schema area. Data that do
-#'   not hold the columns or levels of the IR, and
-#'   an IR whose columns or reference levels name a level that is not among
-#'   the levels of their predictor, give an ordinary error.
+#'   `mixedcheck_error` with one issue, from the first of these checks that
+#'   fails:
+#'
+#'   * E6073 for NaN or an infinity in a numeric column that the IR reads in
+#'     a row of the design sample, other than the response and the trials
+#'     column, checked by column in code-point order.
+#'   * E6077 for the first column of X and then of Z with a value that is not
+#'     finite, such as a product beyond the largest double.
+#'   * E6071 for the logarithm of a value that is not positive in an offset,
+#'     in IR order.
+#'   * E6072 for a weight that is not positive.
+#'   * E6073 for NaN or an infinity in the response and then the trials
+#'     column in a row of the analysis sample.
+#'   * E6078 for events or trials of a response with a trials column that
+#'     are not integers with 0 <= events <= trials.
+#'   * E6071 for the logarithm of a value that is not positive in a response
+#'     written with log().
+#'
+#'   An IR that is not valid gives the codes of the schema area. Data that do
+#'   not hold the columns or levels of the IR, and an IR whose columns or
+#'   reference levels name a level that is not among the levels of their
+#'   predictor, give an ordinary error.
 #' @seealso [formula_ir()], [design_samples()].
 #' @export
 #' @examples
@@ -169,11 +185,19 @@ design_build <- function(ir, model, table) {
 
 #' The design and analysis samples of an IR
 #'
-#' Determines, for the data, the design and analysis samples of an IR that
-#' [formula_ir()] returned, without building the design matrices. The samples
-#' are determined before X, Z and the vectors, so this function reports them
-#' even when [design_matrices()] would signal E6071, E6072, E6073 or E6077
-#' for the values of the rows.
+#' Determines, for the data, the design and analysis samples of an
+#' intermediate representation (IR) that [formula_ir()] returned, without
+#' building the design matrices. The samples are determined before X, Z and the
+#' vectors, so this function reports them even when [design_matrices()] would
+#' signal E6071, E6072, E6073 or E6077 for the values of the rows. Unlike
+#' [audit()], `design_samples()` and [design_matrices()] keep no record of
+#' reading the outcome. The analysis sample depends on which values of the
+#' response are missing, and [design_matrices()] also returns the response and
+#' trials vectors. While the outcome must stay unread, as before a study is
+#' registered, call them on data whose response column, and trials column if
+#' any, holds only `NA` of the column's type, such as `NA_real_` for numbers.
+#' The analysis sample is then empty, and the design sample, which depends on
+#' neither column, is unchanged.
 #'
 #' The design sample holds the rows in which no column that the IR reads is
 #' missing, other than the response and the trials column, and no sample
@@ -183,8 +207,8 @@ design_build <- function(ir, model, table) {
 #'
 #' @inheritParams design_matrices
 #' @return A list with the elements `design_sample` and `analysis_sample`:
-#'   the rows of `data` in each sample, as integer row numbers counted from
-#'   1. The Python package counts them from 0.
+#'   the rows of `data` in each sample, as integer row numbers counted from 1
+#'   (from 0 in the Python package).
 #' @section Errors: An IR that is not valid gives the codes of the schema
 #'   area. Data that do not hold the columns or levels of the IR give an
 #'   ordinary error.

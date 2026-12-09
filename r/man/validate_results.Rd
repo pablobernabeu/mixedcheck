@@ -22,15 +22,16 @@ recomputed from the data, so \code{data} needs the keys of a sidecar.}
 
 \item{declaration}{\code{NULL}, or the declaration of the run, as
 \code{\link[=validate_declaration]{validate_declaration()}} accepts it, when the run had one. It is used
-with \code{data} alone.}
+only with \code{data}.}
 }
 \value{
 The document, invisibly: the value read from a file, in the form
 that \code{\link[=read_json_strict]{read_json_strict()}} returns, or the document given in memory.
 }
 \description{
-Validates a results document in the five stages of the results
-specification and stops after the first stage that finds a problem:
+Validates a results document in the five stages of the
+\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#results-document}{results specification}
+and stops after the first stage that finds a problem:
 reading in the data profile, the version at \verb{/results_version}, the
 structure against the results schema, the rules on findings and the access
 log, with the invariants of a shareable document, and the rules that
@@ -60,17 +61,23 @@ later stages report every problem they find, located by JSON Pointer as
 document whose registry hash differs from that of the registry of this
 release gives a warning of class \code{mixedcheck_warning} with the code W7090
 alone. A sidecar that is not valid, or that does not agree with the
-document, gives an error with its issues: one from reading, E1441 for its
-version, the structural issues or the issues of its rules (E1321, E7060
-and E7061), or the issues of verification in this order: E1321 at
-\verb{/results_hash}, E1313 for each key that the sidecar lacks and E1314 at
-each commitment that the data do not match. A declaration that is not
-valid, or data that cannot be read, give the error of
-\code{\link[=validate_declaration]{validate_declaration()}} or \code{\link[=read_table]{read_table()}}, and a data frame with a
-value outside the declared categories of its field gives E5012, as in
-\code{\link[=audit]{audit()}}. Arguments of the wrong type,
-\code{data} without a sidecar and \code{declaration} without \code{data} give an
-ordinary error.
+document, gives an error with the issues of the first stage that finds
+any:
+\itemize{
+\item One issue from reading.
+\item E1441 for its version.
+\item The structural issues.
+\item The issues of its rules (E1321, E7060 and E7061).
+\item The issues of verification, in this order: E1321 at \verb{/results_hash},
+E1313 for each key that the sidecar lacks and E1314 at each
+commitment that the data do not match.
+}
+
+A declaration that is not valid, or data that cannot be read, give the
+error of \code{\link[=validate_declaration]{validate_declaration()}} or \code{\link[=read_table]{read_table()}}, and a data frame
+with a value outside the declared categories of its field gives E5012,
+as in \code{\link[=audit]{audit()}}. Arguments of the wrong type, \code{data} without a sidecar
+and \code{declaration} without \code{data} give an ordinary error.
 }
 
 \examples{

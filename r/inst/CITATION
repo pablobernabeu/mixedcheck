@@ -1,0 +1,30 @@
+citHeader("To cite mixedcheck in publications, please use:")
+
+# The R and Python packages are released separately, so the note names the R
+# package alone: meta$Version is this package's version, which the Python
+# package need not share. The title is the package's title in sentence case,
+# with braces that keep a BibTeX style from lowering the name.
+#
+# Until CRAN publishes the package, the url field gives its documentation site.
+# On publication, the bibentry gains publisher = "Comprehensive R Archive
+# Network (CRAN)" and doi = "10.32614/CRAN.package.mixedcheck", the DOI that
+# CRAN registers for a new package, and its url becomes the CRAN page,
+# https://CRAN.R-project.org/package=mixedcheck. The text version then ends
+# 'R package version %s. Comprehensive R Archive Network (CRAN).
+# https://doi.org/10.32614/CRAN.package.mixedcheck', as in the other packages
+# of the family. Neither address resolves before publication, and CRAN's
+# incoming checks test both.
+bibentry(
+  bibtype = "Manual",
+  key     = "mixedcheck",
+  title   = "{mixedcheck}: Design audits and random-effects plans for mixed-effects models",
+  author  = person("Pablo", "Bernabeu", comment = c(ORCID = "0000-0003-1083-2460")),
+  year    = "2026",
+  note    = sprintf("R package version %s", meta$Version),
+  url     = "https://pablobernabeu.github.io/mixedcheck/r/",
+  textVersion = sprintf(paste0(
+    "Bernabeu, P. (2026). mixedcheck: Design audits and random-effects plans ",
+    "for mixed-effects models. R package version %s. ",
+    "https://pablobernabeu.github.io/mixedcheck/r/"
+  ), meta$Version)
+)

@@ -373,10 +373,10 @@ def test_without_a_secure_source_a_key_must_be_supplied(monkeypatch: pytest.Monk
 
     monkeypatch.setattr("secrets.token_bytes", unavailable)
     issue = audit_issue(key=None)
-    assert issue is not None and issue["code"] == "E1312"
+    assert issue is not None and issue["code"] == "E1316"
     with pytest.raises(MixedcheckError) as caught:
         new_commitment_key()
-    assert caught.value.issues[0]["code"] == "E1312"
+    assert caught.value.issues[0]["code"] == "E1316"
     # A supplied key needs no source.
     assert isinstance(audit_at_zero(), Results)
 

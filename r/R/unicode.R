@@ -118,16 +118,6 @@ is_normalisable <- function(x) {
   result
 }
 
-# NFC of strings that are ASCII or marked UTF-8.
-nfc <- function(x) {
-  result <- x
-  wide <- has_non_ascii(x)
-  if (any(wide)) {
-    result[wide] <- utf8::utf8_normalize(x[wide])
-  }
-  result
-}
-
 # The form in which identifiers and labels are compared: the NFC form of a
 # normalisable string and the string itself otherwise.
 comparison_form <- function(x) {
@@ -159,9 +149,11 @@ sort_identifiers <- function(x) {
   x[order(comparison_form(x), method = "radix")]
 }
 
-# Whether each string holds a byte of 80 or above.
+# Whether each string holds a byte of 80 or above. The bracket expression is
+# matched byte by byte by the default engine, which costs far less than PCRE
+# to set up on each call, and this function runs on many short vectors.
 has_non_ascii <- function(x) {
-  grepl("[^\\x01-\\x7F]", x, useBytes = TRUE, perl = TRUE)
+  grepl("[^\001-\177]", x, useBytes = TRUE)
 }
 
 # Whether each string is a valid column name (defs.schema.json, column_name):

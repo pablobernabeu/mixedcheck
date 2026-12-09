@@ -2,7 +2,7 @@
   "source": "fixtures",
   "algorithm": "sha256",
   "files": {
-    "zoo/README.md": "900a5ac5e1d367da2ede12ff9ff7df98a7951e186c5f83eb728e4a3cf2be1153",
+    "zoo/README.md": "ec72b735b9dbea0be3181ffd00bfa98c002dd423a8ac577bfc3d3e466d5d594c",
     "zoo/Z01-reused-class-labels/data.csv": "3fb09522cb64902e86a19e447cae7d7a03b006da031949a89cd8e26738d2a559",
     "zoo/Z01-reused-class-labels/declaration.json": "c58c9e328d52cf4932299a6c8926a440040c911e634b66461f052e773346a398",
     "zoo/Z01-reused-class-labels/expected.json": "16259b51e7c360bcea0f1373eaa7456c8c43250c41577c395a0754c710495cbc",

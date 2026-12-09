@@ -23,7 +23,12 @@ ecmascript_vectors <- function() {
   )
 }
 
+# CRAN skips this test, the longest of the file. The tests below and the
+# format cases of the number corpus run there, with every layout of
+# Number::toString and the doubles that defeat simpler methods. CI runs every
+# test.
 test_that("doubles are written as Node.js writes them and convert back", {
+  skip_on_cran()
   vectors <- ecmascript_vectors()
   expect_length(vectors$x, 6367L)
   values <- c(vectors$x, -vectors$x)

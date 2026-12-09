@@ -1,0 +1,284 @@
+url: https://pablobernabeu.github.io/mixedcheck/r
+
+# The R package lives in r/, below the root of the repository that it shares
+# with its Python twin. Left to detect them from DESCRIPTION's URL field,
+# pkgdown's per-file "Source:" links (the reference pages, NEWS.md) would point
+# one level too high and 404. The source template names the subdirectory, and
+# the repository and issue links stay at the root, which is right for them.
+repo:
+  url:
+    home: https://github.com/pablobernabeu/mixedcheck/
+    source: https://github.com/pablobernabeu/mixedcheck/blob/main/r/
+    issue: https://github.com/pablobernabeu/mixedcheck/issues/
+    user: https://github.com/
+
+template:
+  bootstrap: 5
+  light-switch: true
+  bslib:
+    primary: "#0F6E6E"
+  # Fonts are loaded as a plain stylesheet link (Spectral for headings, Inter
+  # for body, JetBrains Mono for code) and applied in pkgdown/extra.scss. This
+  # avoids bslib's build-time font download and keeps the brand identical to the
+  # mkdocs twin and the rest of the package family.
+  includes:
+    in_header: |
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  # The image of the card that a link to the site shows where it is shared.
+  # Left unset, it would be man/figures/logo.svg, the logo that the pages show,
+  # and the services that draw such cards do not read SVG, so it names the PNG
+  # copy. pkgdown/build_favicons.R draws that copy and the icons in
+  # pkgdown/favicon/ from the SVG masters.
+  opengraph:
+    image:
+      src: man/figures/logo.png
+      alt: "mixedcheck hex logo"
+
+authors:
+  Pablo Bernabeu:
+    href: https://pablobernabeu.github.io/
+
+footer:
+  structure:
+    left: [developed_by]
+    right: [legal, built_with]
+  components:
+    developed_by: >
+      Developed by [Pablo Bernabeu](https://pablobernabeu.github.io). Open,
+      reproducible research software in R and Python.
+    # The licence path is root-relative, unlike the home sidebar's below. pkgdown
+    # renders the footer into every page without adjusting a relative href for the
+    # page's depth, so a bare LICENSE.html would resolve against the current
+    # directory and 404 everywhere below the root (articles/LICENSE.html and the
+    # like). An absolute URL does not help, since pkgdown strips the configured
+    # site url back off and leaves the same bare filename. A leading slash is the
+    # one form that survives, and it is unambiguous from any depth. The sidebar
+    # keeps its relative href because it renders only on the home page, at the
+    # site root. pkgdown builds LICENSE.html from LICENSE.md, the full text of the
+    # licence, and LICENSE-text.html from the two-line LICENSE file that CRAN's
+    # 'MIT + file LICENSE' field needs.
+    legal: >
+      Released under the [MIT licence](/mixedcheck/r/LICENSE.html).
+
+home:
+  # The description of the home page's meta and Open Graph tags. Left unset, it
+  # would be DESCRIPTION's Description, which is long and carries the DOI
+  # markup and quoting meant for CRAN.
+  description: >
+    Audits the design of a study before a mixed-effects model is fitted to
+    its data, and plans the random effects of the model without reading the
+    outcome.
+  sidebar:
+    # Three of these override a pkgdown default. Citation points at the About
+    # page, where the copyable BibTeX entry lives, not at pkgdown's own
+    # authors.html#citation. Licence is one British-spelled link, where the
+    # default would print the 'MIT + file LICENSE' field and link a stub page as
+    # well. Community shows the contributing guide alone, the repository's own
+    # copy, which serves both packages.
+    structure: [links, license, community, citation, authors, dev]
+    components:
+      # Until CRAN publishes the package, the component links the About page
+      # alone, since the DOI that CRAN registers for a new package does not
+      # resolve before then. On publication, the DOI follows that link after a
+      # blank line, as the full https://doi.org/ link that Crossref's display
+      # guidelines ask for, with no 'DOI' label:
+      #   [https://doi.org<wbr>/10.32614<wbr>/CRAN.package<wbr>.mixedcheck](https://doi.org/10.32614/CRAN.package.mixedcheck)
+      # The sidebar cannot break the URL by itself, so each <wbr> marks a break
+      # before a slash or before the last full stop, and no line ends in a full
+      # stop. pkgdown/extra.scss sizes the link and balances its lines.
+      citation:
+        title: Citation
+        text: |
+          [How to cite mixedcheck](articles/about.html)
+      license:
+        title: Licence
+        text: >
+          [MIT licence](LICENSE.html)
+      community:
+        title: Community
+        text: >
+          [Contributing guide](https://github.com/pablobernabeu/mixedcheck/blob/main/.github/CONTRIBUTING.md)
+
+navbar:
+  # House order: Get started, Reference, Articles, Changelog and About on the
+  # left, and search, GitHub and the light/dark switch on the right. mixedcheck
+  # has no app, so the navbar has no App link.
+  structure:
+    left: [intro, reference, articles, news, about]
+    right: [search, github, lightswitch]
+  components:
+    about:
+      text: About
+      href: articles/about.html
+    # Written out as a flat list. Left to the article group's own `navbar:` key,
+    # pkgdown adds a sub-header row inside the dropdown and a "More articles..."
+    # link at the end of it, neither of which this navbar wants. Get started has
+    # a navbar item of its own, intro, and stays out of the menu, which holds the
+    # two further guides, the list of checks, the glossary and the page on the
+    # two packages in the order of the Guides tab of the Python twin's site, so
+    # that a reader can move between the twins page by page. The hrefs are
+    # relative: pkgdown adjusts a navbar href for the depth of each page, unlike
+    # a footer href.
+    articles:
+      text: Articles
+      menu:
+      - text: "Nested designs: cluster-randomised and multisite trials"
+        href: articles/nested-designs.html
+      - text: "Crossed designs: subjects and items"
+        href: articles/crossed-designs.html
+      - text: "The checks of an audit"
+        href: articles/checks.html
+      - text: "Terms used by mixedcheck"
+        href: articles/glossary.html
+      - text: "The R and Python packages"
+        href: articles/r-and-python.html
+
+# The Articles navbar menu is defined explicitly above, and this block groups
+# the articles index page, which lists the two further guides, as the indexes
+# of the other packages of the family list their guides, and then the list of
+# checks, the glossary and the page on the two packages. Get started, the
+# vignette named after the package, is reached through its own navbar item,
+# and pkgdown leaves that one vignette out of the check that every vignette is
+# on the index. About stays internal, off the index and the menu, and is
+# reached through its own navbar item. About and the three further pages live
+# in vignettes/articles/, which .Rbuildignore keeps out of the package, so
+# pkgdown names them by their path below vignettes/.
+articles:
+- title: Guides
+  desc: >
+    Apply the functions that 'Get started' introduces to two nested designs,
+    a cluster-randomised and a multisite trial, and to a crossed design of
+    subjects and items.
+  contents:
+  - nested-designs
+  - crossed-designs
+- title: Checks and terms
+  desc: >
+    Look up every check that an audit can run and what its findings mean, and
+    the terms that the guides and the reference use.
+  contents:
+  - articles/checks
+  - articles/glossary
+- title: The two packages
+  desc: >
+    See what the R and Python packages share, how their agreement is tested
+    and where their results may differ.
+  contents:
+  - articles/r-and-python
+- title: internal
+  contents:
+  - articles/about
+
+# The groups have the same names and leads, in the same order, as on the Python
+# twin's reference page, so that a reader can move between the twins. Each
+# description opens with a one-line lead. A second paragraph says where the
+# membership differs, as on the twin's page, states that 0.x plans are not for
+# preregistration or explains the statuses of a finding. A description of two
+# paragraphs is a literal block, since a blank line in a folded block gives a
+# single newline, which markdown reads as part of the same paragraph.
+reference:
+- title: Declaring a design
+  desc: >
+    Build a declaration of a study's design in code, draft one from the
+    grouping columns of the data and validate a declaration held in memory or
+    in a JSON or YAML file.
+  contents:
+  - declaration
+  - declare_unit
+  - declare_crossing
+  - declare_observation
+  - declare_assignment
+  - declare_variable
+  - declare_estimand
+  - draft_design
+  - validate_declaration
+- title: Planning before the outcome
+  desc: |
+    Build a plan of nested random-effects structures without reading the
+    outcome, then validate it, state it for a preregistration, describe it in
+    plain language and plot it.
+
+    Plans written by 0.x releases, this one included, are not for
+    preregistration, and both the plan and its text say so.
+  contents:
+  - design_plan
+  - validate_plan
+  - preregistration_text
+  - describe_plan
+  - plot_plan
+- title: Auditing a design
+  desc: |
+    Run the checks of the registry on the design of a model before it is
+    fitted, with every access to the outcome logged and, in the default
+    shareable mode, the findings passed through the privacy filter.
+
+    Each finding states whether the check ran, whether it can detect what it
+    looks for in this design, whether a statistic lies near a threshold and
+    whether the threshold is validated. No threshold of registry 0.1.0 has
+    been validated yet, so each is descriptive. The thresholds are taken from
+    the literature or from lme4, or set by convention, and the documentation
+    of `audit()` explains each status. [The checks of an
+    audit](../articles/checks.html) lists every check and explains what its
+    findings mean.
+  contents:
+  - audit
+- title: Formulas and design matrices
+  desc: >
+    Parse an lme4-style formula into the canonical intermediate representation
+    (IR) of the model, which both packages compute identically, and build its
+    design and analysis samples, its fixed-effects matrix X and its sparse
+    random-effects matrix Z.
+  contents:
+  - formula_ir
+  - design_matrices
+  - design_samples
+- title: Results documents and tables
+  desc: |
+    Write the results document of an audit with its internal sidecar and
+    validate them, and read CSV tables and JSON documents by the strict rules
+    of the shared specification.
+
+    The
+    [Python reference](https://pablobernabeu.github.io/mixedcheck/python/api/#results-documents-and-tables)
+    also lists here `Results`, the class of the results object that `audit()`
+    returns. In R, a results object is a list of class `mixedcheck_results`.
+  contents:
+  - write_results
+  - validate_results
+  - read_table
+  - read_json_strict
+- title: Commitments and hashes
+  desc: >
+    Create commitment keys and the keyed commitments that shareable files carry
+    in place of hashes of person-level data, write a value as canonical JSON,
+    and hash values, bytes and files.
+  contents:
+  - keyed_commitment
+  - new_commitment_key
+  - commitment_key_id
+  - hash_bytes
+  - hash_file
+  - canonical_bytes
+  - canonical_hash
+- title: The shared specification
+  desc: |
+    Read the registry of checks and the versions of the specification, and
+    load the pathology zoo of small simulated data sets, all installed with the
+    package.
+
+    The
+    [Python reference](https://pablobernabeu.github.io/mixedcheck/python/api/#the-shared-specification)
+    also names here `mixedcheck.__version__`, the version of the package, which
+    R gives through `packageVersion("mixedcheck")`. It has one more group,
+    'Errors and warnings', for its classes `MixedcheckError` and
+    `MixedcheckWarning`. In R, a problem with a code of the shared
+    [error catalogue](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/errors.md)
+    is an error of class `mixedcheck_error` or a warning of class
+    `mixedcheck_warning`, whose element `issues` holds the codes, and the help
+    pages list them under Errors.
+  contents:
+  - read_registry
+  - spec_versions
+  - pathology_zoo

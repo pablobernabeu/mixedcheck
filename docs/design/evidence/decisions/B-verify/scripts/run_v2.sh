@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify
+cd <workdir>/B-verify
 seed=7000
 for r in 0.5 0; do
  for tf in 0 0.1 0.3; do

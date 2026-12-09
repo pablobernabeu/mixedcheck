@@ -46,6 +46,13 @@ def design_matrices(ir: Mapping[str, Any], data: pandas.DataFrame) -> dict[str, 
     named separately, the random-effects matrix Z and the response, trials,
     offset and weight vectors.
 
+    This function reads the outcome: the analysis sample depends on which rows
+    have a response, and the result holds the response vector. Unlike
+    :func:`audit`, it keeps no record of the read in an access log. Before the
+    outcome may be inspected, pass the data with the outcome column left empty,
+    as the guides build their layouts, or read the outcome through
+    :func:`audit` at T1 or T2, which logs each access.
+
     The design sample holds the rows in which no column that the IR reads is
     missing, other than the response and the trials column, and no sample
     column of the IR is missing. The analysis sample holds the rows of the
@@ -54,13 +61,14 @@ def design_matrices(ir: Mapping[str, Any], data: pandas.DataFrame) -> dict[str, 
     :func:`design_samples` gives the two samples alone. X and Z have one row
     for each row of the design sample, in the order of the data. X has the
     fixed-part columns of the IR, computed in double arithmetic in the order
-    the IR specification fixes, and the sequential rule drops each column
-    whose values are all 0 or whose residual after projection onto the
+    that the IR specification fixes. The sequential rule drops each column
+    whose values are all 0, or whose residual after projection onto the
     columns kept before it is at most 1e-7 times its norm, once the column is
-    divided by its largest absolute value. Z has, for each random term in IR order, one
-    column for each level of its grouping factor in the design sample and
-    each column of the term, the columns of one level together, with one
-    stored entry for each row and column of the term, zero or not.
+    divided by its largest absolute value. Z has, for each random term in IR
+    order, one column for each level of its grouping factor in the design
+    sample and each column of the term, with the columns of one level
+    together. It stores one entry for each row and each column of the term,
+    zero or not.
 
     Args:
         ir: An IR, as :func:`formula_ir` returns it with the data. Its version
@@ -94,7 +102,7 @@ def design_matrices(ir: Mapping[str, Any], data: pandas.DataFrame) -> dict[str, 
         - ``response`` and ``trials``: numpy float64 arrays with one value for
           each row of the analysis sample, or ``None``. The response is the
           response itself, its natural logarithm for the transform 'log', 1
-          and 0 for True and False, or, with a declared event level, 1 where
+          and 0 for ``True`` and ``False``, or, with a declared event level, 1 where
           the value equals the event level and 0 otherwise. A response of
           strings without an event level has no response vector.
         - ``offset`` and ``weights``: numpy float64 arrays with one value for
@@ -103,19 +111,25 @@ def design_matrices(ir: Mapping[str, Any], data: pandas.DataFrame) -> dict[str, 
           order, with the natural logarithm for the transform 'log'.
 
     Raises:
-        MixedcheckError: A problem with one issue: E6073 for NaN or an infinity
-            in a numeric column that the IR reads in a row of the design
-            sample, other than the response and the trials column, checked
-            by column in code-point order, then E6077 for the first column of
-            X and then of Z with a value that is not finite, such as a
-            product beyond the largest double, E6071 for the logarithm of a
-            value that is not positive in an offset, in IR order, E6072 for a
-            weight that is not positive, E6073 for NaN or an infinity in the
-            response and then the trials column in a row of the analysis
-            sample, E6078 for events or trials of a response with a trials
-            column that are not integers with 0 <= events <= trials and E6071
-            for a response written with log(). An IR that is not valid gives
-            the codes of the schema area.
+        MixedcheckError: A problem with one issue, from the first of these
+            checks that fails:
+
+            - E6073 for NaN or an infinity in a numeric column that the IR
+              reads in a row of the design sample, other than the response and
+              the trials column, checked by column in code-point order.
+            - E6077 for the first column of X and then of Z with a value that
+              is not finite, such as a product beyond the largest double.
+            - E6071 for the logarithm of a value that is not positive in an
+              offset, in IR order.
+            - E6072 for a weight that is not positive.
+            - E6073 for NaN or an infinity in the response and then the trials
+              column in a row of the analysis sample.
+            - E6078 for events or trials of a response with a trials column
+              that are not integers with 0 <= events <= trials.
+            - E6071 for the logarithm of a value that is not positive in a
+              response written with log().
+
+            An IR that is not valid gives the codes of the schema area.
         TypeError: An argument of the wrong type.
         ValueError: Data that do not hold the columns or levels of the IR.
 
@@ -234,13 +248,16 @@ def design_build(ir: dict[str, Any], model: DesignModel, table: ModelTable) -> D
 
 
 def design_samples(ir: Mapping[str, Any], data: pandas.DataFrame) -> dict[str, Any]:
-    """The design and analysis samples of an IR.
+    """Determine the design and analysis samples of an IR.
 
     Determines, for the data, the design and analysis samples of an IR that
     :func:`formula_ir` returned, without building the design matrices. The
     samples are determined before X, Z and the vectors, so this function
     reports them even when :func:`design_matrices` would raise E6071, E6072,
-    E6073 or E6077 for the values of the rows.
+    E6073 or E6077 for the values of the rows. The analysis sample shows which
+    rows have a response, so it reveals the missingness of the outcome.
+    Unlike :func:`audit`, this function keeps no record of that read in an
+    access log.
 
     The design sample holds the rows in which no column that the IR reads is
     missing, other than the response and the trials column, and no sample

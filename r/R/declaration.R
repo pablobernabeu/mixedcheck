@@ -23,10 +23,14 @@
 #'
 #' @param declaration The path of a file, as a character string, or the
 #'   declaration as a named list.
-#' @param minimal Whether the declaration must be a minimal declaration, as
-#'   the outcome-blind and preregistration exports require. A confirmatory
-#'   goal and the features cluster_randomised, stepped_wedge and
-#'   partially_nested require one whatever this argument says.
+#' @param minimal Whether the declaration must be a minimal declaration. A
+#'   minimal declaration names the units, says what a row is and how rows are
+#'   identified, and declares at least one outcome, at least one focal
+#'   estimand and, unless the study is observational, an assigned variable.
+#'   A draft cannot serve as one. [design_plan()] requires one when the
+#'   declaration names a focal estimand, and a confirmatory goal and the
+#'   features cluster_randomised, stepped_wedge and partially_nested require
+#'   one whatever this argument says.
 #' @return The declaration, invisibly: objects as named lists, arrays as
 #'   unnamed lists, strings marked UTF-8, numbers as doubles and booleans as
 #'   logical values, as [read_json_strict()] returns them.
@@ -36,7 +40,9 @@
 #'   Reading reports one problem, located by the byte `offset` in the file or
 #'   by the JSON Pointer of the converted YAML value as `pointer`. The later
 #'   stages report every problem they find, located by JSON Pointer as
-#'   `pointer`, sorted by pointer, code and message and capped at 100.
+#'   `pointer`, sorted by pointer, code and message and capped at 100. A
+#'   `minimal` that is not `TRUE` or `FALSE` gives an ordinary error.
+#' @family declarations
 #' @export
 #' @examples
 #' # The declaration of fixture Z19N of the pathology zoo (pathology_zoo()):

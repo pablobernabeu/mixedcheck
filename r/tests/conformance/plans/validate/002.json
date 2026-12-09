@@ -12,6 +12,11 @@
   "for_preregistration": false,
   "design": {
     "declaration_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "family": {
+      "name": "gaussian",
+      "link": "identity",
+      "source": "default"
+    },
     "ladder": "exploratory",
     "rungs": [
       {
@@ -339,5 +344,5 @@
     }
   ],
   "bindings": [],
-  "design_plan_hash": "sha256:a628621c024ad0221675f33a323b1cd2da6a13f48722ce98831c8ccfd19a58f2"
+  "design_plan_hash": "sha256:dd94cfbfcbddf8734ed46c3961a225b288e6d3db3143bde7e27f97a971341969"
 }

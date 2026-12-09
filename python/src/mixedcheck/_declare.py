@@ -1,7 +1,7 @@
 """The code-first builders of declarations and :func:`draft_design`, which
-writes a draft declaration from the data (02-decisions.md, Q4, and
-docs/spec/declarations.md). Both give the JSON that a hand-written declaration
-gives, and :func:`validate_declaration` checks it."""
+writes a draft declaration from the data (docs/design/02-decisions.md, Q4,
+and docs/spec/declarations.md). Both give the JSON that a hand-written
+declaration gives, and :func:`validate_declaration` checks it."""
 
 from __future__ import annotations
 
@@ -50,18 +50,39 @@ def declaration(
     with :func:`validate_declaration`. The entries of the blocks come from
     :func:`declare_unit`, :func:`declare_crossing`, :func:`declare_observation`,
     :func:`declare_assignment`, :func:`declare_variable` and
-    :func:`declare_estimand`, or are written as dicts. A block left None is
+    :func:`declare_estimand`, or are written as dicts. A block left ``None`` is
     absent. The result is the declaration that the same JSON file gives, with
     the same hash.
 
     Args:
-        units, crossings, assignment, estimands: None or a list of entries.
-        observation, table, provenance: None or the block as a dict.
-        variables: None or a dict of variables by column.
-        title, goal, disclosure_unit: None or a str.
-        features: None or a list of features.
+        units: ``None`` or a list of units, each from :func:`declare_unit` or a
+            dict.
+        crossings: ``None`` or a list of crossings, each from
+            :func:`declare_crossing` or a dict.
+        observation: ``None`` or the observation block, from
+            :func:`declare_observation` or a dict.
+        assignment: ``None`` or a list of assignments, each from
+            :func:`declare_assignment` or a dict.
+        variables: ``None`` or a dict of variables by column, each from
+            :func:`declare_variable` or a dict.
+        estimands: ``None`` or a list of estimands, each from
+            :func:`declare_estimand` or a dict.
+        table: ``None`` or the table block as a dict, in the form of the
+            `declaration specification
+            <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md>`_
+            (table).
+        title: ``None`` or the title of the study.
+        goal: ``None``, 'confirmatory' or 'exploratory'.
+        features: ``None`` or a list of features, any of 'cluster_randomised',
+            'multisite', 'stepped_wedge', 'partially_nested', 'longitudinal',
+            'intensive_longitudinal', 'family', 'crossed_experiment',
+            'counterbalanced', 'trial_level', 'corpus' and 'observational'.
+        disclosure_unit: ``None`` or the declared unit whose distinct members the
+            privacy rules count.
+        provenance: ``None`` or the provenance block as a dict.
         vocabulary: The vocabulary version.
-        minimal: Whether the declaration must be a minimal declaration.
+        minimal: Whether the declaration must be a minimal declaration, as
+            :func:`validate_declaration` defines it.
 
     Returns:
         The declaration, as :func:`validate_declaration` returns it.
@@ -115,7 +136,36 @@ def declare_unit(
     membership: str | None = None,
     role: str | None = None,
 ) -> dict[str, Any]:
-    """A unit of the units block (declarations.md, units).
+    """Declare a unit of the units block.
+
+    Describes one kind of unit of the design, such as the pupils or the
+    schools, as the `declaration specification
+    <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md>`_
+    (units) defines it. The values are checked when :func:`declaration`
+    validates the declaration that holds the entry.
+
+    Args:
+        name: The name of the unit, unique among the units.
+        columns: The columns whose values together label a member of the
+            unit.
+        nested_in: ``None`` or the declared unit whose members contain the
+            members of this one.
+        id_scope: ``None``, 'global', when a label denotes the same member
+            wherever it appears, or 'within_parent', when labels are unique
+            only within a member of the parent unit. It is required with
+            ``nested_in`` and allowed only with it.
+        membership: ``None``, 'fixed', the default, when each member stays in one
+            member of the parent unit, 'may_change_over_time' or 'multiple'.
+            It is allowed only with ``nested_in``.
+        role: ``None`` or the role of the members of the unit: 'participant',
+            'item', 'cluster', 'site', 'family', 'dyad', 'rater', 'session',
+            'trial', 'channel' or 'other'.
+
+    Returns:
+        The entry as a dict, without the members left ``None``.
+
+    Raises:
+        TypeError: An argument of the wrong type.
 
     Examples:
         >>> declare_unit("pupil", ["pupil"], nested_in="school", id_scope="global")
@@ -132,8 +182,23 @@ def declare_unit(
 
 
 def declare_crossing(units: Sequence[str], list_column: str | None = None) -> dict[str, Any]:
-    """A crossing of two units, with the column of its counterbalancing list
-    as ``list_column``, the member ``list``.
+    """Declare a crossing of two units.
+
+    Declares two units whose members are crossed, as subjects with items, so
+    that a member of each meets several members of the other. The values
+    are checked when :func:`declaration` validates the declaration that
+    holds the entry.
+
+    Args:
+        units: The names of the two crossed units.
+        list_column: ``None`` or the column that holds the counterbalancing list,
+            written as the member ``list``.
+
+    Returns:
+        The entry as a dict, without the members left ``None``.
+
+    Raises:
+        TypeError: An argument of the wrong type.
 
     Examples:
         >>> declare_crossing(["subject", "item"])
@@ -149,8 +214,26 @@ def declare_observation(
     time_kind: str | None = None,
     time_within: str | None = None,
 ) -> dict[str, Any]:
-    """The observation block, with the members of ``time`` as ``time_column``,
-    ``time_kind`` and ``time_within``.
+    """Declare the observation block.
+
+    Says what a row of the data is and, with the members of ``time``, when it
+    was observed. The values are checked when :func:`declaration` validates
+    the declaration that holds the block.
+
+    Args:
+        key: ``None`` or the columns whose values together identify a row.
+        unit: ``None`` or the declared unit of which each row is one member.
+        time_column: ``None`` or the column that places a row in time.
+        time_kind: ``None``, 'occasion', 'timestamp', 'trial_index' or
+            'duration_since_start'.
+        time_within: ``None`` or the declared unit within whose members time
+            runs.
+
+    Returns:
+        The observation block as a dict, without the members left ``None``.
+
+    Raises:
+        TypeError: An argument of the wrong type.
 
     Examples:
         >>> declare_observation(key=["pupil", "wave"], time_column="wave", time_kind="occasion")
@@ -171,7 +254,26 @@ def declare_assignment(
     level: str | None = None,
     blocks: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """An assignment of the assignment block.
+    """Declare an assignment of the assignment block.
+
+    Declares a column whose values were assigned to the members of a unit,
+    such as the arm of a trial. The values are checked when
+    :func:`declaration` validates the declaration that holds the entry.
+
+    Args:
+        column: The assigned column.
+        unit: The declared unit whose members were assigned.
+        randomised: Whether the assignment was randomised.
+        level: ``None``, 'between_unit' or 'within_unit'. Without it, the level
+            is inferred from the data.
+        blocks: ``None`` or the declared units within whose members the
+            assignment was made.
+
+    Returns:
+        The entry as a dict, without the members left ``None``.
+
+    Raises:
+        TypeError: An argument of the wrong type.
 
     Examples:
         >>> declare_assignment("arm", "school", randomised=True, level="between_unit")
@@ -198,8 +300,37 @@ def declare_variable(
     exposure_column: str | None = None,
     exposure_scale: str | None = None,
 ) -> dict[str, Any]:
-    """An entry of the variables block, with the members of ``exposure`` as
-    ``exposure_column`` and ``exposure_scale``.
+    """Declare an entry of the variables block.
+
+    Declares the role of a column and, for a response, how it was measured,
+    with the members of ``exposure`` as ``exposure_column`` and
+    ``exposure_scale``. The values are checked when :func:`declaration`
+    validates the declaration that holds the entry.
+
+    Args:
+        role: The role of the column: 'outcome', 'assigned',
+            'baseline_covariate', 'time_varying_covariate',
+            'post_assignment_covariate', 'mediator', 'outcome_derived',
+            'time', 'block', 'weight', 'offset', 'exclusion_flag', 'id' or
+            'auxiliary'.
+        measurement: ``None``, 'continuous', 'binary', 'binomial', 'count',
+            'bounded_score', 'ordinal' or 'positive_duration'. Without a
+            ``family`` argument, the measurement that the declaration gives
+            the response sets the family class of :func:`audit` and the
+            family that :func:`design_plan` records in a plan.
+        derived_from: ``None`` or the columns the column was computed from.
+        bounds: ``None`` or the lowest and highest possible values.
+        event_level: ``None`` or the value of a binary outcome that counts as the
+            event.
+        trials: ``None`` or the column of the number of trials.
+        exposure_column: ``None`` or the column of the exposure.
+        exposure_scale: ``None``, 'raw' or 'log'.
+
+    Returns:
+        The entry as a dict, without the members left ``None``.
+
+    Raises:
+        TypeError: An argument of the wrong type.
 
     Examples:
         >>> declare_variable("outcome", measurement="count", exposure_column="days",
@@ -238,7 +369,27 @@ def declare_estimand(
     focal: bool | None = None,
     outcome: str | None = None,
 ) -> dict[str, Any]:
-    """An estimand of the estimands block. Absent, ``focal`` is true.
+    """Declare an estimand of the estimands block.
+
+    Names an effect that the study sets out to estimate. The values are
+    checked when :func:`declaration` validates the declaration that holds the
+    entry.
+
+    Args:
+        id: The identifier of the estimand.
+        term: The fixed-effect term, its variables joined by ':'.
+        kind: ``None``, 'total_effect', 'direct_effect' or 'association'.
+        focal: ``None``, ``True`` or ``False``. Absent, the estimand is focal, and for
+            each grouping factor that is a declared unit,
+            :func:`design_plan` protects the slope of the variables of its
+            term that vary within that factor.
+        outcome: ``None`` or the outcome column of the estimand.
+
+    Returns:
+        The entry as a dict, without the members left ``None``.
+
+    Raises:
+        TypeError: An argument of the wrong type.
 
     Examples:
         >>> declare_estimand("itt", "arm", kind="total_effect")
@@ -296,38 +447,51 @@ def draft_design(
     """Draft a design declaration from the data.
 
     Writes a declaration pre-filled from what the data and the formula show,
-    with every entry listed in ``/provenance/inferred``, so that it is a draft:
-    each entry counts as absent for every check until the user accepts it by
-    removing its pointer (declarations.md, provenance). The draft reads only
-    the grouping columns of the formula and never the outcome, whose column it
-    names from the formula alone.
+    with every entry listed in ``/provenance/inferred``, so that it is a draft.
+    Each entry counts as absent for every check until the analyst accepts it
+    by removing its pointer, as the `declaration specification
+    <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md>`_
+    (provenance) states. To accept every entry at once, delete the member
+    ``inferred``, since an empty list is not valid (E1413). The draft is built
+    from the grouping columns of the formula and never from the outcome, whose
+    column it names from the formula alone. The function also builds the IR of
+    the formula from the data, so it stops on a predictor that cannot be coded,
+    such as a categorical predictor with fewer than two levels (E6056), but no
+    value of a predictor enters the draft.
 
     The draft holds a unit for each grouping column that is not a predictor,
     in the order of the formula. A unit is nested, with id_scope 'global', in
-    the unit with the most labels among those of which each of its labels
-    meets exactly one label in the rows where both are present, when the
-    reverse does not hold. Labels reused within parents, as class labels 1, 2
-    and 3 in every school, look like crossed units in the data (02-decisions.md,
-    Q4), so the draft never infers id_scope 'within_parent', and a grouping
-    such as ``(1 | school/class)`` does not decide it either, since the
-    formula writes crossed factors in the same way. Two units neither of which is nested in
-    the other, directly or through other units, are crossed when a label of
-    each meets two or more labels of the other. The observation key is the
-    first set of grouping columns, by size and then in the order of the units,
-    whose values identify every row and are never missing. The response is
-    declared with the role outcome. Roles of units, assignments, measurement
-    levels and estimands cannot be read from the data and are left to the
-    user.
+    another unit when each of its labels meets exactly one label of that unit
+    in the rows where both are present and the reverse does not hold. When
+    several units qualify, it is nested in the one with the most labels.
+    Labels reused within parents, as class labels 1, 2 and 3 in every school,
+    look like crossed units in the data, so the draft never infers id_scope
+    'within_parent'. Nor does a grouping such as ``(1 | school/class)`` decide
+    it, since the formula writes crossed factors in the same way. Two units
+    neither of which is nested in the other, directly or through other units,
+    are crossed when a label of each meets two or more labels of the other.
+    The observation key is the first set of grouping columns, by size and then
+    in the order of the units, whose values identify every row and are never
+    missing. The response is declared with the role outcome. Roles of units,
+    assignments, measurement levels and estimands cannot be read from the data
+    and are left to the analyst.
 
     Args:
-        data, formula, coding: As :func:`audit` takes them.
+        data: A pandas DataFrame or the path of a CSV file, as :func:`audit`
+            takes it.
+        formula: The formula, whose grouping columns and response the draft
+            reads.
+        coding: ``None`` or the coding argument of :func:`formula_ir`.
 
     Returns:
         The draft declaration, as :func:`validate_declaration` returns it.
 
     Raises:
-        MixedcheckError, TypeError, ValueError: The errors of :func:`audit`
-            for the data, the formula and the coding.
+        MixedcheckError: The errors of :func:`audit` for the data, the
+            formula and the coding.
+        TypeError: An argument of the wrong type.
+        ValueError: An argument of the wrong value, such as data whose
+            columns cannot be read.
 
     Examples:
         >>> fixture = pathology_zoo("Z01")

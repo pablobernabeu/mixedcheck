@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim
+cd <workdir>/B/sim
 while ! grep -q ALLDONE out/sim1_large.log 2>/dev/null; do sleep 10; done
 mkdir -p out/rerun
 seed=1000

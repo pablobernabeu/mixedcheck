@@ -1,5 +1,5 @@
 # Summarise v2 (SR-P as specified vs localised SR-P vs protected LRT(.2)/AIC).
-d <- do.call(rbind, lapply(list.files("/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out",
+d <- do.call(rbind, lapply(list.files("<workdir>/B-verify/out",
                                       "^v2_tf.*\\.csv$", full.names = TRUE), read.csv, stringsAsFactors = FALSE))
 d$rej <- d$p < .05
 cells <- c("tau_f", "tau_n", "r", "beta1")
@@ -25,6 +25,6 @@ pd <- function(s1, s2) {
 pp <- rbind(pd("SRP_local", "SRP_global"), pd("LRT02_prot", "SRP_local"), pd("AIC_prot", "SRP_local"), pd("rung1", "SRP_global"))
 num <- sapply(pp, is.numeric); pp[num] <- lapply(pp[num], round, 4)
 cat("\nPaired differences in rejection rate\n"); print(pp[order(pp$cmp, pp$beta1, pp$r, pp$tau_f), ], row.names = FALSE)
-write.csv(agg, "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out/v2_summary.csv", row.names = FALSE)
-write.csv(st, "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out/v2_strip_rates.csv", row.names = FALSE)
-write.csv(pp, "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B-verify/out/v2_paired.csv", row.names = FALSE)
+write.csv(agg, "<workdir>/B-verify/out/v2_summary.csv", row.names = FALSE)
+write.csv(st, "<workdir>/B-verify/out/v2_strip_rates.csv", row.names = FALSE)
+write.csv(pp, "<workdir>/B-verify/out/v2_paired.csv", row.names = FALSE)

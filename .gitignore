@@ -16,6 +16,17 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 
+# Documentation builds. pkgdown writes the R site to r/docs/, mkdocs writes the
+# Python site to python/site/, and the docs workflow assembles the published
+# hub in site/. The patterns are anchored, so that docs/ at the root, which
+# holds the design documents, stays tracked. devtools::build_vignettes() writes
+# the built vignettes to r/doc/ and r/Meta/.
+/r/docs/
+/python/site/
+/site/
+/r/doc/
+/r/Meta/
+
 # Operating systems
 .DS_Store
 Thumbs.db

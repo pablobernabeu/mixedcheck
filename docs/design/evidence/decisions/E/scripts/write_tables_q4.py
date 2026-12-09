@@ -48,17 +48,17 @@ frameworks = [
   "CDI data-structure components with roles: identifier, measure, attribute, dimension; Codebook and Lifecycle document variables, universes and analysis units for survey archives",
   "Archive-oriented metadata", "XML (Codebook, Lifecycle); XML and RDF (CDI)", "R: DDIwR 0.22 (GPL >= 3) converts data to and from DDI, SPSS, Stata, SAS and R, including user-declared missing values; no Python reader checked", "Open specifications",
   "Too heavy for a two-language package; offers the identifier/measure/attribute vocabulary only. docs.ddialliance.org was unreachable, so CDI class definitions were read from search snippets only",
-  "WebSearch snippets of docs.ddialliance.org and ddialliance.org news; cran/DDIwR DESCRIPTION"),
+  "Web-search snippets of docs.ddialliance.org and ddialliance.org news; cran/DDIwR DESCRIPTION"),
  ("CONSORT 2010 extension to cluster randomised trials", "Campbell et al. (2012); CONSORT 2025 core statement (Hopewell et al., 2025); no 2025-aligned cluster extension found",
   "Reporting items: definition of the cluster and how design features apply to clusters (3a); sample size with number of clusters, cluster size, ICC and its uncertainty (7a); stratification or matching; allocation based on clusters; how clustering was taken into account (12a); results with an ICC for each primary outcome (17a, per checklist copies)",
   "A reporting checklist, not a data format", "Checklist", "n/a", "n/a",
   "Maps onto declaration fields (units, assignment.unit, assignment.blocks, estimand level) and onto Stream B outputs (ICC needs the outcome: tier T1)",
-  "WebSearch: PubMed 22951546 listing; Springer supplementary checklist copies; catalogue L7-03 verifier"),
+  "Web search: PubMed 22951546 listing; Springer supplementary checklist copies; catalogue L7-03"),
  ("Preregistration templates", "OSF Preregistration; AsPredicted; ESM template (Kirtley et al., 2021); ERP guidelines and template (Paul et al., 2021); machine-readable hypotheses with scienceverse (Lakens & DeBruine, 2021)",
   "Free-text sections on design, sampling, variables and analysis; the ESM template adds sampling schemes and time-outs; the ERP guidelines add preprocessing steps",
   "Prose", "Prose (scienceverse: JSON)", "scienceverse: R", "Templates CC licences (not checked)",
   "No template specific to mixed models was found; a search found only general templates and advice to state the formula, random-effects structure and convergence fallback in advance. A hashed declaration plus the Stream B ladder file can be attached to any of them",
-  "WebSearch results (SFB1252 preregistration talk; APS and KU Leuven records; MPI and COS pages)"),
+  "Web-search results (SFB1252 preregistration talk; APS and KU Leuven records; MPI and COS pages)"),
 ]
 with open(f"{out}/q4_frameworks.csv", "w", newline="", encoding="utf-8") as fh:
     w = csv.writer(fh)

@@ -1,5 +1,5 @@
-# Targeted tests of UTF-8 validation, NFC and the order of identifiers,
-# beyond the cases of the Unicode corpus.
+# Targeted tests of UTF-8 validation, the detection of non-ASCII bytes, NFC
+# and the order of identifiers, beyond the cases of the Unicode corpus.
 
 test_that("the first ill-formed sequence is found by decoding from the start", {
   offset <- function(...) mixedcheck:::utf8_invalid_offset(as.raw(c(...)))
@@ -34,6 +34,20 @@ test_that("strings marked UTF-8 are checked together", {
   Encoding(bad) <- "UTF-8"
   good <- intToUtf8(c(0xE9, 0x1F600))
   expect_identical(valid(c(good, bad, good, bad)), c(TRUE, FALSE, TRUE, FALSE))
+})
+
+test_that("non-ASCII strings are exactly those with a byte of 80 or above, whatever their mark", {
+  # The string at position i is the single byte i.
+  strings <- vapply(as.raw(1:255), rawToChar, "")
+  for (encoding in c("unknown", "bytes", "latin1", "UTF-8")) {
+    marked <- strings
+    Encoding(marked) <- encoding
+    expect_identical(list(mark = unique(Encoding(marked[0x80:0xFF])),
+                          wide = which(mixedcheck:::has_non_ascii(marked))),
+                     list(mark = encoding, wide = 0x80:0xFF),
+                     label = paste("strings marked", encoding))
+  }
+  expect_identical(mixedcheck:::has_non_ascii(c(NA, "")), c(FALSE, FALSE))
 })
 
 test_that("identifiers are compared and sorted by the code points of their NFC forms", {

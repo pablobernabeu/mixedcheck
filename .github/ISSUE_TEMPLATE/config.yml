@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question or usage help
+    url: https://github.com/pablobernabeu/mixedcheck/issues
+    about: For questions about using mixedcheck, please open an issue.

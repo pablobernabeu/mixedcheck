@@ -31,10 +31,10 @@ class MixedcheckError(ValueError):
     """An error that carries the issues of the shared error catalogue.
 
     Its message is the message of the first issue, followed by one line for
-    each further issue, and ``issues`` holds the list of issues, each with the
-    ``code`` of the shared error catalogue, the rendered ``message`` and the
-    byte ``offset`` or the JSON ``pointer`` at which the problem lies, when the
-    code has a location.
+    each further issue. Its attribute ``issues`` holds the list of issues,
+    each with the ``code`` of the shared error catalogue, the rendered
+    ``message`` and, when the code has a location, the byte ``offset`` or the
+    JSON ``pointer`` at which the problem lies.
     """
 
     def __init__(self, issues: list[Issue]) -> None:

@@ -35,20 +35,27 @@ Reads a CSV file by the rules of the table specification of mixedcheck and
 returns its columns. The text must be UTF-8 without a byte-order mark, with
 fields separated by ',' and records by LF, CR LF or CR alone, and quoted
 fields as RFC 4180 writes them. Nothing is trimmed. The first record is the
-header, whose column names must be valid and distinct after NFC
-normalisation, and every later record must have as many fields.
+header, whose column names must be valid and distinct after Unicode
+normalisation to form C (NFC), and every later record must have as many
+fields.
 }
 \details{
 With a declaration that has a table block, the header must name the fields
 of the block in number and order, compared after NFC normalisation. A value
-is missing when it equals, after NFC normalisation, one of the field's
-\code{missingValues}, otherwise one of the table block's, otherwise the empty
-string. Every other value must have the lexical form of its field's type
-and be one of its categories, and after the last record the primary key
-and each unique key of the block are checked. A field without a type is
-read as text. Without a table block, every column has the missing value ''
-and the type number, boolean or string, inferred from its values in that
-order.
+is missing when, after NFC normalisation, it equals one of the missing
+values of its field. These are the field's \code{missingValues} when it lists
+them, otherwise those of the table block when it lists them, and otherwise
+the empty string. Every other value must have the lexical form of its
+field's type and be one of its categories, and after the last record the
+primary key and each unique key of the block are checked. A field without a
+type is read as text. Without a table block, every column has the missing
+value \code{""} and the type number, boolean or string, inferred from its values
+in that order. R's \code{write.csv()} writes a missing value as 'NA' unless told
+otherwise, and without a table block the reader takes 'NA' as text. A numeric
+column with a missing value then becomes a column of strings and enters a
+model as a categorical predictor. Write such files with
+\code{write.csv(x, path, row.names = FALSE, na = "")}, or list 'NA' among the
+\code{missingValues} of the declaration's table block.
 }
 \section{Errors}{
  A problem is signalled as an error of class

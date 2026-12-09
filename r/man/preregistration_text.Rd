@@ -14,12 +14,15 @@ The text, a character string of lines that each end with a line
 feed.
 }
 \description{
-Writes the text that states a plan in words: its hashes, the outcome
-access when it was frozen, the ceiling with its counts, every rung of the
-ladder with the step that leads to it, the protected set, the stopping rule
-and the terminal state. Both packages write the same text for the same
-plan. Plans written by 0.x releases are not for preregistration, and the
-text says so.
+Writes the text that states a plan in words. The text gives the hashes of
+the plan, the outcome access when it was frozen, the family of the model
+with its link, any weights and the coding of each categorical predictor.
+It then gives the ceiling with its counts, every rung of the ladder with
+the step that leads to it, the protected set, the stopping rule, the
+terminal state and each execution binding with its hash. Both packages
+write the same text for the same plan. Plans written by 0.x releases are
+not for preregistration, and the text says so. \code{\link[=describe_plan]{describe_plan()}} states
+the same plan in plain words for a wider readership.
 }
 \section{Errors}{
  The errors of \code{\link[=validate_plan]{validate_plan()}}.
@@ -32,7 +35,9 @@ cat(preregistration_text(plan))
 }
 \seealso{
 Other plans: 
+\code{\link{describe_plan}()},
 \code{\link{design_plan}()},
+\code{\link{plot_plan}()},
 \code{\link{validate_plan}()}
 }
 \concept{plans}

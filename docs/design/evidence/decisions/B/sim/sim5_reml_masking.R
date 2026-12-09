@@ -39,4 +39,4 @@ cat("REML: max |d theta| =", signif(max(res$reml_max_abs_dtheta), 3), "; max |d 
 cat("REML: max |(beta_masked - beta) - b_mask| =", signif(max(res$reml_dbeta_minus_mask), 3), "\n")
 cat("ML:   max |d theta| =", signif(max(res$ml_max_abs_dtheta), 3), "; max |d deviance| =", signif(max(res$ml_dcrit), 3),
     "; singular flag identical in", mean(res$ml_same_sing) * 100, "%\n")
-write.csv(res, "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out/sim5_reml_masking.csv", row.names = FALSE)
+write.csv(res, "<workdir>/B/sim/out/sim5_reml_masking.csv", row.names = FALSE)

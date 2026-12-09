@@ -12,11 +12,13 @@ canonical_hash(x, profile = c("data", "hashable", "plain"))
 \item{profile}{The profile: \code{"data"}, \code{"hashable"} or \code{"plain"}.}
 }
 \value{
-A character string.
+A character string: 'sha256:' followed by the 64 lower-case
+hexadecimal digits of the SHA-256 digest of the canonical bytes.
 }
 \description{
-The SHA-256 hash of the canonical bytes of a value, written as documents
-write hashes: 'sha256:' followed by 64 lower-case hexadecimal digits.
+Hashes the canonical bytes of a value and writes the hash as documents
+write it: 'sha256:' followed by the 64 lower-case hexadecimal digits of the
+SHA-256 digest.
 }
 \section{Errors}{
  A value that cannot be written is signalled as an error of

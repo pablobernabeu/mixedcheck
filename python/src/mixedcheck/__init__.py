@@ -1,4 +1,4 @@
-"""mixedcheck: design audits and diagnostics for mixed-effects models.
+"""mixedcheck: design audits and random-effects plans for mixed-effects models.
 
 The registry of checks, the schemas and the test fixtures are shared with the
 R package of the same name.
@@ -29,6 +29,8 @@ from mixedcheck._hash import (
 from mixedcheck._json_read import read_json_strict
 from mixedcheck._json_write import canonical_bytes, canonical_hash
 from mixedcheck._plan import design_plan
+from mixedcheck._plan_describe import describe_plan
+from mixedcheck._plan_plot import plot_plan
 from mixedcheck._plan_text import preregistration_text
 from mixedcheck._plan_validate import validate_plan
 from mixedcheck._registry import read_registry
@@ -55,6 +57,7 @@ __all__ = [
     "declare_observation",
     "declare_unit",
     "declare_variable",
+    "describe_plan",
     "design_matrices",
     "design_plan",
     "design_samples",
@@ -65,6 +68,7 @@ __all__ = [
     "keyed_commitment",
     "new_commitment_key",
     "pathology_zoo",
+    "plot_plan",
     "preregistration_text",
     "read_json_strict",
     "read_registry",

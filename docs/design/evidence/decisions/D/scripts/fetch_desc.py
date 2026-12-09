@@ -33,7 +33,7 @@ def parse_deps(s):
             out.append((m.group(1), (m.group(3) or "").strip()))
     return out
 
-ctx = ssl.create_default_context(cafile="/root/.ccr/ca-bundle.crt")
+ctx = ssl.create_default_context()
 
 def fetch(pkg, cache):
     path = os.path.join(cache, pkg + ".DESCRIPTION")

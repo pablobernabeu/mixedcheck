@@ -165,7 +165,7 @@ de_scripts <- function() {
         # A table block whose categories of cond name a level without rows,
         # first, so that it is the reference level. A declaration holds its
         # strings in NFC, which the labels of the data need not be.
-        categories <- unique(mixedcheck:::nfc(c("\u00fcbrig", sample(unique(condition)))))
+        categories <- unique(utf8::utf8_normalize(c("\u00fcbrig", sample(unique(condition)))))
         declaration$table <- list(fields = list(
           list(name = "y", type = "number"), list(name = "x", type = "number"),
           list(name = "cond", type = "string", categories = as.list(categories)),

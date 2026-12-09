@@ -63,6 +63,9 @@ test_that("a protected plan validates, records its hashes and ends at the protec
   expect_identical(plan$design_plan_hash, canonical_hash(plan$design, "hashable"))
   expect_identical(plan$design$declaration_hash,
                    canonical_hash(crossed_declaration(), "hashable"))
+  # A continuous outcome implies no family, so the plan takes the default.
+  expect_identical(plan$design$family,
+                   list(link = "identity", name = "gaussian", source = "default"))
   # freq varies between items, so the ceiling gives it a slope by subject only.
   ceiling <- vapply(plan$ceiling$ir$random, function(t) t$name, "")
   expect_identical(ceiling, c("1 + cond + freq | subject", "1 + cond | item"))
@@ -77,7 +80,14 @@ test_that("a protected plan validates, records its hashes and ends at the protec
   expect_length(plan$verdicts, length(plan$design$rungs))
 })
 
+# On CRAN, the second of the next three tests runs, since no other test
+# there checks that no value of the outcome enters a plan, and the other
+# two are skipped. The test above checks the ladder of a protected plan,
+# the plans below without a declaration have exploratory ladders and the
+# plots of block_plan() in test-plan-plot.R draw complex random intercepts.
+# CI runs every test.
 test_that("every rung freezes the factors and reads the columns of the ceiling", {
+  skip_on_cran()
   plan <- plan_at_zero(crossed_data(), "rt ~ cond + freq + (1 | subject) + (1 | item)",
                        crossed_declaration())
   for (rung in plan$design$rungs) {
@@ -105,14 +115,153 @@ test_that("the outcome is never read", {
 })
 
 test_that("a factor slope of three levels becomes complex random intercepts", {
+  skip_on_cran()
   plan <- plan_at_zero(crossed_data(), "rt ~ block + (1 | subject)")
   kinds <- vapply(plan$design$rungs[-1L], function(r) r$step$kind, "")
   expect_identical(kinds[1L], "complex_intercepts")
   second <- vapply(plan$design$rungs[[2L]]$ir$random, function(t) t$name, "")
   expect_identical(second, c("1 | subject", "1 | subject:block"))
+  lines <- strsplit(preregistration_text(plan), "\n", fixed = TRUE)[[1L]]
+  expect_identical(lines[7:9], c(
+    "The plan was built without a declaration.",
+    "Family: gaussian, with the link identity, the default when no family is given.",
+    paste("Coding of 'block': treatment contrasts against the reference level 'x', one numeric",
+          "column for each other level in every formula below.")
+  ))
+})
+
+# Twelve subjects, each seen twice in each of two conditions, with an outcome
+# that is never read, a number of trials and outcomes of two categories.
+subject_data <- function() {
+  data <- expand.grid(rep = 1:2, cond = c("a", "b"), subject = sprintf("s%02d", 1:12),
+                      stringsAsFactors = FALSE)
+  data$y <- NA_real_
+  data$n <- 10
+  data$acc <- NA_character_
+  data$k <- NA_real_
+  data
+}
+
+binary_declaration <- function(response = "acc", event_level = NULL) {
+  variables <- list(declare_variable("outcome", measurement = "binary",
+                                     event_level = event_level))
+  names(variables) <- response
+  declaration(variables = variables)
+}
+
+# On CRAN, the first of the next two tests is skipped, and the second runs
+# as the one test of the line of the weights in the text of a plan. The
+# plans of the lme4 binding below take their family from the argument,
+# those of binomial responses in test-plan-bindings.R take it from the
+# declaration, and the second test writes the default. CI runs every test.
+test_that("the family of a plan comes from the argument, the declaration or the default", {
+  skip_on_cran()
+  formula <- "y ~ cond + (1 | subject)"
+  default <- plan_at_zero(subject_data(), formula)
+  expect_identical(default$design$family,
+                   list(link = "identity", name = "gaussian", source = "default"))
+  given <- plan_at_zero(subject_data(), formula, family = "gaussian")
+  expect_identical(given$design$family$source, "argument")
+  # The design-plan hash covers where the family came from.
+  expect_false(identical(given$design_plan_hash, default$design_plan_hash))
+  expect_identical(plan_at_zero(subject_data(), formula, family = "poisson")$design$family,
+                   list(link = "log", name = "poisson", source = "argument"))
+  declared <- plan_at_zero(subject_data(), "acc ~ cond + (1 | subject)", binary_declaration())
+  expect_identical(declared$design$family,
+                   list(link = "logit", name = "binomial", source = "declaration"))
+  lines <- strsplit(preregistration_text(declared), "\n", fixed = TRUE)[[1L]]
+  expect_identical(lines[8:9], c(
+    paste("Family: binomial, with the link logit, which the declared measurement of the",
+          "response implies."),
+    paste("Coding of 'cond': treatment contrasts against the reference level 'a', one numeric",
+          "column for each other level in every formula below.")
+  ))
+  # An inferred measurement counts as absent.
+  inferred <- binary_declaration()
+  inferred$provenance <- list(inferred = list("/variables/acc/measurement"))
+  expect_identical(plan_at_zero(subject_data(), "acc ~ cond + (1 | subject)",
+                                inferred)$design$family$source, "default")
+})
+
+test_that("the preregistration text names the weights, which no formula writes", {
+  data <- subject_data()
+  data$w <- 1 + seq_len(nrow(data)) %% 3
+  formula <- "y ~ cond + (1 | subject)"
+  text_lines <- function(plan) strsplit(preregistration_text(plan), "\n", fixed = TRUE)[[1L]]
+  lines <- text_lines(plan_at_zero(data, formula, weights = "w"))
+  # The line of the weights follows the family and precedes the coding. Both
+  # packages write it byte for byte as here.
+  expect_identical(lines[8:10], c(
+    "Family: gaussian, with the link identity, the default when no family is given.",
+    "Weights: each observation is weighted by 'w', which no formula below writes.",
+    paste("Coding of 'cond': treatment contrasts against the reference level 'a', one numeric",
+          "column for each other level in every formula below.")
+  ))
+  # A plan without weights has no such line, and its rungs have the same
+  # formulas.
+  unweighted <- text_lines(plan_at_zero(data, formula))
+  expect_false(any(startsWith(unweighted, "Weights")))
+  expect_identical(lines[startsWith(lines, "Rung ")],
+                   unweighted[startsWith(unweighted, "Rung ")])
+})
+
+test_that("the lme4 binding names the function that fits the family", {
+  skip_if_not_installed("lme4")
+  formula <- "y ~ cond + (1 | subject)"
+  binding_of <- function(family) {
+    plan_at_zero(subject_data(), formula, family = family)$bindings[[1L]]$binding
+  }
+  poisson <- binding_of("poisson")
+  expect_identical(poisson[["function"]], "glmer")
+  expect_identical(poisson$family_call, "poisson(link = \"log\")")
+  negative <- binding_of("negative_binomial")
+  expect_identical(negative[["function"]], "glmer.nb")
+  expect_null(negative$family_call)
+  # lme4 fits no beta model, so it can express no rung.
+  beta <- binding_of("beta")
+  expect_null(beta[["function"]])
+  expect_null(beta$family_call)
+  for (rung in beta$rungs) {
+    expect_identical(rung, list(availability = list(
+      detail = "lme4", reason = "not_expressible", value = "not_available"
+    )))
+  }
+})
+
+# On CRAN, the next two tests are skipped. The test of fixture Z30 below
+# checks an lme4 encoding, test-plan-bindings.R encodes responses with
+# trials, event levels and log() for brms, and the cells of 'random_effects'
+# in test-plan-plot.R show a slope that rung 0 leaves out. CI runs every
+# test.
+test_that("the lme4 encoding writes the response as lme4 reads it", {
+  skip_on_cran()
+  skip_if_not_installed("lme4")
+  data <- subject_data()
+  encoding <- function(formula, declaration = NULL) {
+    plan <- plan_at_zero(data, formula, declaration)
+    plan$bindings[[1L]]$binding$rungs[[1L]]$encoding
+  }
+  random <- " ~ 1 + `cond[b]` + (1 + `cond[b]` | `subject`)"
+  expect_identical(encoding("log(n) ~ cond + (1 | subject)"), paste0("log(`n`)", random))
+  expect_identical(encoding("~ cond + (1 | subject)"), paste0("~", substring(random, 3L)))
+  trials <- declaration(variables = list(
+    y = declare_variable("outcome", measurement = "binomial", trials = "n")
+  ))
+  expect_identical(encoding("y ~ cond + (1 | subject)", trials),
+                   paste0("cbind(`y`, `n` - `y`)", random))
+  expect_identical(encoding("acc ~ cond + (1 | subject)", binary_declaration(event_level = "yes")),
+                   paste0("I(`acc` == \"yes\")", random))
+  expect_identical(encoding("k ~ cond + (1 | subject)", binary_declaration("k", 1)),
+                   paste0("I(`k` == 1)", random))
+  # The event level is an R literal, whatever characters it holds.
+  level <- "say \"yes\" \\ now"
+  lhs <- str2lang(encoding("acc ~ cond + (1 | subject)",
+                           binary_declaration(event_level = level)))[[2L]]
+  expect_identical(lhs[[2L]][[3L]], level)
 })
 
 test_that("rung 0 leaves out what the design does not identify", {
+  skip_on_cran()
   # One row for each subject and condition: the slope is confounded with the
   # residual.
   data <- expand.grid(cond = c("a", "b"), subject = sprintf("s%02d", 1:20),
@@ -156,7 +305,13 @@ test_that("design_plan() refuses what it cannot plan", {
   expect_match(issue$message, "'1' of 'school'")
 })
 
+# On CRAN, this test is skipped. The other protected plans record the
+# default rule and terminal state, the test above refuses an unknown rule
+# and a terminal state that the design does not allow, and
+# test-plan-describe.R states plans with the other rules and with the
+# terminal state cluster_robust_cr2. CI runs every test.
 test_that("the stopping rules and terminal states are written with their parameters", {
+  skip_on_cran()
   fixture <- pathology_zoo("Z30N")
   plan <- plan_at_zero(fixture$data, fixture$formula, fixture$declaration,
                        rule = "protected_lrt", outcome_access = "T1")
@@ -175,8 +330,15 @@ test_that("the lme4 binding encodes every rung over the columns of X", {
   binding <- plan$bindings[[1L]]
   expect_identical(binding$hash, canonical_hash(binding$binding, "hashable"))
   expect_identical(binding$binding$engine$name, "lme4")
+  expect_identical(binding$binding[["function"]], "lmer")
+  expect_null(binding$binding$family_call)
   expect_identical(binding$binding$rungs[[2L]]$encoding,
                    "`y` ~ 1 + `arm[treatment]` + (1 | `site`) + (0 + `arm[treatment]` | `site`)")
+  # The line of the binding, which the line of brms follows when brms is
+  # installed.
+  lines <- strsplit(preregistration_text(plan), "\n", fixed = TRUE)[[1L]]
+  expect_identical(lines[startsWith(lines, "lme4 ")],
+                   paste0("lme4 ", binding$binding$engine$version, " (R), lmer: ", binding$hash))
 })
 
 test_that("validate_plan() reports the rules in code", {
@@ -199,11 +361,14 @@ test_that("validate_plan() reports the rules in code", {
   expect_identical(codes(edited), "E7304 /verdicts/0")
   edited <- plan
   edited$ceiling$factors[[2L]] <- edited$ceiling$factors[[1L]]
-  expect_identical(codes(edited), "E7308 /ceiling/factors/1/factor")
+  # A repeated factor also gives E7318, since the ceiling must list the
+  # factors of its IR once each.
+  expect_identical(codes(edited),
+                   c("E7318 /ceiling/factors", "E7308 /ceiling/factors/1/factor"))
   edited <- plan
   edited$ceiling$ir$fixed$terms[[2L]]$name <- "arms"
   expect_identical(codes(edited), "E6101 /ceiling/ir/fixed/terms/1/name")
-  # Without lme4, the plan has no binding to edit.
+  # Without lme4 or brms, the plan has no binding to edit.
   if (length(plan$bindings)) {
     edited <- plan
     edited$bindings[[1L]]$binding$rungs <- edited$bindings[[1L]]$binding$rungs[1L]
@@ -215,7 +380,11 @@ test_that("validate_plan() reports the rules in code", {
   expect_identical(codes(edited), "E1441 /plan_version")
 })
 
+# On CRAN, this test is skipped, and the test of the lme4 binding above and
+# test-plan-bindings.R check the lines of the text that name the engines. CI
+# runs every test.
 test_that("the preregistration text states the plan", {
+  skip_on_cran()
   fixture <- pathology_zoo("Z30")
   plan <- plan_at_zero(fixture$data, fixture$formula, fixture$declaration)
   text <- preregistration_text(plan)
@@ -224,6 +393,28 @@ test_that("the preregistration text states the plan", {
                fixed = TRUE)
   expect_match(text, "is not for preregistration", fixed = TRUE)
   expect_true(endsWith(text, "\n"))
+  # The family and the coding follow the line of the declaration hash.
+  lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+  expect_identical(lines[8:9], c(
+    "Family: gaussian, with the link identity, the default when no family is given.",
+    paste("Coding of 'arm': treatment contrasts against the reference level 'control', one",
+          "numeric column for each other level in every formula below.")
+  ))
+  # The binding of an engine that takes priors names them.
+  if (length(plan$bindings)) {
+    entry <- plan$bindings[[1L]]
+    entry$binding$engine <- list(name = "brms", version = "2.21.0")
+    entry$binding[["function"]] <- "brm"
+    entry$binding$family_call <- "gaussian(link = \"identity\")"
+    entry$binding$priors <- "engine_defaults"
+    entry$hash <- canonical_hash(entry$binding, "hashable")
+    plan$bindings <- list(entry)
+    lines <- strsplit(preregistration_text(plan), "\n", fixed = TRUE)[[1L]]
+    expect_identical(lines[length(lines)], paste0(
+      "brms 2.21.0 (R), brm with the family gaussian(link = \"identity\"), with the default ",
+      "priors of brms: ", entry$hash
+    ))
+  }
 })
 
 test_that("an audit bound to a plan is planned only when it belongs to the plan", {
@@ -242,6 +433,18 @@ test_that("an audit bound to a plan is planned only when it belongs to the plan"
                    "The run does not belong to the plan: its IR hash differs from the one the plan records.")
   undeclared <- audit_issue(fixture$data, fixture$formula, plan = plan)
   expect_identical(undeclared$code, "E7310")
+})
+
+test_that("an audit bound to a plan with weights takes the weights that the text names", {
+  data <- subject_data()
+  data$w <- 1 + seq_len(nrow(data)) %% 3
+  plan <- plan_at_zero(data, "y ~ cond + (1 | subject)", weights = "w")
+  formula <- mixedcheck:::ir_formula(plan$design$rungs[[1L]]$ir)
+  # The formula of the rung leaves out the weights, so without them the IR
+  # of the run is not the rung's.
+  expect_identical(audit_issue(data, formula, plan = plan)$code, "E7310")
+  results <- audit_at_zero(data, formula, plan = plan, weights = "w")
+  expect_identical(results$document$access_log$plan$design_plan_hash, plan$design_plan_hash)
 })
 
 # Pupils in classes with labels unique across schools, classes randomised.
@@ -283,7 +486,11 @@ test_that("a unit written as school/class is the factor school:class", {
                    c("1 | school", "0 + arm | school", "1 | school:class"))
 })
 
+# On CRAN, the next three tests are skipped. The tests above check the
+# protected sets of crossed and nested designs, audits bound to a plan and
+# an lme4 encoding. CI runs every test.
 test_that("focal slopes are protected only by declared units", {
+  skip_on_cran()
   data <- crossed_data()
   plan <- plan_at_zero(data, "rt ~ cond + (1 | subject:item) + (1 | subject)",
                        crossed_declaration())
@@ -292,6 +499,7 @@ test_that("focal slopes are protected only by declared units", {
 })
 
 test_that("a caller's coding keeps the plan's frozen factors", {
+  skip_on_cran()
   coding <- list(cond = list(contrast = "simple"))
   plan <- plan_at_zero(crossed_data(), "rt ~ cond + freq + (1 | subject) + (1 | item)",
                        crossed_declaration(), coding = coding)
@@ -302,6 +510,7 @@ test_that("a caller's coding keeps the plan's frozen factors", {
 })
 
 test_that("the lme4 encoding escapes backquotes and backslashes", {
+  skip_on_cran()
   skip_if_not_installed("lme4")
   data <- crossed_data()
   data$cond <- ifelse(data$cond == "a", "a`x", "b\\y")
@@ -320,6 +529,9 @@ test_that("a design that identifies no random intercept gives E7317", {
   expect_identical(plan_issue(data, "y ~ cond + (1 | item:subject)")$code, "E7317")
 })
 
+# On CRAN, this test runs as the one test of a plan built with a caller's
+# coding, and the others, above and in test-plan-describe.R, are skipped.
+# CI runs every test.
 test_that("a caller's centring replaces the plan's with its members", {
   data <- crossed_data()
   plan <- plan_at_zero(data, "rt ~ freq + (1 | subject)",

@@ -69,7 +69,11 @@ gram_by_definition <- function(data, formula, weights = NULL, gaussian = TRUE) {
        vanishing = sum(vanishing))
 }
 
+# On CRAN, this comparison of six designs in three settings is skipped, and
+# the test of weights that differ by many orders of magnitude compares the
+# check with its definition. CI runs every test.
 test_that("identifiability.gram_rank agrees with the Gram matrix of its definition", {
+  skip_on_cran()
   local_seed(7)
   formulas <- c("y ~ x + (1 + x | g)", "y ~ x + cond + (1 | g) + (0 + z | h)",
                 "y ~ 1 + (1 + x + z | g) + (1 | h)", "y ~ x + (1 | g) + (1 | g:h)",
@@ -233,7 +237,9 @@ test_that("identifiability.gram_rank bounds the error of a basis of X that is fa
   # with a residual ratio of about 1.4e-7, has the span of 1, x1 and w, so
   # that y ~ x1 + w gives the same exact values with a well-conditioned
   # basis. The rounding of the basis of x1 and x2 changes the level ratios
-  # by about 1e-10, far more than the sums over the rows explain.
+  # by 5e-12 to 1e-10, depending on the platform and its BLAS, far
+  # more than the sums over the rows explain. That size is asserted only
+  # off CRAN, after the bound that the check guarantees on every platform.
   local_seed(3)
   entry <- registry_entry("identifiability.gram_rank")
   n <- 100L
@@ -248,8 +254,9 @@ test_that("identifiability.gram_rank bounds the error of a basis of X that is fa
   reference <- audit_check_identifiability_gram_rank(run, entry, NULL)[[1L]]$proximity$rank_tolerance
   expect_length(found, length(reference))
   error <- abs(as.vector(found) - as.vector(reference))
-  expect_gt(max(error), 1e-11)
   expect_true(all(error <= attr(found, "bound") + attr(reference, "bound")))
+  skip_on_cran()
+  expect_gt(max(error), 1e-12)
 })
 
 test_that("identifiability.gram_rank leaves exactly confounded designs of 1,000 rows clear", {
@@ -458,7 +465,11 @@ test_that("identifiability.df_budget equals the indicator columns that the seque
   }
 })
 
+# On CRAN, the next two tests, of columns constant within levels up to
+# rounding and of a constant added to a column, are skipped, and the test
+# above compares the budget with the sequential rule. CI runs every test.
 test_that("identifiability.df_budget counts no rank within levels for a column constant within them up to rounding", {
+  skip_on_cran()
   # wn differs from its level's value by one unit in the last place in some
   # rows, wn2 by about 1e-9 and wn3 by 1e-4 relative to its scale, which the
   # indicator columns do not absorb.
@@ -485,6 +496,7 @@ test_that("identifiability.df_budget counts no rank within levels for a column c
 })
 
 test_that("identifiability.df_budget does not change when a constant is added to a column", {
+  skip_on_cran()
   # Times of 30 sessions on different days, each up to 60 seconds long, in
   # seconds from 0 and from 1.7e9, near the Unix time of 2023. The time
   # varies within every subject, alone and in the interaction, from either

@@ -65,9 +65,10 @@ jobs:
         run: pipx install "uv==$UV_VERSION"
       # The settings are in python/pyproject.toml. The package ships the
       # marker py.typed, so its hints must pass the strict mode. The group
-      # 'typing' installs mypy with the hints of numpy and the stubs of pandas
-      # and scipy, at their lowest versions, so that every array and data
-      # frame of the package is checked against the declared floors.
+      # 'typing' installs mypy with the hints of numpy and matplotlib and the
+      # stubs of pandas and scipy, at their lowest versions, so that every
+      # array, data frame and figure of the package is checked against the
+      # declared floors.
       - name: Check the type hints of the package
         working-directory: python
         run: |
@@ -86,9 +87,14 @@ jobs:
       matrix:
         include:
           # The extra 'yaml' installs PyYAML, without which the tests check
-          # that reading YAML reports E3001.
-          - {name: 'Python 3.11, lowest direct, with yaml', python: '3.11', resolution: 'lowest-direct', extras: '[yaml]'}
-          - {name: 'Python 3.15, latest', python: '3.15', resolution: 'highest', build: true}
+          # that reading YAML reports E3001. The extra 'plot' installs
+          # matplotlib, without which the tests of plot_plan() check only its
+          # cells and the message that names the extra. Both jobs install
+          # 'plot', so that the plots are drawn with matplotlib 3.10.0, the
+          # floor, and with the latest release. Each ships a wheel for the
+          # Python of its job, but 3.10.0 ships none for Python 3.14 or 3.15.
+          - {name: 'Python 3.11, lowest direct, with yaml', python: '3.11', resolution: 'lowest-direct', extras: '[yaml,plot]'}
+          - {name: 'Python 3.15, latest', python: '3.15', resolution: 'highest', build: true, extras: '[plot]'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,10 +155,20 @@ jobs:
               missing.append(f"{sdist.name}: src/mixedcheck/py.typed")
           if "mixedcheck/py.typed" not in in_wheel:
               missing.append(f"{wheel.name}: mixedcheck/py.typed")
-          if "LICENSE" not in in_sdist:
-              missing.append(f"{sdist.name}: LICENSE")
-          if not any(name.endswith(".dist-info/licenses/LICENSE") for name in in_wheel):
-              missing.append(f"{wheel.name}: the licence")
+          # COPYRIGHTS gives the notice of the Unicode License V3, which covers
+          # the list of assigned code points in _spec/unicode/.
+          for name in ("LICENSE", "COPYRIGHTS"):
+              if name not in in_sdist:
+                  missing.append(f"{sdist.name}: {name}")
+              if not any(entry.endswith(f".dist-info/licenses/{name}") for entry in in_wheel):
+                  missing.append(f"{wheel.name}: the licence file {name}")
+          with zipfile.ZipFile(wheel) as archive:
+              (metadata,) = [name for name in archive.namelist()
+                             if name.endswith(".dist-info/METADATA")]
+              expression = [line for line in archive.read(metadata).decode("utf-8").splitlines()
+                            if line.startswith("License-Expression:")]
+          if expression != ["License-Expression: MIT AND Unicode-3.0"]:
+              missing.append(f"{wheel.name}: the licence expression {expression}")
           sys.exit("\n".join(["Problems with the distributions:", *missing]) if missing else 0)
           PY
           uv tool run --from twine twine check --strict "$RUNNER_TEMP"/dist/*

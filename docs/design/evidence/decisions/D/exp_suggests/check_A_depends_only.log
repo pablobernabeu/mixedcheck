@@ -1,4 +1,4 @@
-* using log directory '/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/exp_suggests/depsonly/auditdemoA.Rcheck'
+* using log directory '<workdir>/D/exp_suggests/depsonly/auditdemoA.Rcheck'
 * using R version 4.3.3 (2024-02-29)
 * using platform: x86_64-pc-linux-gnu (64-bit)
 * R was compiled by
@@ -61,7 +61,7 @@ Extensions' manual.
 
 Status: 2 WARNINGs, 1 NOTE
 See
-  '/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/D/exp_suggests/depsonly/auditdemoA.Rcheck/00check.log'
+  '<workdir>/D/exp_suggests/depsonly/auditdemoA.Rcheck/00check.log'
 for details.
 
 

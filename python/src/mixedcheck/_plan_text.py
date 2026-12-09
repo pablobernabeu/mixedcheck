@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from mixedcheck._errors import format_integer
-from mixedcheck._formula_ir import term_name_of
+from mixedcheck._formula_ir import level_label, term_name_of
 from mixedcheck._formula_parse import variable_text
 from mixedcheck._json_read import parse_json_bytes
 from mixedcheck._json_write import canonical_bytes
@@ -21,16 +21,75 @@ _REASONS = {
     "cross_level_interaction_slope": "cross-level interaction slope",
 }
 
+# The end of the line of the family for each source (documents.md, Plan,
+# The plan builder).
+_FAMILY_SOURCES = {
+    "argument": ".",
+    "declaration": ", which the declared measurement of the response implies.",
+    "default": ", the default when no family is given.",
+}
+
+
+def read_plan(plan: Any) -> Any:
+    """A plan validated by :func:`validate_plan` and read back from its
+    canonical bytes, so that the texts of a plan follow the canonical order of
+    its members whatever the order of the value given."""
+    plan = validate_plan(plan)
+    return parse_json_bytes(canonical_bytes(plan, "hashable"), "hashable")
+
+
+def quote(x: str) -> str:
+    """x between single quotation marks."""
+    return "'" + x + "'"
+
+
+def join(items: list[str]) -> str:
+    """One item as it is, two as 'a and b' and more as 'a, b and c'."""
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def coding_lines(ir: Mapping[str, Any]) -> list[str]:
+    """The line of each predictor of an IR whose coding is frozen, in the order
+    of the predictors: its contrast and its reference level."""
+    return [
+        "Coding of "
+        + quote(name)
+        + ": "
+        + predictor["contrast"]
+        + " contrasts against the reference level "
+        + quote(level_label(predictor["reference"]))
+        + ", one numeric column for each other level in every formula below."
+        for name, predictor in ir["predictors"].items()
+        if predictor.get("frozen") is True
+    ]
+
+
+def weights_lines(ir: Mapping[str, Any]) -> list[str]:
+    """The line of the column of weights of an IR, which no formula of the
+    text writes, or no line for an IR without weights."""
+    if "weights" not in ir:
+        return []
+    return [
+        "Weights: each observation is weighted by "
+        + quote(ir["weights"]["variable"])
+        + ", which no formula below writes."
+    ]
+
 
 def preregistration_text(plan: Any) -> str:
     """Write the preregistration text of a plan.
 
-    Writes the text that states a plan in words: its hashes, the outcome
-    access when it was frozen, the ceiling with its counts, every rung of the
-    ladder with the step that leads to it, the protected set, the stopping
-    rule and the terminal state. Both packages write the same text for the
-    same plan. Plans written by 0.x releases are not for preregistration, and
-    the text says so.
+    Writes the text that states a plan in words. It gives the hashes, the
+    outcome access when the plan was frozen, the family with its link and
+    where it came from, any column of weights and the coding of each
+    categorical predictor. It then states the ceiling with its counts, every
+    rung of the ladder with the step that leads to it, the protected set, the
+    stopping rule, the terminal state and each execution binding with the
+    function it calls. Both packages write the same text for the same plan.
+    Plans written by 0.x releases are not for preregistration, and the text
+    says so. :func:`describe_plan` states the same plan in plain language.
 
     Args:
         plan: A plan, as :func:`validate_plan` accepts it.
@@ -40,6 +99,7 @@ def preregistration_text(plan: Any) -> str:
 
     Raises:
         MixedcheckError: The errors of :func:`validate_plan`.
+        TypeError: A plan that is neither a path nor a dict.
 
     Examples:
         >>> fixture = pathology_zoo("Z05N")
@@ -47,18 +107,10 @@ def preregistration_text(plan: Any) -> str:
         >>> preregistration_text(plan).splitlines()[0]
         'Analysis plan'
     """
-    plan = validate_plan(plan)
-    plan = parse_json_bytes(canonical_bytes(plan, "hashable"), "hashable")
+    plan = read_plan(plan)
     design = plan["design"]
     rungs = design["rungs"]
-
-    def quote(x: str) -> str:
-        return "'" + x + "'"
-
-    def join(items: list[str]) -> str:
-        if len(items) <= 1:
-            return "".join(items)
-        return ", ".join(items[:-1]) + " and " + items[-1]
+    family = design["family"]
 
     def count(value: Any, noun: str) -> str:
         """A count with its noun: the number, 'fewer than k' or, for a count
@@ -104,6 +156,13 @@ def preregistration_text(plan: Any) -> str:
         "The plan was built without a declaration."
         if "declaration_hash" not in design
         else "Declaration hash: " + design["declaration_hash"],
+        "Family: "
+        + family["name"]
+        + ", with the link "
+        + family["link"]
+        + _FAMILY_SOURCES[family["source"]],
+        *weights_lines(rungs[0]["ir"]),
+        *coding_lines(rungs[0]["ir"]),
         "",
         "Ceiling",
         "",
@@ -184,7 +243,7 @@ def preregistration_text(plan: Any) -> str:
             + (" with " + join(parameters) if parameters else "")
             + ", selects from this ladder.",
             "The operating characteristics of the rule are known only for simulated conditions"
-            " until study H1 has run.",
+            " until its validation study has run.",
             "If the protected rung fails, the analysis ends in the terminal state "
             + terminal
             + ".",
@@ -201,15 +260,15 @@ def preregistration_text(plan: Any) -> str:
         lines += ["", "Execution bindings", ""]
         for entry in plan["bindings"]:
             binding = entry["binding"]
-            lines.append(
-                binding["engine"]["name"]
-                + " "
-                + binding["engine"]["version"]
-                + " ("
-                + binding["language"]
-                + "): "
-                + entry["hash"]
-            )
+            name = binding["engine"]["name"]
+            line = name + " " + binding["engine"]["version"] + " (" + binding["language"] + ")"
+            if "function" in binding:
+                line += ", " + binding["function"]
+            if "family_call" in binding:
+                line += " with the family " + binding["family_call"]
+            if binding.get("priors") == "engine_defaults":
+                line += ", with the default priors of " + name
+            lines.append(line + ": " + entry["hash"])
     return "\n".join(lines) + "\n"
 
 

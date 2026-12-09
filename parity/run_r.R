@@ -563,7 +563,10 @@ run_zoo <- function(id) {
   }
   # The plan and the draft of the directory, at the time 0. The plan is
   # compared without its language, its package version and its bindings,
-  # which belong to the language, and so is its preregistration text.
+  # which belong to the language, and so are its preregistration text, its
+  # description and the cells of its two plots, which both packages compute
+  # from the plan alone (docs/spec/documents.md, The description and the
+  # plots of a plan).
   at_zero <- function(compute) {
     function() {
       previous <- Sys.getenv("MIXEDCHECK_TIME", NA_character_)
@@ -584,7 +587,14 @@ run_zoo <- function(id) {
     found$language <- "R"
     found$versions$package <- "0"
     found$bindings <- list()
-    list(plan = canonical_bytes(found, "hashable"), text = utf8_bytes(preregistration_text(found)))
+    cells <- function(which) {
+      canonical_bytes(mixedcheck:::plan_plot_cells(found, which), "hashable")
+    }
+    list(plan = canonical_bytes(found, "hashable"),
+         text = utf8_bytes(preregistration_text(found)),
+         description = utf8_bytes(describe_plan(found)),
+         random_effects = cells("random_effects"),
+         ladder = cells("ladder"))
   })
   draft <- at_zero(function(fixture) {
     list(draft = canonical_bytes(draft_design(fixture$data, fixture$formula), "hashable"))

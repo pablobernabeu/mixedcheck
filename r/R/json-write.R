@@ -6,10 +6,11 @@
 #' Canonical bytes of a value
 #'
 #' Serialises an R value as JSON by RFC 8785, the JSON Canonicalization Scheme,
-#' and returns its UTF-8 bytes: members sorted by their keys, no white space,
-#' strings with the minimal escapes and numbers written as ECMAScript writes
-#' them, the shortest decimal that converts back to the same double. The value
-#' is checked against the rules of the profile first.
+#' and returns its UTF-8 bytes. Members are sorted by their keys, strings
+#' carry the minimal escapes and no white space is written. Numbers are
+#' written as ECMAScript writes them, as the shortest decimal that converts
+#' back to the same double. The value is checked against the rules of the
+#' profile first.
 #'
 #' A named list is an object and an unnamed list an array, a character string
 #' a string, a double or integer a number and a logical value a boolean.
@@ -40,11 +41,13 @@ canonical_bytes <- function(x, profile = c("data", "hashable", "plain")) {
 
 #' Hash of the canonical bytes of a value
 #'
-#' The SHA-256 hash of the canonical bytes of a value, written as documents
-#' write hashes: 'sha256:' followed by 64 lower-case hexadecimal digits.
+#' Hashes the canonical bytes of a value and writes the hash as documents
+#' write it: 'sha256:' followed by the 64 lower-case hexadecimal digits of the
+#' SHA-256 digest.
 #'
 #' @inheritParams canonical_bytes
-#' @return A character string.
+#' @return A character string: 'sha256:' followed by the 64 lower-case
+#'   hexadecimal digits of the SHA-256 digest of the canonical bytes.
 #' @inheritSection canonical_bytes Errors
 #' @export
 #' @examples
@@ -173,8 +176,12 @@ write_canonical <- function(x, profile) {
         return(fail("E1303", id))
       }
       # Keys of printable ASCII characters other than '"' and '\\' need no
-      # check and no escape, so only their order and duplicates matter.
-      if (!any(grepl("[^\\x20-\\x7E]|[\"\\\\]", keys, useBytes = TRUE, perl = TRUE))) {
+      # check and no escape, so only their order and duplicates matter. The
+      # tests run byte by byte without PCRE, whose set-up on each call costs
+      # more than the match.
+      if (!any(grepl("[^ -~]", keys, useBytes = TRUE)) &&
+          !any(grepl("\"", keys, fixed = TRUE, useBytes = TRUE)) &&
+          !any(grepl("\\", keys, fixed = TRUE, useBytes = TRUE))) {
         # The keys joined serve as the name of a variable in the cache, which
         # R limits to 10,000 bytes, so longer sets of keys are not cached.
         cache_key <- paste(keys, collapse = "\001")

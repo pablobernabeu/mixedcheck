@@ -3,14 +3,20 @@
 
 #' Validate a plan
 #'
-#' Validates a plan in the four stages of the plan specification and stops
-#' after the first stage that finds a problem: reading in the hashable
-#' profile, the version at `/plan_version`, the structure against the plan
-#' schema, with the IR schema for every IR, and the rules in code: the
-#' recorded hashes, the rungs and verdicts of the design and its bindings, the
-#' protected set in every rung, a terminal state that this package can run
-#' and that suits the design, the unique grouping factors of the ceiling and
-#' the rule of ir.md for every IR.
+#' Validates a plan in the four stages of the
+#' [plan specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#plan-version-01)
+#' and stops after the first stage that finds a problem. The first three
+#' stages read the plan in the hashable profile, check the version at
+#' `/plan_version` and check the structure against the plan schema, with
+#' the schema of the intermediate representation (IR) for every IR. The
+#' fourth applies the rules in code, which check the recorded hashes, the
+#' rungs and verdicts of the design and its bindings, and the protected set
+#' in every rung. They also check that the terminal state suits the design
+#' and that the ceiling lists each grouping factor of its IR once and in IR
+#' order. Last, they check that a family taken from the declaration has a
+#' response in rung 0 and that every IR follows the rule of
+#' [ir.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md)
+#' (The IR document, Validation).
 #'
 #' @param plan A plan: the path of a file or the value that
 #'   [read_json_strict()] returns, as [design_plan()] returns it.
@@ -18,10 +24,13 @@
 #'   given in memory.
 #' @section Errors: A plan that is not valid gives an error of class
 #'   `mixedcheck_error`, whose element `issues` lists the problems of the
-#'   first stage that finds any, as [validate_results()] reports them: one
-#'   from reading, E1441 for the version, the structural issues, or the
-#'   issues of the rules in code, E1321, E6101 and E7301 to E7309, sorted by
-#'   pointer, code and message and capped at 100.
+#'   first stage that finds any, as [validate_results()] reports them. That
+#'   stage gives a problem from reading, E1441 for the version, the
+#'   structural issues or the issues of the rules in code: E1321, E6101,
+#'   E7301 to E7306, E7308, E7309, E7318 and E7319. The Python package also
+#'   gives E7307, for the terminal state cluster_robust_cr2, which only this
+#'   package accepts in a plan. The issues are sorted by pointer, code and
+#'   message and capped at 100.
 #' @family plans
 #' @export
 #' @examples
@@ -29,8 +38,9 @@
 #' plan <- design_plan(fixture$data, fixture$formula, fixture$declaration)
 #' validate_plan(plan)
 #'
-#' # A plan whose design was edited after its hash was recorded.
-#' plan$design$rule$parameters <- list(alpha = "0.05")
+#' # A plan whose declaration hash was edited after the design-plan hash
+#' # was recorded.
+#' plan$design$declaration_hash <- hash_bytes(charToRaw("{}"))
 #' problem <- tryCatch(validate_plan(plan), mixedcheck_error = function(e) e)
 #' problem$issues[[1]]$message
 validate_plan <- function(plan) {
@@ -138,6 +148,20 @@ plan_rule_issues <- function(p) {
   for (i in which(duplicated(factors))) {
     add("E7308", path_pointer("ceiling", "factors", i - 1L, "factor"),
         list(name = p[["ceiling"]][["factors"]][[i]][["factor"]]))
+  }
+  # The ceiling lists the grouping factors of the random terms of its IR,
+  # each once and in IR order, as design_plan() writes them (documents.md,
+  # E7318). A repeated factor therefore gives both E7308 and E7318.
+  in_ir <- unique(comparison_form(vapply(p[["ceiling"]][["ir"]][["random"]],
+                                         function(term) term[["factor"]], "")))
+  if (!identical(factors, in_ir)) {
+    add("E7318", "/ceiling/factors")
+  }
+  # A family is taken from the declared measurement of the response only
+  # when there is a response (documents.md, E7319).
+  if (identical(design[["family"]][["source"]], "declaration") &&
+      is.null(rungs[[1L]][["ir"]][["response"]])) {
+    add("E7319", "/design/family/source")
   }
   irs <- c(list(list(ir = p[["ceiling"]][["ir"]], pointer = "/ceiling/ir")),
            lapply(seq_along(rungs), function(r) {

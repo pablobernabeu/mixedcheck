@@ -46,7 +46,10 @@ test_that("an assignment without a declared level is inferred with the tolerance
                                     "assignment.constant_within_unit"), 0L)
 })
 
+# CRAN skips these twelve audits. The next test, which runs there, compares
+# design_df with the sequential rule in four. CI runs every test.
 test_that("assignment.design_df equals the indicator columns that the sequential rule keeps", {
+  skip_on_cran()
   for (seed in 1:4) {
     local_seed(seed)
     classes <- 12

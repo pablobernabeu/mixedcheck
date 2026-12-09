@@ -252,12 +252,33 @@ run_audit_corpus_case <- function(case) {
   }
 }
 
+# On CRAN, the first case of each file runs, with the cases that cran_cases
+# names, which keeps the check within CRAN's time. Together they give findings
+# of every check, findings at T1 on Gaussian, binary, binomial, count and
+# bounded outcomes, findings at T2 on binary ones, a finding near its threshold
+# and the issues E5011, E7007 and E7009. In shareable mode, the privacy filter
+# suppresses values of their findings, or whole findings, with each detail
+# that privacy.json uses: 'min_count_rule', 'min_count', 'quantile',
+# 'secondary', 'ratio', 'decision' and 'internal_only'. CI runs every case in
+# this file and, through the parity harness, in both languages.
+cran_cases <- c("audits-assignment-021", "audits-identifiability-021",
+                "audits-identifiability-026", "audits-keys-011", "audits-outcome-006",
+                "audits-outcome-016", "audits-outcome-036", "audits-outcome-041",
+                "audits-privacy-006", "audits-privacy-011", "audits-privacy-021",
+                "audits-privacy-051", "audits-privacy-061", "audits-privacy-066",
+                "audits-privacy-071", "audits-structure-021", "audits-structure-026",
+                "audits-structure-046", "audits-structure-051")
 for (file in c("assignment.json", "design.json", "identifiability.json", "keys.json",
                "labels.json", "outcome.json", "privacy.json", "sample.json", "structure.json")) {
-  for (case in corpus_cases("audits", file)) {
+  cases <- corpus_cases("audits", file)
+  for (i in seq_along(cases)) {
     local({
-      case <- case
+      case <- cases[[i]]
+      sampled <- i == 1L || case$id %in% cran_cases
       test_that(paste("audit corpus case", case$id, "passes"), {
+        if (!sampled) {
+          skip_on_cran()
+        }
         run_audit_corpus_case(case)
       })
     })

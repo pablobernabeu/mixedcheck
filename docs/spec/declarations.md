@@ -37,7 +37,7 @@ A declaration has the members below. Each block is optional, and only `vocabular
 | `observation` | what one row is | keys.duplicates and the checks that need the time of a row report not_available |
 | `assignment` | the assigned variables | randomisation checks report not_available |
 | `variables` | the roles and measurement of columns | role checks report not_available, and outcome-blind mode cannot exclude an undeclared outcome |
-| `estimands` | the estimands | the protected set cannot be defined, so the ladder is labelled exploratory and no stopping rule runs (02-decisions.md, Q3) |
+| `estimands` | the estimands | the protected set cannot be defined, so the ladder is labelled exploratory and no stopping rule runs (02-decisions.md, Q3), as when no estimand is focal |
 | `provenance` | the origin of the declaration | the report states that there is no attestation |
 
 The goal 'prediction' and the estimand kind 'prediction' follow after 1.0 (03-execution-plan.md), and vocabulary 0.1 rejects them (E1405).

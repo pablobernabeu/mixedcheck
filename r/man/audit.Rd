@@ -23,9 +23,16 @@ audit(
 }
 \arguments{
 \item{data}{A data frame, whose columns hold numbers (double or integer),
-strings (character, or a factor, whose labels are used) or logical
-values, with \code{NA} for a missing value, or the path of a CSV file, which
-\code{\link[=read_table]{read_table()}} reads with the declaration.}
+strings (character, or a factor, whose labels are used and whose level
+order and contrasts are ignored, as \code{coding} in \code{\link[=formula_ir]{formula_ir()}} explains)
+or logical values, with \code{NA} for a missing value, or the path of a CSV
+file, which \code{\link[=read_table]{read_table()}} reads with the declaration. R's \code{write.csv()}
+writes a missing value as 'NA' unless told otherwise, and without a
+table block the reader takes 'NA' as text. A numeric column with a
+missing value then becomes a column of strings and enters the model as a
+categorical predictor. Write such files with
+\code{write.csv(x, path, row.names = FALSE, na = "")}, or list 'NA' among the
+\code{missingValues} of the declaration's table block.}
 
 \item{formula}{The formula, as a character string, such as
 \code{"rt ~ cond + (1 + cond | subject)"}.}
@@ -59,33 +66,42 @@ skips the privacy filter.}
 
 \item{key}{\code{NULL}, or the commitment key of the run as 64 lower-case
 hexadecimal digits. Without it, the run creates a key as
-\code{\link[=new_commitment_key]{new_commitment_key()}} does.}
+\code{\link[=new_commitment_key]{new_commitment_key()}} does, which on Windows needs the package openssl.}
 
 \item{plan}{\code{NULL}, or the frozen plan that the run belongs to, as
 \code{\link[=validate_plan]{validate_plan()}} accepts it. The run's declaration hash must equal the
-plan's and its IR, with each 'mean' centring as its rule, must be the IR
-of a rung, which the formula of that rung in \code{\link[=preregistration_text]{preregistration_text()}}
-gives. The run takes the coding of the ceiling of the plan, with the
-members that \code{coding} gives in place of its own, and without
-\code{sample_columns} the sample columns of the ceiling, so that its factors
-are frozen and its design sample is the plan's. The access log then records the plan, and accesses
-at T1 and T2 have the mode 'planned' rather than 'exploratory'.}
+plan's. Its intermediate representation (IR), without the constant of
+each 'mean' centring, must be the IR of a rung, which the formula of that
+rung in \code{\link[=preregistration_text]{preregistration_text()}} gives. For a plan with weights, the run
+also needs the argument \code{weights} set to the column that the text names,
+since no formula writes the weights. The run takes the coding of the
+ceiling of the plan, with any members that \code{coding} gives in place of the
+plan's own, so that its factors are frozen. Without \code{sample_columns}, it
+also takes the sample columns of the ceiling, so that its design sample
+is the plan's. The access log then records the plan and gives accesses
+at T1 and T2 the mode 'planned'.}
 }
 \value{
 A results object, a list of class 'mixedcheck_results' with the
 elements \code{document}, the results document in the form that
 \code{\link[=read_json_strict]{read_json_strict()}} returns in the data profile, and \code{sidecar}, the
 internal sidecar without \code{results_hash}: its version, the commitment key
-of the run and the pseudonyms. Printing it shows the banner of its
-privacy mode and one line for each finding. \code{\link[=write_results]{write_results()}} writes it
-and \code{\link[=validate_results]{validate_results()}} validates it.
+of the run and the pseudonyms. The document has the members
+\code{results_version}, \code{created}, \code{stream}, \code{versions}, \code{software},
+\code{privacy}, \code{inputs}, \code{access_log} and \code{findings}, as the
+\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#results-document}{results specification}
+defines them. Each finding has the members \code{check}, \code{check_version},
+\code{tier}, \code{scope} and \code{status} and, when it is available, \code{message},
+\code{statistics} and \code{support}. Printing the results object shows the banner
+of its privacy mode and one line for each finding. \code{\link[=write_results]{write_results()}}
+writes it and \code{\link[=validate_results]{validate_results()}} validates it.
 }
 \description{
 Runs the checks of the registry on the design of a model before it is
 fitted and returns a results object. The checks of tier T0 read the table
 and the design sample and never the outcome. The checks of tier T1 read
 the outcome marginally or by grouping factor and run only when
-\code{outcome_access} asks for them with a reason, and the exploratory check of
+\code{outcome_access} asks for them with a reason. The exploratory check of
 tier T2 relates the outcome to the predictors by linear programs, which the
 suggested package lpSolve solves, so that it is not available without
 lpSolve. The access log of the results document records every access to
@@ -95,31 +111,43 @@ the outcome with a keyed commitment to the column read.
 The check of tier T2, outcome.separation, solves two linear programs over
 every observation and, when it finds separation, two more for each kept
 fixed-effects column. Limits on the size of these programs, which grows
-with the observations and the kept columns, bound its time: beyond the
+with the observations and the kept columns, bound its time. Beyond the
 parameter max_size of its registry entry, the check is not available,
 and beyond max_bound_programs or max_bound_size, its finding leaves out
 the bounds of the coefficients and the columns involved.
 
-A run takes the steps of the execution plan in order and stops at the
-first that fails: the arguments, the declaration, the data, the columns
-that the declaration names, the IR, the columns that the outcome-blind
-checks may read, the family class, the design sample with X and Z, at T1
-and T2 the analysis sample with the response, the checks, the order of
-the findings, the privacy filter, the access log and the inputs of the
-document. The data are converted as \code{\link[=formula_ir]{formula_ir()}} converts them, after
-the missing values that the declaration's table block lists are applied
-to a data frame. Every column of the data must hold numbers, strings or
-logical values, since the commitment to the analysis table covers every
-column.
+A run takes these 14 steps in order and stops at the first that fails:
+\enumerate{
+\item the arguments
+\item the declaration
+\item the data
+\item the columns that the declaration names
+\item the IR
+\item the columns that the outcome-blind checks may read
+\item the family class
+\item the design sample, with X and Z
+\item at T1 and T2, the analysis sample, with the response
+\item the checks
+\item the order of the findings
+\item the privacy filter
+\item the access log
+\item the inputs of the document.
+}
+
+The data are converted as \code{\link[=formula_ir]{formula_ir()}} converts them, after the missing
+values that the declaration's table block lists are applied to a data
+frame. Every column of the data, the outcome included, must hold numbers,
+strings or logical values, since the whole table is converted before any
+check runs.
 
 The family class decides which checks apply. 'gaussian' gives the class
-gaussian, 'binomial' the class binomial when the response has a trials
-column and bernoulli otherwise, 'poisson' and 'negative_binomial' the
-class poisson, and 'beta', 'gamma', 'inverse_gaussian' and 'cumulative'
-the class other. Without a family, the class follows the measurement level
-that the declaration gives the response: binary gives bernoulli, binomial
-gives binomial, count gives poisson, ordinal gives other, and any other
-level, or none, gives gaussian.
+'gaussian', 'binomial' the class 'binomial' when the response has a trials
+column and 'bernoulli' otherwise, 'poisson' and 'negative_binomial' the
+class 'poisson', and 'beta', 'gamma', 'inverse_gaussian' and 'cumulative'
+the class 'other'. Without a family, the class follows the measurement
+level that the declaration gives the response: 'binary' gives 'bernoulli',
+'binomial' gives 'binomial', 'count' gives 'poisson', 'ordinal' gives
+'other', and any other level, or none, gives 'gaussian'.
 
 The times of the run are UTC times truncated to whole seconds. When the
 environment variable MIXEDCHECK_TIME is set to a whole number of seconds
@@ -131,39 +159,77 @@ Shareable mode, the default, passes the findings through the privacy
 filter of the
 \href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/privacy.md}{privacy specification}.
 It writes as null, with the reason privacy_suppressed and the rule that
-applied, the values that could disclose a person's data: counts of
-persons below the minimum count of the registry, values of findings with
-too few contributors or dominated by their largest contributors, values
-that would give back a suppressed one by a sum, difference or ratio,
-minima and maxima, quantiles of too few values and any value from which
-a reader could infer a suppressed value that depends on the outcome. A
+applied, the values that could disclose a person's data. These are counts
+of persons below the minimum count of the registry, values of findings
+with too few contributors or dominated by their largest contributors,
+values that would give back a suppressed one by a sum, difference or
+ratio, minima and maxima, and quantiles of too few values. They also
+include any value from which a reader could infer a suppressed value that
+depends on the outcome. The minimum count of registry 0.1.0 is 10, as
+\code{read_registry()$privacy$min_count} gives. A
 finding of an outcome check whose decision rests on a suppressed count is
 suppressed as a whole, messages are rendered from the written values and
 labels are replaced by pseudonyms, which the sidecar maps back to them.
 Internal mode writes every value, and its documents must stay on the
 analyst's machine.
 }
+\section{Status of a finding}{
+ Each finding has the element \code{status},
+whose fields each hold a \code{value}. \code{availability} is 'available' when the
+check ran and 'not_available' when it did not, with a \code{reason} such as
+'package_missing', 'declaration_missing', 'too_large' or
+'privacy_suppressed'. A finding that is not available has no other
+field. \code{finding} is 'consistent' when the check found no departure,
+'detectable_inconsequential' when it found one below the threshold of
+consequence of its registry entry and 'consequential' when the departure
+reaches that threshold. \code{assessability} is 'adequate' when the check can
+detect what it looks for in this design, 'weak' when it can with reduced
+power and 'not_assessable' when it cannot. \code{threshold_proximity} is
+'near_threshold' when a statistic lies within the registry's proximity
+band of a threshold and 'clear' otherwise. \code{validation} is 'descriptive'
+for every finding of registry 0.1.0, whose thresholds come from the
+literature, from lme4 or from convention and have not been validated. A
+rule that uses such a threshold grades a finding
+'detectable_inconsequential' at most. A 'consequential' finding of this
+release therefore rests on a rule without a threshold, which states an
+exact fact of the design or of the data, such as 0 design degrees of
+freedom. Printing a results object shows one line for each finding, with
+its check, its scope and either its finding and message or the reason it
+is not available, and \code{results$document$findings} holds every field.
+\href{https://pablobernabeu.github.io/mixedcheck/r/articles/checks.html}{The checks of an audit}
+lists every check of the registry and explains what its findings mean.
+}
+
 \section{Errors}{
  A run that cannot proceed gives an error of class
-\code{mixedcheck_error}, whose element \code{issues} holds one issue: E7008 for a
-family that is not accepted, E7009 for an access at T1 or T2 without a
-valid reason, at T2 without the exploratory mode or with a formula
-without a response, E1311 for a key of the wrong form, E1312 when no
-secure source of random bytes is available to create one, the error of
-\code{\link[=validate_declaration]{validate_declaration()}} or \code{\link[=read_table]{read_table()}}, E5012 for a value of a data
-frame that is not one of the declared categories of its field, whether
-or not the formula reads its column, E5011 for a column that the
-declaration names and the data lack, the error of \code{\link[=formula_ir]{formula_ir()}}, E6069
-for a predictor, grouping variable, offset, weights column, sample
-column, column of the observation key, column of a declared unit or
-assigned column that is the response, holds its trials or is declared an
-outcome or derived from one, E7007 for a design sample, or at T1 and T2 an
-analysis sample, without rows, and the errors of \code{\link[=design_matrices]{design_matrices()}} for
-the values that the samples read. Arguments of the wrong type, a reason
-at T0, an \code{outcome_seen} that differs from the declaration, columns of
-other types, such as dates, and an invalid MIXEDCHECK_TIME give an
-ordinary error. A plan that is not valid gives the error of
-\code{\link[=validate_plan]{validate_plan()}}, and a run that does not belong to its plan E7310.
+\code{mixedcheck_error}, whose element \code{issues} holds one issue, from the
+first step that fails:
+\itemize{
+\item E7008 for a family that is not accepted.
+\item E7009 for an access at T1 or T2 without a valid reason or with a
+formula without a response, or at T2 without the exploratory mode.
+\item E1311 for a key of the wrong form, and E1312 when no key is supplied
+and none can be created, as on Windows without the package openssl.
+\item The error of \code{\link[=validate_declaration]{validate_declaration()}} or \code{\link[=read_table]{read_table()}}.
+\item E5012 for a value of a data frame that is not one of the declared
+categories of its field, whether or not the formula reads its column.
+\item E5011 for a column that the declaration names and the data lack.
+\item The error of \code{\link[=formula_ir]{formula_ir()}}.
+\item E6069 for a predictor, grouping variable, offset, weights column,
+sample column, column of the observation key, column of a declared
+unit or assigned column that is the response, holds its trials or is
+declared an outcome or derived from one.
+\item E7007 for a design sample, or at T1 and T2 an analysis sample, without
+rows.
+\item The errors of \code{\link[=design_matrices]{design_matrices()}} for the values that the samples
+read.
+}
+
+Arguments of the wrong type, a reason at T0, an \code{outcome_seen} that
+differs from the declaration, columns of other types, such as dates, and
+an invalid MIXEDCHECK_TIME give an ordinary error. A plan that is not
+valid gives the error of \code{\link[=validate_plan]{validate_plan()}}, and a run that does not
+belong to its plan E7310.
 }
 
 \examples{
@@ -181,6 +247,19 @@ audit(fixture$data, fixture$formula, fixture$declaration, privacy = "internal", 
 problem <- tryCatch(audit(fixture$data, "y ~ arm", family = "logit", privacy = "internal"),
                     mixedcheck_error = function(e) e)
 problem$issues[[1]]$message
+
+# Fixture Z24: a binary accuracy that one condition separates. A run at T2
+# relates the outcome to the predictors, so it needs a reason and the
+# exploratory mode, and its check outcome.separation needs the suggested
+# package lpSolve. The shareable default withholds that finding as a
+# whole, and internal mode shows it.
+if (requireNamespace("lpSolve", quietly = TRUE)) {
+  fixture <- pathology_zoo("Z24")
+  audit(fixture$data, fixture$formula, fixture$declaration,
+        outcome_access = "T2", exploratory = TRUE,
+        reason = "Check whether a condition predicts the accuracy perfectly.",
+        privacy = "internal", key = key)
+}
 }
 \seealso{
 Other results documents: 

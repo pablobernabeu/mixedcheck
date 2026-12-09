@@ -33,8 +33,9 @@ Files that both packages read, such as `spec/versions.json`, are edited only in
 copies them byte for byte into the packages, with a manifest of SHA-256
 digests: `spec/` into `r/inst/spec/` and `python/src/mixedcheck/_spec/`, the
 conformance corpora into `r/tests/conformance/` and `python/tests/conformance/`,
-and other fixtures into `r/inst/fixtures/` and `python/src/mixedcheck/_fixtures/`. After editing a source, run from the repository
-root:
+and other fixtures into `r/inst/fixtures/` and
+`python/src/mixedcheck/_fixtures/`. After editing a source, run from the
+repository root:
 
 ```bash
 python3 spec/tools/vendor.py sync    # write the copies and the manifests
@@ -87,24 +88,22 @@ _R_CHECK_CRAN_INCOMING_REMOTE_=false _R_CHECK_CRAN_INCOMING_SKIP_LARGE_VERSION_=
 
 The quick CI job sets the same two variables. They stop CRAN's incoming checks
 from reporting a new submission and the large component of the development
-version number, and without them these checks report a NOTE. Without access to
-a time server, as in the cloud containers of the development sessions, also set
-`_R_CHECK_SYSTEM_CLOCK_=false`,
-or the check of future file timestamps reports a NOTE that it is unable to
-verify the current time. `_R_CHECK_CRAN_INCOMING_=false` in place of the two
-variables skips the incoming checks altogether, so that in such a container
+version number, and without them these checks report a NOTE. In a container
+without access to a time server, also set `_R_CHECK_SYSTEM_CLOCK_=false`, or
+the check of future file timestamps reports a NOTE that it is unable to verify
+the current time. Setting `_R_CHECK_CRAN_INCOMING_=false` in place of the two
+variables skips the incoming checks altogether, and in such a container the
+following command gives Status: OK too:
 
 ```bash
 _R_CHECK_CRAN_INCOMING_=false _R_CHECK_SYSTEM_CLOCK_=false \
   R CMD check --as-cran --no-manual mixedcheck_*.tar.gz
 ```
 
-gives Status: OK too.
-
 The Python package needs Python 3.11 or later. Install it with its test and
-typing groups, the second of which holds mypy and the stubs of pandas and scipy,
-then run the tests and ruff from the repository root, and mypy, which reads its
-settings from python/pyproject.toml, from python/:
+typing groups, the second of which holds mypy and the stubs of pandas and scipy.
+Then run the tests and ruff from the repository root, and mypy from python/,
+since it reads its settings from python/pyproject.toml:
 
 ```bash
 python -m pip install ./python --group python/pyproject.toml:test --group python/pyproject.toml:typing
@@ -127,9 +126,9 @@ python3 -m unittest discover -s spec/tools -v
 
 The parity harness runs both packages over every case of the conformance
 corpora and every directory of the pathology zoo and reports every case in
-which they differ from each other or from the expected outcome. It needs the R package installed with yaml and the
-Python package installed with its extra 'yaml', as
-[parity/README.md](../parity/README.md) describes:
+which they differ from each other or from the expected outcome. It needs the R
+package installed with yaml and the Python package installed with its extra
+'yaml', as [parity/README.md](../parity/README.md) describes:
 
 ```bash
 python3 parity/parity.py --python /path/to/venv/bin/python --r-lib /path/to/rlib
@@ -154,17 +153,57 @@ Rscript sim/zoo/regenerate.R --check
 ```
 
 Continuous integration runs these checks on every push to main and every pull
-request that touches the files concerned. The full matrix of R and Python versions and
-platforms runs when started by hand from the Actions tab and every night. The
-references in docs/ that carry a DOI are checked against their Crossref records
-by `.github/scripts/check_references.py` in the workflow references.yaml, which
-runs when started by hand or when the label 'references' is added to a pull
-request, since the cloud sessions cannot reach Crossref. Its tests need no
+request that touches the files concerned. The full matrix of R and Python
+versions and platforms runs every night and when started by hand from the
+Actions tab. The references in docs/ that carry a DOI are checked against their
+Crossref records by `.github/scripts/check_references.py` in the workflow
+references.yaml. The workflow runs when started by hand or when the label
+'references' is added to a pull request, so that a change made where Crossref
+cannot be reached can still be checked. The tests of the script need no
 network:
 
 ```bash
 python3 -m unittest discover -s .github/scripts -v
 ```
+
+## Documentation sites
+
+The R site is built by pkgdown from `r/_pkgdown.yml`, and the Python site by
+mkdocs from `python/mkdocs.yml`. They are published as a hub, with the landing
+page `.github/landing.html` and the 404 page `.github/404.html` at its root,
+the R site under `/r/` and the Python site under `/python/`. The workflow
+`.github/workflows/docs.yml` builds the hub on every pull request that touches
+the files it is built from. A pull request's run keeps the built hub as a
+workflow artefact for a week. On a push to main that touches those files, or
+when started by hand on main, the workflow also publishes the hub to the
+gh-pages branch.
+
+To build the sites locally, run from the repository root:
+
+```bash
+Rscript -e 'pkgdown::build_site("r")'
+python -m pip install -e ./python --group python/pyproject.toml:docs
+(cd python && mkdocs build --strict)
+```
+
+pkgdown writes the R site to `r/docs/` and mkdocs the Python site to
+`python/site/`, and Git ignores both. The Python site runs the examples of its
+pages as it is built, so mkdocs needs the package installed beside the
+dependency group 'docs', which holds the documentation toolchain.
+
+The home page of the R site is `r/pkgdown/index.md`, which pkgdown reads in
+place of the README. It is knitted from `r/pkgdown/index.Rmd`, so edit the
+`.Rmd` and knit it again with the package installed from the working tree, for
+example with `rmarkdown::render("r/pkgdown/index.Rmd")`.
+
+The icons of both sites and the PNG copy of the hex logo are drawn from their
+SVG masters by `Rscript r/pkgdown/build_favicons.R`. The script needs the R
+packages rsvg, magick and jsonlite. `pkgdown::build_favicons()` would draw the
+icons from the logo, whose wordmark cannot be read at the size of an icon.
+
+At a Python release, `extra.version` in `python/mkdocs.yml`, which the header
+of the Python site shows, changes together with `__version__` in
+`python/src/mixedcheck/_version.py`.
 
 ## Changelogs
 

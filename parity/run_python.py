@@ -51,6 +51,7 @@ from mixedcheck import (
 )
 from mixedcheck._hash import hmac_sha256, json_pointer_get
 from mixedcheck._numbers import decimal_string
+from mixedcheck._plan_plot import plan_plot_cells
 from mixedcheck._unicode import (
     compare_identifiers,
     comparison_form,
@@ -589,7 +590,10 @@ def run_zoo(fixture_id: str) -> dict[str, dict[str, Any]]:
 
     # The plan and the draft of the directory, at the time 0. The plan is
     # compared without its language, its package version and its bindings,
-    # which belong to the language, and so is its preregistration text.
+    # which belong to the language, and so are its preregistration text, its
+    # description and the cells of its two plots, which both packages compute
+    # from the plan alone (docs/spec/documents.md, The description and the
+    # plots of a plan).
     def plan(fixture: dict[str, Any]) -> dict[str, Any]:
         names = ("family", "coding", "weights", "sample_columns")
         arguments = {k: v for k, v in fixture["arguments"].items() if k in names}
@@ -599,9 +603,16 @@ def run_zoo(fixture_id: str) -> dict[str, dict[str, Any]]:
         found["language"] = "R"
         found["versions"]["package"] = "0"
         found["bindings"] = []
+
+        def cells(which: str) -> bytes:
+            return canonical_bytes(plan_plot_cells(found, which), "hashable")
+
         return {
             "plan": canonical_bytes(found, "hashable"),
             "text": mixedcheck.preregistration_text(found).encode("utf-8"),
+            "description": mixedcheck.describe_plan(found).encode("utf-8"),
+            "random_effects": cells("random_effects"),
+            "ladder": cells("ladder"),
         }
 
     def draft(fixture: dict[str, Any]) -> dict[str, Any]:

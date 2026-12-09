@@ -56,8 +56,10 @@ def validate_results(
 ) -> Any:
     """Validate a results document and verify its sidecar.
 
-    Validates a results document in the five stages of the results
-    specification and stops after the first stage that finds a problem:
+    Validates a results document in the five stages of the `results
+    specification
+    <https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#results-document>`_
+    and stops after the first stage that finds a problem:
     reading in the data profile, the version at ``/results_version``, the
     structure against the results schema, the rules on findings and the
     access log, with the invariants of a shareable document, and the rules
@@ -80,16 +82,16 @@ def validate_results(
             or a results object, as :func:`audit` returns it. A document in
             memory is first written in the data profile, and the hash of its
             canonical bytes stands for the hash of the file.
-        sidecar: None, or the internal sidecar of the document: the path of a
-            file or the value that :func:`read_json_strict` returns.
-        data: None, or the data of the run that produced the document: the
+        sidecar: ``None``, or the internal sidecar of the document: the path
+            of a file or the value that :func:`read_json_strict` returns.
+        data: ``None``, or the data of the run that produced the document: the
             path of its CSV file, or a pandas DataFrame, as :func:`audit`
             accepts them. A document that commits to a data file needs its
             path. The commitments are recomputed from the data, so ``data``
             needs the keys of a sidecar.
-        declaration: None, or the declaration of the run, as
+        declaration: ``None``, or the declaration of the run, as
             :func:`validate_declaration` accepts it, when the run had one. It
-            is used with ``data`` alone.
+            is used only with ``data``.
 
     Returns:
         The document: the value read from a file, in the form that
@@ -105,16 +107,21 @@ def validate_results(
             report every problem they find, located by JSON Pointer as
             ``pointer``, sorted by pointer, code and message and capped at
             100. A sidecar that is not valid, or that does not agree with the
-            document, gives an error with its issues: one from reading, E1441
-            for its version, the structural issues or the issues of its rules
-            (E1321, E7060 and E7061), or the issues of verification in this
-            order: E1321 at ``/results_hash``, E1313 for each key that the
-            sidecar lacks and E1314 at each commitment that the data do not
-            match. A declaration that is not valid, or data that cannot be
-            read, give the error of :func:`validate_declaration` or
-            :func:`read_table`, and a DataFrame with a value outside the
-            declared categories of its field gives E5012, as in
-            :func:`audit`.
+            document, gives an error with the issues of the first stage that
+            finds any:
+
+            - One issue from reading.
+            - E1441 for its version.
+            - The structural issues.
+            - The issues of its rules (E1321, E7060 and E7061).
+            - The issues of verification, in this order: E1321 at
+              ``/results_hash``, E1313 for each key that the sidecar lacks
+              and E1314 at each commitment that the data do not match.
+
+            A declaration that is not valid, or data that cannot be read, give
+            the error of :func:`validate_declaration` or :func:`read_table`,
+            and a DataFrame with a value outside the declared categories of
+            its field gives E5012, as in :func:`audit`.
         TypeError: An argument of the wrong type.
         ValueError: ``data`` without a sidecar, ``declaration`` without
             ``data``, or a document that commits to a data file verified with
@@ -319,6 +326,7 @@ def shareable_finding_issues(
     pattern = bundle.resolve(
         "urn:mixedcheck:schema:results#/$defs/pseudonym", "urn:mixedcheck:schema:results"
     ).schema["pattern"]
+    unspaced = unspaced_quantiles(finding.get("statistics", {}), k)
     for name, statistic in finding.get("statistics", {}).items():
         value = statistic.get("value")
         if value is None:
@@ -334,7 +342,9 @@ def shareable_finding_issues(
         ):
             issues.append(raw_issue("E7021", at, {"rule": rule}))
         elif quantile is not None and (
-            quantile.get("n") is None or not quantile_shown(quantile["n"], quantile["p"], k)
+            quantile.get("n") is None
+            or not quantile_shown(quantile["n"], quantile["p"], k)
+            or name in unspaced
         ):
             issues.append(raw_issue("E7022", at, {"limit": k}))
         elif kind == "labels":
@@ -349,26 +359,82 @@ def quantile_shown(n: int | float, p: str | int | float, k: int | float) -> bool
     written only when n x min(m, 10^d - m) >= k x 10^d in integer arithmetic,
     where m / 10^d is the shortest decimal that represents p, so that p = 0
     and p = 1 never are. p is a number from 0 to 1 or a decimal string."""
+    decimal = quantile_decimal(p)
+    if decimal is None:
+        return False
+    m, d = decimal
+    power: int = 10**d
+    return int(n) * min(m, power - m) >= int(k) * power
+
+
+def quantiles_spaced(
+    n: int | float, p: str | int | float, q: str | int | float, k: int | float
+) -> bool:
+    """The spacing condition of the quantile rule (privacy.md, Steps, 4): two
+    quantiles p and q of the same n values, each of which meets the quantile
+    rule, are both written only when n x |m_p - m_q| >= k x 10^d in integer
+    arithmetic, where m_p / 10^d and m_q / 10^d are p and q to the larger of
+    their numbers of decimals. Two quantiles with the same p are the same
+    value and always spaced."""
+    a = quantile_decimal(p)
+    b = quantile_decimal(q)
+    assert a is not None and b is not None
+    d = max(a[1], b[1])
+    scale_p: int = 10 ** (d - a[1])
+    scale_q: int = 10 ** (d - b[1])
+    power: int = 10**d
+    difference = abs(a[0] * scale_p - b[0] * scale_q)
+    return difference == 0 or int(n) * difference >= int(k) * power
+
+
+def unspaced_quantiles(statistics: dict[str, Any], k: int | float) -> set[str]:
+    """The written quantiles of a finding of a shareable document that meet
+    the quantile rule but lie fewer than k values from another such quantile
+    with the same n, which the spacing condition of E7022 refuses, both
+    members of each such pair."""
+    shown = []
+    for name, statistic in statistics.items():
+        quantile = statistic.get("quantile")
+        if (
+            statistic.get("value") is not None
+            and quantile is not None
+            and quantile.get("n") is not None
+            and quantile_shown(quantile["n"], quantile["p"], k)
+        ):
+            shown.append((name, quantile))
+    return {
+        name
+        for name, quantile in shown
+        for other, paired in shown
+        if other != name
+        and quantile["n"] == paired["n"]
+        and not quantiles_spaced(quantile["n"], quantile["p"], paired["p"], k)
+    }
+
+
+def quantile_decimal(p: str | int | float) -> tuple[int, int] | None:
+    """The p of a quantile as m / 10^d, the pair (m, d), or None when p is 0
+    or at least 1. p is a number from 0 to 1 or a decimal string, and m / 10^d
+    is the shortest decimal that represents it."""
     if isinstance(p, str):
         whole, _, fraction = p.partition(".")
         if whole != "0" or _DIGITS.fullmatch(fraction) is None:
-            return False
+            return None
         m = int(fraction)
         d = len(fraction)
     else:
         value = float(p)
         if not value > 0:
-            return False
+            return None
         # p = 0.s x 10^e, so m = s and d = len(s) - e.
         s, e = shortest_parts(value)
         if e >= 1:
-            return False
+            return None
         m = int(s)
         d = len(s) - e
     if m == 0:
-        return False
-    power: int = 10**d
-    return int(n) * min(m, power - m) >= int(k) * power
+        return None
+    return m, d
 
 
 def results_registry_issues(d: dict[str, Any]) -> list[dict[str, Any]]:

@@ -11,8 +11,9 @@
 #' left out of the formula, and has a matched negative, a similar design
 #' without the problem. The expected findings are derived from the design
 #' that generated the data, never from either package. The R and Python
-#' packages install the same files, and fixtures/zoo/README.md in the
-#' repository describes each fixture and the formats.
+#' packages install the same files, and
+#' [fixtures/zoo/README.md](https://github.com/pablobernabeu/mixedcheck/blob/main/fixtures/zoo/README.md)
+#' in the repository describes each fixture and the formats.
 #'
 #' Called without an argument, `pathology_zoo()` lists the fixtures. Called
 #' with an identifier, it returns one fixture, ready to be audited.
@@ -23,26 +24,40 @@
 #' @param fixture `NULL`, to list the fixtures, or the identifier of one
 #'   fixture or matched negative, such as 'Z01' or 'Z01N'.
 #' @return Without an argument, a data frame with one row for each fixture
-#'   and matched negative, in the order of their identifiers, and the columns
-#'   `id`, `name`, `title`, `role` ('fixture' or 'negative'), `matched` (the
-#'   identifier of the matched negative of a fixture, or of the fixture of a
-#'   negative), `tier` (the outcome access of its run, 'T0', 'T1' or 'T2'),
-#'   `rows` (the number of rows of its data), `domain` and `deferred` (whether
-#'   it records a declaration block of a later vocabulary for which its
-#'   planned check waits, or for a negative that of its fixture). `rows` is
-#'   integer, `deferred` logical and the others character.
+#'   and matched negative, in the order of their identifiers, and these
+#'   columns:
+#'   \describe{
+#'   \item{\code{id}, \code{name}, \code{title}}{Character.}
+#'   \item{\code{role}}{'fixture' or 'negative'.}
+#'   \item{\code{matched}}{The identifier of the matched negative of a
+#'   fixture, or of the fixture of a negative.}
+#'   \item{\code{tier}}{The outcome access of its run, 'T0', 'T1' or 'T2'.}
+#'   \item{\code{rows}}{The number of rows of its data, an integer.}
+#'   \item{\code{domain}}{Character, such as 'education' or 'crossed'.}
+#'   \item{\code{deferred}}{A logical value, \code{TRUE} when the fixture
+#'   records a declaration block of a later vocabulary that its planned
+#'   check waits for. A negative takes the value of its fixture.}
+#'   }
 #'
-#'   With an identifier, a named list with the elements `id`, `name`,
-#'   `title`, `role`, `matched` and `tier` as in the listing, `data`, the
-#'   data read by [read_table()] with the declaration, a data frame with the
-#'   attribute `types`, `data_file`, the path of the installed data file that
-#'   `data` was read from, `declaration`, the declaration as
-#'   [validate_declaration()] returns it, `formula`, the formula as a
-#'   character string, `arguments`, the further arguments of [audit()] that
-#'   the run of the fixture sets, as a named list with `outcome_access` and,
-#'   at the tiers T1 and T2, `reason` and `exploratory`, and `expected`, the
-#'   expected findings of the fixture as [read_json_strict()] returns them in
-#'   the data profile.
+#'   With an identifier, a named list with the elements \code{id},
+#'   \code{name}, \code{title}, \code{role}, \code{matched} and \code{tier}
+#'   as in the listing, and these:
+#'   \describe{
+#'   \item{\code{data}}{The data read by \code{\link[=read_table]{read_table()}}
+#'   with the declaration, a data frame with the attribute \code{types}.}
+#'   \item{\code{data_file}}{The path of the installed data file that
+#'   \code{data} was read from.}
+#'   \item{\code{declaration}}{The declaration, as
+#'   \code{\link[=validate_declaration]{validate_declaration()}} returns it.}
+#'   \item{\code{formula}}{The formula, as a character string.}
+#'   \item{\code{arguments}}{The further arguments of
+#'   \code{\link[=audit]{audit()}} that the run of the fixture sets, as a
+#'   named list with \code{outcome_access} and, at the tiers T1 and T2,
+#'   \code{reason} and \code{exploratory}.}
+#'   \item{\code{expected}}{The expected findings of the fixture, as
+#'   \code{\link[=read_json_strict]{read_json_strict()}} returns them in the
+#'   data profile.}
+#'   }
 #' @section Errors: An argument that is neither `NULL` nor one string, an
 #'   identifier that names no fixture and an installed file that is missing
 #'   or differs from MANIFEST.json give ordinary errors. A table or

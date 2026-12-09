@@ -1,5 +1,5 @@
 # Summaries for Sim 2 (cross-level interaction) and Sim 3 (nuisance-slope ordering).
-dir <- "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out"
+dir <- "<workdir>/B/sim/out"
 rate <- function(p) c(rate = mean(p < 0.05, na.rm = TRUE), nrep = sum(!is.na(p)), n_na = sum(is.na(p)))
 f2 <- list.files(dir, "^sim2_J.*\\.csv$", full.names = TRUE)
 if (length(f2)) {

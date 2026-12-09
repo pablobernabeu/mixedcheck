@@ -13,11 +13,13 @@ commitment_key_id(key)
 \item{key}{A commitment key, as 64 lower-case hexadecimal digits.}
 }
 \value{
-\code{new_commitment_key()} returns a list with the members \code{created},
-the UTC time of creation, \code{key} and \code{key_id}, the form in which the
-internal sidecar stores a key. The time is that of the environment
-variable MIXEDCHECK_TIME when it is set, as for \code{\link[=audit]{audit()}}.
-\code{commitment_key_id()} returns a character string.
+\code{new_commitment_key()} returns a key as the internal sidecar
+stores it, a list with the members \code{created}, the UTC time of creation
+as a string of the form YYYY-MM-DDTHH:MM:SSZ, \code{key}, the key as 64
+lower-case hexadecimal digits, and \code{key_id}, its identifier. The time is
+that of the environment variable MIXEDCHECK_TIME when it is set, as for
+\code{\link[=audit]{audit()}}. \code{commitment_key_id()} returns the identifier of the key, a
+character string of 16 lower-case hexadecimal digits.
 }
 \description{
 A commitment key is 32 bytes, written as 64 lower-case hexadecimal digits.
@@ -34,11 +36,11 @@ document and never in a shareable file.
 }
 \section{Errors}{
  A key of another form gives an error of class
-\code{mixedcheck_error} with the code E1311. When /dev/urandom cannot be read
-and the package openssl is not installed, no secure source is available, so
-\code{new_commitment_key()} gives the code E1312, and a key must be supplied.
-A value of MIXEDCHECK_TIME other than a whole number of seconds gives an
-ordinary error.
+\code{mixedcheck_error} with the code E1311. On Windows, and wherever else
+/dev/urandom cannot be read, a new key needs the package openssl.
+Without it, \code{new_commitment_key()} gives the code E1312, and a key must
+be supplied. A value of MIXEDCHECK_TIME other than a whole number of
+seconds gives an ordinary error.
 }
 
 \examples{

@@ -1,6 +1,6 @@
 import csv, os
-OUT = "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/G-critic/out"
-S = "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad"
+OUT = "<workdir>/G-critic/out"
+S = "<workdir>"
 
 hpc = [
  # study, source, purpose, release, cpu_h_as_stated, memory_need, in_F_budget, recommendation

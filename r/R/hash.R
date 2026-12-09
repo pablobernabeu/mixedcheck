@@ -12,7 +12,8 @@
 #'
 #' @param x A raw vector.
 #' @param path The path of a file.
-#' @return A character string.
+#' @return A character string: 'sha256:' followed by the 64 lower-case
+#'   hexadecimal digits of the SHA-256 digest of the bytes.
 #' @section Errors: `hash_file()` signals an error of class `mixedcheck_error`
 #'   with the code E1001 when the file does not exist and E1002 when it cannot
 #'   be read.
@@ -93,17 +94,19 @@ commitment_key_bytes <- function(key) {
 #' document and never in a shareable file.
 #'
 #' @param key A commitment key, as 64 lower-case hexadecimal digits.
-#' @return `new_commitment_key()` returns a list with the members `created`,
-#'   the UTC time of creation, `key` and `key_id`, the form in which the
-#'   internal sidecar stores a key. The time is that of the environment
-#'   variable MIXEDCHECK_TIME when it is set, as for [audit()].
-#'   `commitment_key_id()` returns a character string.
+#' @return `new_commitment_key()` returns a key as the internal sidecar
+#'   stores it, a list with the members `created`, the UTC time of creation
+#'   as a string of the form YYYY-MM-DDTHH:MM:SSZ, `key`, the key as 64
+#'   lower-case hexadecimal digits, and `key_id`, its identifier. The time is
+#'   that of the environment variable MIXEDCHECK_TIME when it is set, as for
+#'   [audit()]. `commitment_key_id()` returns the identifier of the key, a
+#'   character string of 16 lower-case hexadecimal digits.
 #' @section Errors: A key of another form gives an error of class
-#'   `mixedcheck_error` with the code E1311. When /dev/urandom cannot be read
-#'   and the package openssl is not installed, no secure source is available, so
-#'   `new_commitment_key()` gives the code E1312, and a key must be supplied.
-#'   A value of MIXEDCHECK_TIME other than a whole number of seconds gives an
-#'   ordinary error.
+#'   `mixedcheck_error` with the code E1311. On Windows, and wherever else
+#'   /dev/urandom cannot be read, a new key needs the package openssl.
+#'   Without it, `new_commitment_key()` gives the code E1312, and a key must
+#'   be supplied. A value of MIXEDCHECK_TIME other than a whole number of
+#'   seconds gives an ordinary error.
 #' @export
 #' @examples
 #' commitment_key_id(paste(rep("0f", 32), collapse = ""))
@@ -168,12 +171,17 @@ commitment_key_id <- function(key) {
 #' Shareable files carry commitments in place of hashes of person-level data,
 #' because an unkeyed hash of a small data set can be reversed by trying every
 #' possible value. The message for 'data_file' is the bytes of a raw data file
-#' as stored, which `readBin(path, "raw", file.size(path))` reads.
+#' as stored, which `readBin(path, "raw", file.size(path))` reads. The
+#' messages for 'analysis_table' and 'outcome_column' are the canonical JSON
+#' bytes that the
+#' [results specification](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md#analysis-table-commitment)
+#' builds from the data, which [audit()] commits to and [validate_results()]
+#' recomputes.
 #'
 #' @param message The bytes committed to, as a raw vector.
 #' @param key A commitment key, as 64 lower-case hexadecimal digits.
-#' @param covers What the message is: 'data_file', 'analysis_table' or
-#'   'outcome_column'.
+#' @param covers What the message is: 'data_file', the default,
+#'   'analysis_table' or 'outcome_column'.
 #' @return A list with the members `algorithm`, `covers`, `digest` and
 #'   `key_id`, the form of a keyed commitment in a results document.
 #' @section Errors: A key of another form gives an error of class
@@ -200,23 +208,6 @@ keyed_commitment <- function(message, key,
     digest = hmac_sha256(bytes, message),
     key_id = substr(cli::hash_raw_sha256(bytes), 1L, 16L)
   )
-}
-
-# Verifies a keyed commitment against the message it covers, with the keys of
-# an internal sidecar as commitment_key objects. Reports E1313 when no key has
-# the commitment's identifier and E1314, at the pointer of the commitment,
-# when the digest differs. Returns TRUE invisibly otherwise.
-verify_commitment <- function(commitment, message, keys, pointer = "") {
-  key_ids <- vapply(keys, function(entry) entry[["key_id"]], "")
-  found <- which(key_ids == commitment[["key_id"]])
-  if (length(found) == 0L) {
-    raise_issue("E1313", list(key_id = commitment[["key_id"]]))
-  }
-  digest <- hmac_sha256(commitment_key_bytes(keys[[found[1L]]][["key"]]), message)
-  if (!identical(digest, commitment[["digest"]])) {
-    raise_issue("E1314", pointer = pointer)
-  }
-  invisible(TRUE)
 }
 
 # The value at a JSON Pointer (RFC 6901) in a value read by the strict reader,

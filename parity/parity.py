@@ -464,6 +464,23 @@ def plain_differences(a: Any, b: Any) -> list[str]:
     return [] if agree(a, b) else [""]
 
 
+def member_differences(a: Any, b: Any) -> list[str]:
+    """No difference when two outcomes agree, and otherwise the first
+    differing byte of each member that both hold as bytes and that differs,
+    such as the description in a part 'plan' of the zoo. The bytes of b, the
+    outcome compared with, come first."""
+    if agree(a, b):
+        return []
+    if not (isinstance(a, dict) and isinstance(b, dict)):
+        return [""]
+    found = [
+        f"{key}: {first_difference(b[key], a[key])}"
+        for key in sorted(a.keys() & b.keys())
+        if isinstance(a[key], str) and isinstance(b[key], str) and a[key] != b[key]
+    ]
+    return found or [""]
+
+
 # Audit outcomes, compared by the rules of conventions.md (Comparison across
 # languages) and fixtures/conformance/audits/README.md (Comparison).
 
@@ -1244,7 +1261,10 @@ def compare_runs(
                 seen.add(key)
                 found = {header["run"]: outcomes.get(key) for header, outcomes in indexed}
                 row.parts += 1
-                agreed = report.compare(f"{ZOO} {fixture_id} [{part}]", None, found) and agreed
+                title = f"{ZOO} {fixture_id} [{part}]"
+                agreed = (
+                    report.compare(title, None, found, differences=member_differences) and agreed
+                )
             row.mismatched += not agreed
     expected_artefact = expected_artefacts(artefacts)
     row = Row(FILES, len(expected_artefact), report.names)

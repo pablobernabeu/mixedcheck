@@ -9,3 +9,4 @@ python/src/mixedcheck/_spec/** -text
 python/src/mixedcheck/_fixtures/** -text
 r/tests/conformance/** -text
 python/tests/conformance/** -text
+docs/design/evidence/decisions/E-verify/edgezoo/** -text

@@ -33,17 +33,18 @@ _SHORT_ESCAPES = {
 
 
 def canonical_bytes(x: Any, profile: str = "data") -> bytes:
-    """Canonical bytes of a value.
+    """Return the canonical bytes of a value.
 
     Serialises a Python value as JSON by RFC 8785, the JSON Canonicalization
-    Scheme, and returns its UTF-8 bytes: members sorted by their keys, no white
-    space, strings with the minimal escapes and numbers written as ECMAScript
-    writes them, the shortest decimal that converts back to the same double.
-    The value is checked against the rules of the profile first.
+    Scheme, and returns its UTF-8 bytes. Members are sorted by their keys,
+    strings carry the minimal escapes and no white space is written. Numbers
+    are written as ECMAScript writes them, as the shortest decimal that
+    converts back to the same double. The value is checked against the rules
+    of the profile first.
 
-    A dict with str keys is an object and a list an array, a str a string, an
-    int or a float a number and a bool a boolean, and numpy's integer,
-    floating and bool scalars are converted with int(), float() and bool().
+    A dict with str keys is an object, a list an array, a str a string, an int
+    or a float a number and a bool a boolean. The integer, floating and bool
+    scalars of numpy are converted with ``int()``, ``float()`` and ``bool()``.
     ``None`` is null, which only the data profile and the plain mode accept.
     In the data profile and the plain mode, NaN and the infinities are written
     as the strings 'NaN', 'Infinity' and '-Infinity'. An int must lie within
@@ -63,6 +64,7 @@ def canonical_bytes(x: Any, profile: str = "data") -> bytes:
             one issue with the ``code`` of the shared error catalogue, the
             rendered ``message`` and the JSON Pointer of the value as
             ``pointer``.
+        ValueError: A profile other than 'data', 'hashable' or 'plain'.
 
     Examples:
         >>> canonical_bytes({"b": [1.5, True], "a": "x"}, "hashable")
@@ -77,10 +79,11 @@ def canonical_bytes(x: Any, profile: str = "data") -> bytes:
 
 
 def canonical_hash(x: Any, profile: str = "data") -> str:
-    """Hash of the canonical bytes of a value.
+    """Return the hash of the canonical bytes of a value.
 
-    The SHA-256 hash of the canonical bytes of a value, written as documents
-    write hashes: 'sha256:' followed by 64 lower-case hexadecimal digits.
+    Hashes the canonical bytes of a value and writes the hash as documents
+    write it: 'sha256:' followed by the 64 lower-case hexadecimal digits of the
+    SHA-256 digest.
 
     Args:
         x: The value to write.
@@ -92,6 +95,7 @@ def canonical_hash(x: Any, profile: str = "data") -> str:
     Raises:
         MixedcheckError: A value that cannot be written, as for
             :func:`canonical_bytes`.
+        ValueError: A profile other than 'data', 'hashable' or 'plain'.
 
     Examples:
         >>> canonical_hash({"title": "study", "n": [1, 2.5]}, "hashable")

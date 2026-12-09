@@ -17,6 +17,8 @@ check that the package runs, with what it reads, its statistics,
 thresholds, decision rules, messages, remedies and sources, together with
 the parameters of the privacy filter. The Python package's
 \code{mixedcheck.read_registry()} returns the same document from its own copy.
+\href{https://pablobernabeu.github.io/mixedcheck/r/articles/checks.html}{The checks of an audit}
+lists the checks with their summaries, remedies and references.
 }
 \details{
 The registry is read once per session. Its SHA-256 digest is compared with

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:mixedcheck:schema:plan",
   "title": "mixedcheck plan, version 0.1 (draft)",
-  "description": "A Stream B plan in the hashable profile, normative together with docs/spec/documents.md (02-decisions.md, Q3). Version 0.1 is a draft that M3 refines. The plan has the design section at /design, whose hash is the design-plan hash at /design_plan_hash, the ceiling with its counts and verdict, one identifiability verdict for each rung and any number of execution bindings, each with its hash. The validators first check plan_version (E1441), then this schema, then the rules in code that documents.md lists with codes E7301 to E7309, E1321 and E6101: the recorded hashes, rungs and verdicts in step with the design, verdicts of identified rungs, unique and retained protected components, a terminal state that the package can run and suits the design, and the rule of ir.md for every IR.",
+  "description": "A Stream B plan in the hashable profile, normative together with docs/spec/documents.md (02-decisions.md, Q3). Version 0.1 is a draft that M3 refines. The plan has the design section at /design, whose hash is the design-plan hash at /design_plan_hash, the ceiling with its counts and verdict, one identifiability verdict for each rung and any number of execution bindings, each with its hash. The validators first check plan_version (E1441), then this schema, then the rules in code that documents.md lists with codes E7301 to E7309, E7318, E7319, E1321 and E6101. These rules check the recorded hashes, the rungs and verdicts in step with the design, the verdicts of identified rungs and the protected components, unique and retained. They also check a terminal state that the package can run and that suits the design, and the grouping factors of the ceiling, each once and in IR order. Last, they check a response for a family taken from the declaration and the rule of ir.md for every IR.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -91,14 +91,35 @@
     },
     "design": {
       "title": "design section",
-      "description": "The language-neutral part of the plan, which the design-plan hash covers: the declaration hash, the ladder with the IR of every rung, the protected set, the stopping rule with its version and the terminal state (conventions.md, Hashes). With a protected set, the ladder is 'protected' and has a stopping rule and a terminal state. Without declared estimands, the protected set cannot be defined, the ladder is 'exploratory' and the plan has no protected set, rule or terminal state (02-decisions.md, Q3).",
+      "description": "The language-neutral part of the plan, which the design-plan hash covers: the declaration hash, the family with its link, the ladder with the IR of every rung, the protected set, the stopping rule with its version and the terminal state (conventions.md, Hashes). With a protected set, the ladder is 'protected' and has a stopping rule and a terminal state. Without declared estimands, the protected set cannot be defined, the ladder is 'exploratory' and the plan has no protected set, rule or terminal state (02-decisions.md, Q3).",
       "type": "object",
       "additionalProperties": false,
-      "required": ["ladder", "rungs"],
+      "required": ["family", "ladder", "rungs"],
       "properties": {
         "declaration_hash": {
           "description": "The hash of the declaration the plan was built from. Absent when there was none.",
           "$ref": "urn:mixedcheck:schema:defs#/$defs/sha256_hash"
+        },
+        "family": {
+          "title": "family",
+          "description": "The family of the model and its link, which is the family's default (documents.md, The design section). source is 'argument' for a family given to design_plan(), 'declaration' for one that the declared measurement of the response implies (binary and binomial give binomial, count gives poisson and ordinal gives cumulative) and 'default' for gaussian otherwise. A family taken from the declaration needs a response in rung 0 (E7319).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["link", "name", "source"],
+          "properties": {
+            "name": {"enum": ["gaussian", "binomial", "poisson", "negative_binomial", "beta", "gamma", "inverse_gaussian", "cumulative"]},
+            "link": {"enum": ["identity", "logit", "log", "inverse", "1/mu^2"]},
+            "source": {"enum": ["argument", "declaration", "default"]}
+          },
+          "allOf": [
+            {"if": {"properties": {"name": {"const": "gaussian"}}}, "then": {"properties": {"link": {"const": "identity"}}}},
+            {"if": {"properties": {"name": {"enum": ["binomial", "beta", "cumulative"]}}}, "then": {"properties": {"link": {"const": "logit"}}}},
+            {"if": {"properties": {"name": {"enum": ["poisson", "negative_binomial"]}}}, "then": {"properties": {"link": {"const": "log"}}}},
+            {"if": {"properties": {"name": {"const": "gamma"}}}, "then": {"properties": {"link": {"const": "inverse"}}}},
+            {"if": {"properties": {"name": {"const": "inverse_gaussian"}}}, "then": {"properties": {"link": {"const": "1/mu^2"}}}},
+            {"if": {"properties": {"source": {"const": "declaration"}}}, "then": {"properties": {"name": {"enum": ["binomial", "poisson", "cumulative"]}}}},
+            {"if": {"properties": {"source": {"const": "default"}}}, "then": {"properties": {"name": {"const": "gaussian"}}}}
+          ]
         },
         "ladder": {"enum": ["protected", "exploratory"]},
         "rungs": {
@@ -184,7 +205,7 @@
     },
     "protected_component": {
       "title": "protected component",
-      "description": "A component of the protected set (02-decisions.md, Q3): a grouping factor, as the IR names it, and the variables of the term of the random part that is protected, an empty list for the random intercept, with the reason it is protected: the random intercept of a replication unit or of a randomisation unit, the by-unit slope of a focal within-unit effect, the slope of the highest-order combination of within-unit factors in a focal interaction, or the lower-level slope of a focal cross-level interaction.",
+      "description": "A component of the protected set (02-decisions.md, Q3): a grouping factor, as the IR names it, and the variables of the term of the random part that is protected, an empty list for the random intercept, with the reason it is protected: the random intercept of a replication unit or of a randomisation unit, the by-unit slope of a focal within-unit effect, the slope of the highest-order combination of within-unit factors in a focal interaction, or the lower-level slope of a focal cross-level interaction. The reason of a random intercept, replication_unit or randomisation_unit, goes with an empty list of variables, and the reason of a slope with a list of one or more.",
       "type": "object",
       "additionalProperties": false,
       "required": ["factor", "reason", "variables"],
@@ -204,7 +225,17 @@
             "cross_level_interaction_slope"
           ]
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {"required": ["reason"], "properties": {"reason": {"enum": ["replication_unit", "randomisation_unit"]}}},
+          "then": {"properties": {"variables": {"maxItems": 0}}}
+        },
+        {
+          "if": {"required": ["reason"], "properties": {"reason": {"enum": ["focal_slope", "focal_interaction_slope", "cross_level_interaction_slope"]}}},
+          "then": {"properties": {"variables": {"minItems": 1}}}
+        }
+      ]
     },
     "rule": {
       "title": "stopping rule",
@@ -247,7 +278,7 @@
     },
     "ceiling": {
       "title": "ceiling",
-      "description": "The design-implied ceiling (02-decisions.md, Q3): its IR, its identifiability verdict, the terms left out of rung 0 because they are not identifiable and, for each grouping factor, its number of levels, its level-specific df budget and the number of informative groups behind each of its random terms. Each grouping factor appears once (E7308).",
+      "description": "The design-implied ceiling (02-decisions.md, Q3): its IR, its identifiability verdict, the terms left out of rung 0 because they are not identifiable and, for each grouping factor, its number of levels, its level-specific df budget and the number of informative groups behind each of its random terms. factors lists the grouping factors of the random terms of the IR, each once (E7308) and in IR order (E7318).",
       "type": "object",
       "additionalProperties": false,
       "required": ["factors", "ir", "verdict"],
@@ -316,13 +347,17 @@
     },
     "binding": {
       "title": "execution binding",
-      "description": "How one engine in one language runs the plan (02-decisions.md, Q3): the design-plan hash it refers to (E7302), the language, the engine and its version, the optimisers in order of use, the second serving as the restart, and the encoding of each rung for the engine, one for each rung of the design (E7301). A rung that the engine cannot express is not_available with the reason not_expressible and the engine's name as detail, and has no encoding.",
+      "description": "How one engine in one language runs the plan (02-decisions.md, Q3): the design-plan hash it refers to (E7302), the language, the engine and its version, the function of the engine that fits the family, absent when the engine fits no model of the family, the family argument of that function as R code and, for an engine that takes priors, whether its default priors apply, the optimisers or the sampler in order of use, the second serving as the restart, and the encoding of each rung for the engine, one for each rung of the design (E7301). A rung that the engine cannot express is not_available with the reason not_expressible and the engine's name as detail, and has no encoding.",
       "type": "object",
       "additionalProperties": false,
       "required": ["design_plan_hash", "engine", "language", "optimisers", "rungs"],
       "properties": {
         "design_plan_hash": {"$ref": "urn:mixedcheck:schema:defs#/$defs/sha256_hash"},
         "language": {"$ref": "urn:mixedcheck:schema:defs#/$defs/language"},
+        "function": {"enum": ["lmer", "glmer", "glmer.nb", "brm", "MixedLM"]},
+        "family_call": {"description": "The family argument of the function as R code, such as binomial(link = \"logit\").", "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[ -~]+$"},
+        "names": {"description": "The names that the encoding renames, from the name of the IR to the name of the encoding, for an engine that accepts only syntactic names, such as brms.", "type": "object", "minProperties": 1, "propertyNames": {"$ref": "urn:mixedcheck:schema:ir#/$defs/ir_name"}, "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 10010, "pattern": "^[A-Za-z.][A-Za-z0-9._]*$"}},
+        "priors": {"description": "engine_defaults: the engine takes priors, and the binding leaves it with its default ones, because the plan records none.", "enum": ["engine_defaults"]},
         "engine": {
           "type": "object",
           "additionalProperties": false,

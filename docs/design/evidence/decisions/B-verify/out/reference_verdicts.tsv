@@ -4,7 +4,7 @@ Barr, Levy, Scheepers & Tily (2013) JML 68(3) 255-278	verified	all fields	lme4 2
 Bates, Kliegl, Vasishth & Baayen (2015) arXiv:1506.04967	verified	authors, year, title, identifier	lme4 REFERENCES.bib; afex mixed.Rd; Bolker glmm.bib	proposal cites the DataCite DOI 10.48550/arXiv.1506.04967; report uses the arXiv URL; both fine
 Bradley (1978) BJMSP 31, 144-152	verified_partly	author, year, title, journal, volume, pages	SimDesign man/Bradley1978.Rd and R/Bradley1978.R (liberal bounds 0.5*alpha to 1.5*alpha)	issue and DOI not confirmed
 Chung, Rabe-Hesketh, Dorie, Gelman & Liu (2013) Psychometrika 78(4) 685-709	verified	all fields	lme4 REFERENCES.bib; glmmTMB vignettes/glmmTMB.bib; performance check_singularity.Rd	-
-Coretta et al. (2023) AMPPS 6(3)	unverifiable	none	no reachable record (WebSearch budget exhausted; publisher, Crossref and PubMed hosts blocked)	report already flags full author list and pages as unconfirmed
+Coretta et al. (2023) AMPPS 6(3)	unverifiable	none	no reachable record (web-search limit reached; publisher, Crossref and PubMed hosts blocked)	report already flags full author list and pages as unconfirmed
 Dutilh, Sarafoglou & Wagenmakers (2021) Synthese 198(Suppl 23) 5745-5772	unverifiable	none	no reachable record	-
 Eager & Roy (2017) arXiv:1701.04858	verified	authors, year, title, identifier	Bolker glmm.bib	content (82% etc.) not checkable here
 Elff, Heisig, Schaeffer & Shikano (2021) BJPS 51(1) 412-426	unverifiable	none	no reachable record	-

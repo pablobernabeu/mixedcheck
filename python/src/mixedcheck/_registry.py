@@ -44,13 +44,15 @@ _registry_hash: list[str] = []
 
 
 def read_registry() -> dict[str, Any]:
-    """The registry of checks.
+    """Read the registry of checks.
 
     Returns the compiled registry of checks installed with the package: every
     check that the package runs, with what it reads, its statistics,
     thresholds, decision rules, messages, remedies and sources, together with
     the parameters of the privacy filter. The R package's ``read_registry()``
-    returns the same document from its own copy.
+    returns the same document from its own copy. `The checks of an audit
+    <https://pablobernabeu.github.io/mixedcheck/python/checks/>`_ lists the
+    checks with their summaries, remedies and references.
 
     The registry is read once per session. Its SHA-256 digest is compared with
     the manifest of the vendored files, it is read with the strict reader in

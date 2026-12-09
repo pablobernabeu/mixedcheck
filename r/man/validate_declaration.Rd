@@ -10,10 +10,14 @@ validate_declaration(declaration, minimal = FALSE)
 \item{declaration}{The path of a file, as a character string, or the
 declaration as a named list.}
 
-\item{minimal}{Whether the declaration must be a minimal declaration, as
-the outcome-blind and preregistration exports require. A confirmatory
-goal and the features cluster_randomised, stepped_wedge and
-partially_nested require one whatever this argument says.}
+\item{minimal}{Whether the declaration must be a minimal declaration. A
+minimal declaration names the units, says what a row is and how rows are
+identified, and declares at least one outcome, at least one focal
+estimand and, unless the study is observational, an assigned variable.
+A draft cannot serve as one. \code{\link[=design_plan]{design_plan()}} requires one when the
+declaration names a focal estimand, and a confirmatory goal and the
+features cluster_randomised, stepped_wedge and partially_nested require
+one whatever this argument says.}
 }
 \value{
 The declaration, invisibly: objects as named lists, arrays as
@@ -46,7 +50,8 @@ with the \code{code} of the shared error catalogue and the rendered \code{messag
 Reading reports one problem, located by the byte \code{offset} in the file or
 by the JSON Pointer of the converted YAML value as \code{pointer}. The later
 stages report every problem they find, located by JSON Pointer as
-\code{pointer}, sorted by pointer, code and message and capped at 100.
+\code{pointer}, sorted by pointer, code and message and capped at 100. A
+\code{minimal} that is not \code{TRUE} or \code{FALSE} gives an ordinary error.
 }
 
 \examples{
@@ -66,3 +71,9 @@ declaration$units[[2]]$nested_in <- "class"
 problem <- tryCatch(validate_declaration(declaration), mixedcheck_error = function(e) e)
 problem$issues[[1]]$message
 }
+\seealso{
+Other declarations: 
+\code{\link{declaration}()},
+\code{\link{draft_design}()}
+}
+\concept{declarations}

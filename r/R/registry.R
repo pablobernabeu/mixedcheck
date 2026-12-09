@@ -9,6 +9,8 @@
 #' thresholds, decision rules, messages, remedies and sources, together with
 #' the parameters of the privacy filter. The Python package's
 #' `mixedcheck.read_registry()` returns the same document from its own copy.
+#' [The checks of an audit](https://pablobernabeu.github.io/mixedcheck/r/articles/checks.html)
+#' lists the checks with their summaries, remedies and references.
 #'
 #' The registry is read once per session. Its SHA-256 digest is compared with
 #' the manifest of the vendored files, it is read with the strict reader in

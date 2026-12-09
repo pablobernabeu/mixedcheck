@@ -30,7 +30,7 @@ one <- function(r, tau1) {
 }
 RNGkind("L'Ecuyer-CMRG"); set.seed(606)
 res <- do.call(rbind, c(mclapply(1:400, one, tau1 = 0, mc.cores = 4), mclapply(1:400, one, tau1 = 0.1, mc.cores = 4)))
-write.csv(res, "/tmp/claude-0/-home-user-lmecheck/76ff8921-f521-5c13-b469-59b514d4e510/scratchpad/r2/B/sim/out/sim6_singular_df.csv", row.names = FALSE)
+write.csv(res, "<workdir>/B/sim/out/sim6_singular_df.csv", row.names = FALSE)
 k <- res[res$kind != "singular_but_no_zero_slope", ]
 cat("singular protected fits analysed:", nrow(res), "; with a zero focal-slope variance:", nrow(k), "\n")
 cat("median |SE_keep/SE_drop - 1|:", signif(median(abs(k$se_keep / k$se_drop - 1)), 3), "; max:", signif(max(abs(k$se_keep / k$se_drop - 1)), 3), "\n")

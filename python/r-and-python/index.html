@@ -1,0 +1,1749 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="What the R and Python packages of mixedcheck share, how their agreement is tested and where their results may differ.">
+      
+      
+        <meta name="author" content="Pablo Bernabeu">
+      
+      
+        <link rel="canonical" href="https://pablobernabeu.github.io/mixedcheck/python/r-and-python/">
+      
+      
+        <link rel="prev" href="../glossary/">
+      
+      
+        <link rel="next" href="../changelog/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>The R and Python packages - mixedcheck (Python)</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_markdown_exec_pyodide.css">
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../stylesheets/brand.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="mixedcheck (Python)">
+  <meta property="og:title" content="The R and Python packages - mixedcheck (Python)">
+  <meta property="og:description" content="What the R and Python packages of mixedcheck share, how their agreement is tested and where their results may differ.">
+  <meta property="og:url" content="https://pablobernabeu.github.io/mixedcheck/python/r-and-python/">
+  <meta property="og:image" content="https://pablobernabeu.github.io/mixedcheck/r/reference/figures/logo.png">
+  <meta property="og:image:alt" content="mixedcheck hex logo">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://pablobernabeu.github.io/mixedcheck/r/apple-touch-icon.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#the-r-and-python-packages" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="mixedcheck (Python)" class="md-header__button md-logo" aria-label="mixedcheck (Python)" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mixedcheck (Python)
+          </span>
+          <small class="mrd-version" title="Released version">0.1.1</small>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              The R and Python packages
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/pablobernabeu/mixedcheck" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+    
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="amber"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="amber"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Get started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../api/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  API reference
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../nested-designs/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../changelog/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../about/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  About
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="mixedcheck (Python)" class="md-nav__button md-logo" aria-label="mixedcheck (Python)" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="logo">
+
+    </a>
+    mixedcheck (Python)
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pablobernabeu/mixedcheck" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nested-designs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nested designs: cluster-randomised and multisite trials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crossed-designs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Crossed designs: subjects and items
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The checks of an audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terms used by mixedcheck
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The R and Python packages
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The R and Python packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-packages-share" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the packages share
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-their-agreement-is-tested" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How their agreement is tested
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-results-may-differ" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where results may differ
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#differences-that-a-user-meets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Differences that a user meets
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Differences that a user meets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#objects-and-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Objects and errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#documents-in-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documents in memory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data-missing-values-and-row-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data, missing values and row numbers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#engines-solvers-and-optional-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engines, solvers and optional packages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#codes-that-only-one-package-gives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codes that only one package gives
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproducing-a-result-in-the-other-language" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproducing a result in the other language
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-packages-share" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the packages share
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-their-agreement-is-tested" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How their agreement is tested
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-results-may-differ" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where results may differ
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#differences-that-a-user-meets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Differences that a user meets
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Differences that a user meets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#objects-and-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Objects and errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#documents-in-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documents in memory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data-missing-values-and-row-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data, missing values and row numbers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#engines-solvers-and-optional-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engines, solvers and optional packages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#codes-that-only-one-package-gives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Codes that only one package gives
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproducing-a-result-in-the-other-language" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproducing a result in the other language
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="the-r-and-python-packages">The R and Python packages<a class="headerlink" href="#the-r-and-python-packages" title="Permanent link">&para;</a></h1>
+<p>mixedcheck is written in R and in Python, as two packages of the same name that
+implement one specification. From the same inputs, they give the same findings,
+with real-valued statistics that agree within a stated tolerance, and the same
+plans. They also compute the same hashes of the declaration, of the
+intermediate representation (IR) of each model and of the design section of
+each plan. A results document also records the software that wrote it, and a
+plan records the language that wrote it and the engines of that language. The
+files that the two packages write therefore differ in these members. This page
+sets out what the packages share, how their agreement is tested and where their
+results may differ. It then lists the differences that a user meets when moving
+from one language to the other or reproducing a result in it. The <a href="https://pablobernabeu.github.io/mixedcheck/r/articles/r-and-python.html">same page on
+the R site</a>
+shows its examples in R.</p>
+<h2 id="what-the-packages-share">What the packages share<a class="headerlink" href="#what-the-packages-share" title="Permanent link">&para;</a></h2>
+<p>The packages share the artefacts in the table below, each maintained in one
+place in the repository.</p>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The specification</td>
+<td>the rules in prose, such as how JSON is read, written and hashed (<a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/conventions.md">conventions.md</a>), how a formula becomes the IR of a model (<a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md">ir.md</a>) and what a plan or a results document holds (<a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md">documents.md</a>)</td>
+</tr>
+<tr>
+<td>The registry of checks</td>
+<td>each check that <a class="autorefs autorefs-internal" title="audit" href="../api/#mixedcheck.audit"><code>audit()</code></a> runs, with its statistics, thresholds and messages (<a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/registry.md">registry.md</a>)</td>
+</tr>
+<tr>
+<td>The schemas</td>
+<td>the JSON Schemas of the documents, among them the declaration, the IR, the plan and the results document</td>
+</tr>
+<tr>
+<td>The error catalogue</td>
+<td>the code and message of every error and warning (<a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/errors.md">errors.md</a>)</td>
+</tr>
+<tr>
+<td>The conformance corpora</td>
+<td>inputs with the outputs that both packages must give for them</td>
+</tr>
+<tr>
+<td>The pathology zoo</td>
+<td>small simulated data sets, each with the findings that <code>audit()</code> is expected to give for it</td>
+</tr>
+</tbody>
+</table>
+<p>A script copies the shared files, among them the compiled registry, the
+schemas, the error catalogue and the zoo, into each package byte for byte, with
+a manifest of their SHA-256 digests. It copies the corpora into the tests of
+each package. Each package compares the registry and the files of the zoo with
+the manifest before it reads them. The two packages also export the same
+functions, with the same arguments in the same order and the same defaults.
+Both take a formula as a string written as for lme4, with the differences that
+the <a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md#differences-from-r-and-lme4">specification of the formula
+grammar</a>
+lists.</p>
+<p>Fixture Z05N of the zoo is a crossed design of subjects and items. The plan
+below is built from it. Its design-plan hash covers the design section of the
+plan, which both packages compute identically.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">mixedcheck</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mc</span>
+
+<span class="n">fixture</span> <span class="o">=</span> <span class="n">mc</span><span class="o">.</span><span class="n">pathology_zoo</span><span class="p">(</span><span class="s2">"Z05N"</span><span class="p">)</span>
+<span class="n">plan</span> <span class="o">=</span> <span class="n">mc</span><span class="o">.</span><span class="n">design_plan</span><span class="p">(</span><span class="n">fixture</span><span class="p">[</span><span class="s2">"data"</span><span class="p">],</span> <span class="n">fixture</span><span class="p">[</span><span class="s2">"formula"</span><span class="p">],</span> <span class="n">fixture</span><span class="p">[</span><span class="s2">"declaration"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">plan</span><span class="p">[</span><span class="s2">"design_plan_hash"</span><span class="p">])</span>
+</code></pre></div>
+<div class="result">
+<div class="language-text highlight"><pre><span></span><code>sha256:894f4e460a28cdb7f2e0e4f649e456f2524fcf645c72f3567caef3ff8f7a29ff
+</code></pre></div>
+</div>
+<p>The same steps in R print the same hash.</p>
+<div class="language-r highlight"><pre><span></span><code><span class="nf">library</span><span class="p">(</span><span class="n">mixedcheck</span><span class="p">)</span>
+<span class="n">fixture</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="nf">pathology_zoo</span><span class="p">(</span><span class="s">"Z05N"</span><span class="p">)</span>
+<span class="n">plan</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="nf">design_plan</span><span class="p">(</span><span class="n">fixture</span><span class="o">$</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">fixture</span><span class="o">$</span><span class="n">formula</span><span class="p">,</span><span class="w"> </span><span class="n">fixture</span><span class="o">$</span><span class="n">declaration</span><span class="p">)</span>
+<span class="n">plan</span><span class="o">$</span><span class="n">design_plan_hash</span>
+</code></pre></div>
+<p>Outside its design section, a plan records the language that wrote it and, in
+its execution bindings, how each engine installed in that language would express
+each rung. A plan written in Python names statsmodels, and a plan written in R
+names lme4 and brms, each engine only when it is installed.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="n">plan</span><span class="p">[</span><span class="s2">"language"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">([</span><span class="n">entry</span><span class="p">[</span><span class="s2">"binding"</span><span class="p">][</span><span class="s2">"engine"</span><span class="p">][</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">plan</span><span class="p">[</span><span class="s2">"bindings"</span><span class="p">]])</span>
+</code></pre></div>
+<div class="result">
+<div class="language-text highlight"><pre><span></span><code>Python
+['statsmodels']
+</code></pre></div>
+</div>
+<p><a class="autorefs autorefs-internal" title="validate_plan" href="../api/#mixedcheck.validate_plan"><code>validate_plan()</code></a>,
+<a class="autorefs autorefs-internal" title="preregistration_text" href="../api/#mixedcheck.preregistration_text"><code>preregistration_text()</code></a>,
+<a class="autorefs autorefs-internal" title="describe_plan" href="../api/#mixedcheck.describe_plan"><code>describe_plan()</code></a> and
+<a class="autorefs autorefs-internal" title="plot_plan" href="../api/#mixedcheck.plot_plan"><code>plot_plan()</code></a> take a plan written by either package, and
+for the same plan the two packages write the same text and compute the same
+cells for each plot. <code>audit()</code> also accepts a plan written in the other
+language. It compares a run with the plan by the declaration hash and by the IR
+hashes of the rungs, which both languages compute alike.</p>
+<h2 id="how-their-agreement-is-tested">How their agreement is tested<a class="headerlink" href="#how-their-agreement-is-tested" title="Permanent link">&para;</a></h2>
+<p>In CI, each package's tests run every case of the conformance corpora from its
+own copy. The parity harness in
+<a href="https://github.com/pablobernabeu/mixedcheck/blob/main/parity/README.md">parity/</a>
+runs both packages on every case and on every directory of the pathology zoo. It
+compares each outcome with the outcome of the other language and with the
+expected one. R runs twice, in the locales C.UTF-8 and C, since R's handling of
+text that is not ASCII can depend on the locale. The harness also has both
+packages read every shared JSON file of the specification and compares the
+results byte for byte. It counts as a mismatch any run that reports a code that
+the error catalogue reserves for the other language. For each directory of the
+zoo, it checks that the two packages build the same plan with
+<a class="autorefs autorefs-internal" title="design_plan" href="../api/#mixedcheck.design_plan"><code>design_plan()</code></a>, its language, package version and
+bindings set aside. The preregistration text and the description of the plan
+must match, and so must the cells of both plots and the declaration that
+<a class="autorefs autorefs-internal" title="draft_design" href="../api/#mixedcheck.draft_design"><code>draft_design()</code></a> drafts.</p>
+<p>The differential test in parity/differential/ runs both packages on inputs for
+which no corpus states an outcome and requires their outcomes to agree. Its
+inputs are the tables on which the simulations in sim/disclosure/ attack the
+privacy filter, realistic designs and edge cases generated from seeds, and every
+directory of the zoo. Each input runs in internal and in shareable mode. The
+workflow
+<a href="https://github.com/pablobernabeu/mixedcheck/blob/main/.github/workflows/parity.yaml">parity.yaml</a>
+runs the harness and the differential test with the current release of R and
+with Python 3.11, the oldest version that the Python package supports. It runs
+on every pull request and every push to main that changes either package, the
+shared artefacts or the harness.</p>
+<h2 id="where-results-may-differ">Where results may differ<a class="headerlink" href="#where-results-may-differ" title="Permanent link">&para;</a></h2>
+<p>Most outputs must match exactly, from error codes and the messages and locations
+of issues to canonical bytes, hashes, IRs and the design sections of plans.
+Every count, ratio, category, name and label of a finding must match as well.
+Real-valued statistics are the exception. They come from sums, determinants,
+eigenvalues and singular values that the two languages compute in different
+orders and with different linear-algebra libraries, so their last digits can
+differ. Two values x and y match when <code>|x - y| &lt;= 1e-12 + 1e-9 * max(|x|, |y|)</code>.
+The <a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/conventions.md#comparison-across-languages">rules of
+comparison</a>
+state wider tolerances, each with its reason, for the variance inflation factors
+of design.collinearity, the condition number of design.scale_disparity and the
+smallest eigenvalue of identifiability.gram_rank. The bounds, optimum and margin
+of outcome.separation, which the two languages compute with different solvers,
+match within a tolerance that the check's registry entry sets. A message renders
+the values of its own finding, so the messages of two findings whose values
+match can show those values differently, for instance as neighbouring roundings.</p>
+<p>A finding is marked near_threshold when a real-valued statistic lies within its
+tolerance of a threshold that decides the finding. The same holds when a value
+that the check compares with a tolerance of its own, such as an eigenvalue, lies
+close to that tolerance. Its finding status, message and threshold_proximity
+may then differ between the languages, since the value can fall on either side
+of the threshold or tolerance. For such a finding of outcome.separation or
+identifiability.gram_rank, some statistics may differ as well. The sequential
+rule that drops aliased columns from the fixed-effects matrix X compares the
+residual of each column, relative to the column's norm, with a tolerance of
+1e-7. A count or name that it decides, such as the columns it drops, can differ
+for a residual within rounding error of that tolerance. Such inputs lie outside
+the parity of the packages, and every residual in the corpora lies at least a
+factor of 10 from the tolerance.</p>
+<p>Three values in a results document record what wrote it and are never compared.
+They are the time of the run in <code>created</code>, the version of the package in
+<code>versions</code> and the member <code>software</code>. That member names the language and its
+version, the library that normalises Unicode text and any other package whose
+results the findings use. The audit below takes a fixed commitment key, so that
+its keyed commitments are the same in every run and in both languages. This key
+is public, so a real analysis leaves the key to <code>audit()</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">key</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">32</span><span class="p">))</span><span class="o">.</span><span class="n">hex</span><span class="p">()</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">mc</span><span class="o">.</span><span class="n">audit</span><span class="p">(</span><span class="n">fixture</span><span class="p">[</span><span class="s2">"data"</span><span class="p">],</span> <span class="n">fixture</span><span class="p">[</span><span class="s2">"formula"</span><span class="p">],</span> <span class="n">fixture</span><span class="p">[</span><span class="s2">"declaration"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">results</span><span class="o">.</span><span class="n">document</span><span class="p">[</span><span class="s2">"software"</span><span class="p">])</span>
+</code></pre></div>
+<div class="result">
+<div class="language-text highlight"><pre><span></span><code>{'language': 'Python', 'runtime': '3.12.16', 'unicode': {'library': 'unicodedata', 'version': '15.0.0'}}
+</code></pre></div>
+</div>
+<p>Since <code>software</code> names the language, two documents written from the same inputs
+in different languages have different file hashes even when every finding
+agrees. They are compared member by member.</p>
+<h2 id="differences-that-a-user-meets">Differences that a user meets<a class="headerlink" href="#differences-that-a-user-meets" title="Permanent link">&para;</a></h2>
+<p>The packages return the same values in each language's own types and report
+problems in each language's own way. The tables below list the differences that
+a user can meet, by topic.</p>
+<h3 id="objects-and-errors">Objects and errors<a class="headerlink" href="#objects-and-errors" title="Permanent link">&para;</a></h3>
+<p>The objects that the functions return and the errors and warnings that they
+give take these forms.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Python</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Version of the package</td>
+<td><code>mixedcheck.__version__</code></td>
+<td><code>packageVersion("mixedcheck")</code></td>
+</tr>
+<tr>
+<td>An error with a code of the catalogue</td>
+<td><a class="autorefs autorefs-internal" title="MixedcheckError" href="../api/#mixedcheck.MixedcheckError"><code>MixedcheckError</code></a>, a subclass of <code>ValueError</code>, whose attribute <code>issues</code> lists the codes, messages and locations</td>
+<td>a condition of class <code>mixedcheck_error</code>, whose element <code>issues</code> lists them</td>
+</tr>
+<tr>
+<td>A warning with a code of the catalogue</td>
+<td><a class="autorefs autorefs-internal" title="MixedcheckWarning" href="../api/#mixedcheck.MixedcheckWarning"><code>MixedcheckWarning</code></a>, a subclass of <code>UserWarning</code>, with the attribute <code>issues</code></td>
+<td>a condition of class <code>mixedcheck_warning</code>, with the element <code>issues</code></td>
+</tr>
+<tr>
+<td>An argument of the wrong type, or outside its choices</td>
+<td><code>TypeError</code> for the type and <code>ValueError</code> for the value</td>
+<td>an ordinary error</td>
+</tr>
+<tr>
+<td>The results of <code>audit()</code></td>
+<td>a <a class="autorefs autorefs-internal" title="Results" href="../api/#mixedcheck.Results"><code>Results</code></a> object with the attributes <code>document</code> and <code>sidecar</code>, which prints as the banner of its privacy mode and one line for each finding, the lines that its method <a class="autorefs autorefs-internal" title="lines" href="../api/#mixedcheck.Results.lines"><code>Results.lines()</code></a> returns</td>
+<td>a list of class <code>mixedcheck_results</code> with the elements <code>document</code> and <code>sidecar</code>, which prints as the banner of its privacy mode and one line for each finding</td>
+</tr>
+<tr>
+<td>Bytes, as <a class="autorefs autorefs-internal" title="canonical_bytes" href="../api/#mixedcheck.canonical_bytes"><code>canonical_bytes()</code></a> returns them and <a class="autorefs autorefs-internal" title="hash_bytes" href="../api/#mixedcheck.hash_bytes"><code>hash_bytes()</code></a>, <a class="autorefs autorefs-internal" title="keyed_commitment" href="../api/#mixedcheck.keyed_commitment"><code>keyed_commitment()</code></a> and <a class="autorefs autorefs-internal" title="read_json_strict" href="../api/#mixedcheck.read_json_strict"><code>read_json_strict()</code></a> take them</td>
+<td>a <code>bytes</code> object</td>
+<td>a raw vector</td>
+</tr>
+</tbody>
+</table>
+<p>In R, <a class="autorefs autorefs-internal" title="declaration" href="../api/#mixedcheck.declaration"><code>declaration()</code></a>, <code>draft_design()</code>,
+<a class="autorefs autorefs-internal" title="validate_declaration" href="../api/#mixedcheck.validate_declaration"><code>validate_declaration()</code></a>, <code>design_plan()</code>,
+<code>validate_plan()</code>, <code>plot_plan()</code>, <a class="autorefs autorefs-internal" title="write_results" href="../api/#mixedcheck.write_results"><code>write_results()</code></a>
+and <a class="autorefs autorefs-internal" title="validate_results" href="../api/#mixedcheck.validate_results"><code>validate_results()</code></a> return their values
+invisibly, so the console shows a value only when it is printed explicitly. Five
+arguments take one of a set of values, which the R function lists in its usage:
+<code>profile</code> of <code>canonical_bytes()</code>, <a class="autorefs autorefs-internal" title="canonical_hash" href="../api/#mixedcheck.canonical_hash"><code>canonical_hash()</code></a>
+and <code>read_json_strict()</code>, <code>covers</code> of <code>keyed_commitment()</code> and <code>which</code> of
+<code>plot_plan()</code>. The first value in the list is the default, the one that the
+Python function declares.</p>
+<h3 id="documents-in-memory">Documents in memory<a class="headerlink" href="#documents-in-memory" title="Permanent link">&para;</a></h3>
+<p>Declarations, IRs, plans and results documents are held in each language's own
+containers. The readers return them in these forms.</p>
+<table>
+<thead>
+<tr>
+<th>JSON</th>
+<th>Python</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>object</td>
+<td>a dict with str keys</td>
+<td>a named list, and <code>setNames(list(), character(0))</code> when empty</td>
+</tr>
+<tr>
+<td>array</td>
+<td>a list</td>
+<td>an unnamed list, never simplified to a vector</td>
+</tr>
+<tr>
+<td>string</td>
+<td>a str</td>
+<td>a character string, marked UTF-8 when it is not ASCII</td>
+</tr>
+<tr>
+<td>number</td>
+<td>an int for a number written without a fraction or an exponent and lying between -9007199254740991 and 9007199254740991, and a float otherwise</td>
+<td>a double, always</td>
+</tr>
+<tr>
+<td>true, false</td>
+<td><code>True</code>, <code>False</code></td>
+<td><code>TRUE</code>, <code>FALSE</code></td>
+</tr>
+<tr>
+<td>null</td>
+<td><code>None</code></td>
+<td><code>NULL</code></td>
+</tr>
+</tbody>
+</table>
+<p>The writers also accept numpy scalars, R integers and R's <code>NA</code> in place of null.
+They refuse a value that has no JSON form. In Python, a tuple, a set, bytes, a
+key that is not a str and a numpy array give E1301. In R, an object with a
+class, such as a factor, a date or a data frame, gives E1301. An atomic vector
+of length other than 1 gives E1302, and a list with missing, empty or duplicated
+names gives E1303.</p>
+<h3 id="data-missing-values-and-row-numbers">Data, missing values and row numbers<a class="headerlink" href="#data-missing-values-and-row-numbers" title="Permanent link">&para;</a></h3>
+<p>Both packages read a data frame column by column, with the same rules for
+numbers, strings, logical values and labels. Missing values follow each
+language's own conventions, and the row numbers that the packages return differ
+by one.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Python</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data</td>
+<td>a pandas DataFrame</td>
+<td>a data frame</td>
+</tr>
+<tr>
+<td>Categorical columns</td>
+<td>a pandas categorical, read by its labels, with the order of its categories ignored</td>
+<td>a factor, read by its labels, with its level order and contrasts ignored</td>
+</tr>
+<tr>
+<td>Missing values</td>
+<td><code>None</code> and <code>pandas.NA</code>, and the NaN by which pandas marks a missing value of a categorical or of its string dtype</td>
+<td><code>NA</code> only</td>
+</tr>
+<tr>
+<td>NaN and the infinities</td>
+<td>values in a numeric column, refused with E6073 in a row that the model uses</td>
+<td>values, refused with E6073 in a row that the model uses</td>
+</tr>
+<tr>
+<td>An outcome column left empty, as in the guides</td>
+<td><code>pd.NA</code> in the dtype Float64</td>
+<td><code>NA_real_</code></td>
+</tr>
+<tr>
+<td><a class="autorefs autorefs-internal" title="read_table" href="../api/#mixedcheck.read_table"><code>read_table()</code></a></td>
+<td>a DataFrame whose columns hold int, float, bool or str values in the dtype object, with <code>None</code> for a missing value and <code>attrs["types"]</code></td>
+<td>a data frame of double, logical and character columns, with <code>NA</code> for a missing value and the attribute <code>types</code></td>
+</tr>
+<tr>
+<td>Rows in the results of <a class="autorefs autorefs-internal" title="design_samples" href="../api/#mixedcheck.design_samples"><code>design_samples()</code></a> and <a class="autorefs autorefs-internal" title="design_matrices" href="../api/#mixedcheck.design_matrices"><code>design_matrices()</code></a></td>
+<td>positions for <code>DataFrame.iloc</code>, counted from 0</td>
+<td>row numbers, counted from 1</td>
+</tr>
+<tr>
+<td><code>term</code> in the <code>z_columns</code> of <code>design_matrices()</code></td>
+<td>counted from 0</td>
+<td>counted from 1</td>
+</tr>
+<tr>
+<td>X and Z of <code>design_matrices()</code></td>
+<td>a numpy float64 array in column-major order and a <code>scipy.sparse.csc_array</code></td>
+<td>a double matrix and a sparse <code>dgCMatrix</code> of the package Matrix</td>
+</tr>
+</tbody>
+</table>
+<p>Positions inside documents count from 0 in both packages, among them the indices
+of terms in an IR, JSON Pointers, byte offsets and the numbers of rungs. In the
+layout below, the second row has no score, so it leaves the design sample.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">layout</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+    <span class="s2">"school"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"s1"</span><span class="p">,</span> <span class="s2">"s1"</span><span class="p">,</span> <span class="s2">"s2"</span><span class="p">,</span> <span class="s2">"s2"</span><span class="p">,</span> <span class="s2">"s3"</span><span class="p">,</span> <span class="s2">"s3"</span><span class="p">],</span>
+    <span class="s2">"score"</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">52</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">47</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">49</span><span class="p">,</span> <span class="mi">55</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"Float64"</span><span class="p">),</span>
+    <span class="s2">"y"</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="mi">6</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"Float64"</span><span class="p">),</span>
+<span class="p">})</span>
+<span class="n">ir</span> <span class="o">=</span> <span class="n">mc</span><span class="o">.</span><span class="n">formula_ir</span><span class="p">(</span><span class="s2">"y ~ score + (1 | school)"</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">layout</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">mc</span><span class="o">.</span><span class="n">design_samples</span><span class="p">(</span><span class="n">ir</span><span class="p">,</span> <span class="n">layout</span><span class="p">)[</span><span class="s2">"design_sample"</span><span class="p">])</span>
+</code></pre></div>
+<div class="result">
+<div class="language-text highlight"><pre><span></span><code>[0 2 3 4 5]
+</code></pre></div>
+</div>
+<p>The same layout in R gives the row numbers <code>1 3 4 5 6</code>.</p>
+<div class="language-r highlight"><pre><span></span><code><span class="n">layout</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="nf">data.frame</span><span class="p">(</span>
+<span class="w">  </span><span class="n">school</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nf">c</span><span class="p">(</span><span class="s">"s1"</span><span class="p">,</span><span class="w"> </span><span class="s">"s1"</span><span class="p">,</span><span class="w"> </span><span class="s">"s2"</span><span class="p">,</span><span class="w"> </span><span class="s">"s2"</span><span class="p">,</span><span class="w"> </span><span class="s">"s3"</span><span class="p">,</span><span class="w"> </span><span class="s">"s3"</span><span class="p">),</span>
+<span class="w">  </span><span class="n">score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nf">c</span><span class="p">(</span><span class="m">52</span><span class="p">,</span><span class="w"> </span><span class="kc">NA</span><span class="p">,</span><span class="w"> </span><span class="m">47</span><span class="p">,</span><span class="w"> </span><span class="m">50</span><span class="p">,</span><span class="w"> </span><span class="m">49</span><span class="p">,</span><span class="w"> </span><span class="m">55</span><span class="p">),</span>
+<span class="w">  </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">NA_real_</span>
+<span class="p">)</span>
+<span class="n">ir</span><span class="w"> </span><span class="o">&lt;-</span><span class="w"> </span><span class="nf">formula_ir</span><span class="p">(</span><span class="s">"y ~ score + (1 | school)"</span><span class="p">,</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">layout</span><span class="p">)</span>
+<span class="nf">design_samples</span><span class="p">(</span><span class="n">ir</span><span class="p">,</span><span class="w"> </span><span class="n">layout</span><span class="p">)</span><span class="o">$</span><span class="n">design_sample</span>
+</code></pre></div>
+<p>Neither package takes NaN for a missing value, unless a declaration lists it
+among the missing values of its table block. With a NaN in place of the missing
+score, the row stays in the design sample, and <code>design_matrices()</code> refuses the
+data with E6073.</p>
+<div class="language-python highlight"><pre><span></span><code><span class="n">layout</span><span class="p">[</span><span class="s2">"score"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mf">52.0</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"nan"</span><span class="p">),</span> <span class="mf">47.0</span><span class="p">,</span> <span class="mf">50.0</span><span class="p">,</span> <span class="mf">49.0</span><span class="p">,</span> <span class="mf">55.0</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">mc</span><span class="o">.</span><span class="n">design_samples</span><span class="p">(</span><span class="n">ir</span><span class="p">,</span> <span class="n">layout</span><span class="p">)[</span><span class="s2">"design_sample"</span><span class="p">])</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">mc</span><span class="o">.</span><span class="n">design_matrices</span><span class="p">(</span><span class="n">ir</span><span class="p">,</span> <span class="n">layout</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">mc</span><span class="o">.</span><span class="n">MixedcheckError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="o">.</span><span class="n">issues</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"code"</span><span class="p">])</span>
+</code></pre></div>
+<div class="result">
+<div class="language-text highlight"><pre><span></span><code>[0 1 2 3 4 5]
+E6073
+</code></pre></div>
+</div>
+<p>By default, <code>pandas.read_csv()</code> reads an empty field of a numeric column as NaN,
+which the Python package takes as a number. Under pandas 2, it also leaves NaN
+among the strings of a text column, and the package refuses a column that mixes
+strings and numbers. Given <code>dtype_backend="numpy_nullable"</code>, <code>pandas.read_csv()</code>
+reads an empty field as <code>pd.NA</code> in every column. <code>read_table()</code> reads the file
+with the declaration and returns the same columns in both packages.</p>
+<h3 id="engines-solvers-and-optional-packages">Engines, solvers and optional packages<a class="headerlink" href="#engines-solvers-and-optional-packages" title="Permanent link">&para;</a></h3>
+<p>For some tasks, each package relies on software of its own language. The table
+lists that software and what each optional package adds.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Python</th>
+<th>R</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Execution bindings of a plan</td>
+<td>statsmodels, when installed: <code>MixedLM</code> for the gaussian family alone</td>
+<td>the suggested package lme4, when installed: <code>lme4::lmer()</code> for the gaussian family, <code>lme4::glmer()</code> for binomial, poisson, gamma and inverse_gaussian, <code>lme4::glmer.nb()</code> for negative_binomial and no function for beta and cumulative. Then brms, when installed: <code>brms::brm()</code> for every family</td>
+</tr>
+<tr>
+<td>Solver of the check outcome.separation</td>
+<td>HiGHS, through <code>scipy.optimize.linprog()</code> of the required package scipy</td>
+<td>the suggested package lpSolve. The check is not available without it</td>
+</tr>
+<tr>
+<td>Declarations written in YAML</td>
+<td>PyYAML built with libyaml, from the extra 'yaml'. Reading YAML gives E3001 without it</td>
+<td>the suggested package yaml. Reading YAML gives E3001 without it</td>
+</tr>
+<tr>
+<td>Plots of a plan</td>
+<td>matplotlib, from the extra 'plot', on a new figure</td>
+<td>base graphics, on the current device</td>
+</tr>
+<tr>
+<td>The value of <code>plot_plan()</code></td>
+<td>the matplotlib Figure, open until <code>matplotlib.pyplot.close()</code> closes it</td>
+<td>the cells of the plot, invisibly, as a data frame</td>
+</tr>
+<tr>
+<td>A new commitment key</td>
+<td>the operating system's generator, through <code>secrets.token_bytes()</code></td>
+<td>/dev/urandom or, where it cannot be read, as on Windows, the suggested package openssl</td>
+</tr>
+<tr>
+<td>Unicode normalisation</td>
+<td>the module unicodedata of the standard library</td>
+<td>the package utf8</td>
+</tr>
+<tr>
+<td>Linear algebra</td>
+<td>numpy and scipy</td>
+<td>base R and the package Matrix</td>
+</tr>
+</tbody>
+</table>
+<p>A binding has an entry for every rung, and a rung that its engine cannot fit as
+the plan writes it is marked not available, with the engine's name. For fixture
+Z05N, lme4 and brms can express all five rungs, and MixedLM only rungs 2 to 4,
+those without correlated random slopes. When outcome.separation passes its
+family filter and its availability rules, the results document names the
+package of its solver, scipy or lpSolve, with its version, in <code>software</code>. The
+two Unicode libraries can implement different versions of Unicode, so both
+packages normalise only text whose code points were all assigned by Unicode
+14.0, which every version from 14.0 on normalises alike.</p>
+<h3 id="codes-that-only-one-package-gives">Codes that only one package gives<a class="headerlink" href="#codes-that-only-one-package-gives" title="Permanent link">&para;</a></h3>
+<p>Eight codes of the error catalogue, listed below, arise from a feature of one
+language, and only the package in that language gives them. The catalogue,
+<a href="https://github.com/pablobernabeu/mixedcheck/blob/main/spec/errors.json">spec/errors.json</a>,
+marks each of them with its language, and every other code applies to both
+packages.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Package</th>
+<th>When it is given</th>
+<th>Why only this package gives it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1206</td>
+<td>Python</td>
+<td>A str holds a surrogate code point, as decoding with 'surrogateescape' produces</td>
+<td>A Python str can hold a lone surrogate, which UTF-8 text cannot</td>
+</tr>
+<tr>
+<td>E1316</td>
+<td>Python</td>
+<td><code>secrets.token_bytes()</code> fails, because the operating system offers no secure source of random bytes</td>
+<td>R's counterpart is E1312</td>
+</tr>
+<tr>
+<td>E7307</td>
+<td>Python</td>
+<td><code>design_plan()</code> is asked for the terminal state cluster_robust_cr2 with a declaration that has focal estimands, or <code>validate_plan()</code> is given a plan with that state</td>
+<td>The specification ties this state to cluster-robust inference with the CR2 small-sample correction, through the R package clubSandwich, so only the R package records it in a plan</td>
+</tr>
+<tr>
+<td>E1204</td>
+<td>R</td>
+<td>A string that is not ASCII has no declared encoding, at an input in a session whose native encoding is not UTF-8, or at a writer or hasher in any session</td>
+<td>Only R marks a string with its encoding</td>
+</tr>
+<tr>
+<td>E1205</td>
+<td>R</td>
+<td>A string is marked as bytes</td>
+<td>Only R marks a string with its encoding</td>
+</tr>
+<tr>
+<td>E1302</td>
+<td>R</td>
+<td>A writer is given an atomic vector of length other than 1</td>
+<td>An R vector of length 1 cannot be told apart from an array of one element, so an array must be a list</td>
+</tr>
+<tr>
+<td>E1303</td>
+<td>R</td>
+<td>A list given to a writer has missing, empty or duplicated names</td>
+<td>An R list can lack names or repeat them, which a dict cannot</td>
+</tr>
+<tr>
+<td>E1312</td>
+<td>R</td>
+<td>No commitment key can be created, since /dev/urandom cannot be read, as on Windows, and the package openssl is not installed</td>
+<td>Base R offers no access to the system's secure generator on Windows. Python's counterpart is E1316</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reproducing-a-result-in-the-other-language">Reproducing a result in the other language<a class="headerlink" href="#reproducing-a-result-in-the-other-language" title="Permanent link">&para;</a></h2>
+<p>To reproduce an audit or a plan in the other language, give it the same inputs:
+the same data, the formula as the same string, the same declaration and the same
+arguments. These include the family, the coding, the outcome access with its
+reason and the privacy mode. The data travel best as a CSV file that
+<code>read_table()</code> reads with the declaration. An empty field is a missing value
+unless the declaration says otherwise, and pandas' <code>DataFrame.to_csv()</code> writes a
+missing value as an empty field. R's <code>write.csv()</code> writes it as 'NA', which is a
+missing value only when the table block of the declaration lists it among its
+missing values. Otherwise, a numeric column that holds 'NA' becomes a column of
+strings, or gives E5006 where the table block types it as a number. Writing the
+file with <code>write.csv(x, path, row.names = FALSE, na = "")</code> avoids this. Since
+<code>write.csv()</code> writes numbers to 15 significant digits, the audit in each
+language should read the file, not the data frame that it was written from.</p>
+<p>Two further inputs fix what would otherwise change from run to run. A commitment
+key passed as <code>key</code> gives the same keyed commitments in both packages, and the
+internal sidecar of a run keeps the key it used. The environment variable
+MIXEDCHECK_TIME, set to a whole number of seconds since 1970-01-01T00:00:00Z,
+fixes every time that the run records.</p>
+<p><code>validate_plan()</code> and <code>validate_results()</code> read the documents of either package,
+and a results document validates in the other language with its sidecar, data
+and declaration. The declaration hash, the IR hashes and the design-plan hash
+are the same in both languages, and a difference in any of them points to a
+difference in the inputs. The two results documents should agree member by
+member apart from <code>created</code>, <code>software</code> and the package version, and apart from
+the differences in real-valued statistics and near_threshold findings that the
+rules above allow. Row numbers from <code>design_samples()</code> and <code>design_matrices()</code>
+need one added or subtracted, while positions inside documents carry over
+unchanged.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../glossary/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Terms used by mixedcheck">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Terms used by mixedcheck
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../changelog/" class="md-footer__link md-footer__link--next" aria-label="Next: Changelog">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Changelog
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      <span class="mrd-footer-badges"> <a href="https://github.com/pablobernabeu/mixedcheck/actions/workflows/python-tests.yaml"><img src="https://github.com/pablobernabeu/mixedcheck/actions/workflows/python-tests.yaml/badge.svg" alt="CI"></a> <a href="https://lifecycle.r-lib.org/articles/stages.html#experimental"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a> <a href="https://opensource.org/license/MIT"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a> </span> Developed by <a href="https://pablobernabeu.github.io">Pablo Bernabeu</a> · Released under the <a href="https://pablobernabeu.github.io/mixedcheck/python/licence/">MIT licence</a>
+
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "toc.follow", "content.code.copy", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.1.1"}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../assets/_markdown_exec_pyodide.js"></script>
+      
+    
+  </body>
+</html>

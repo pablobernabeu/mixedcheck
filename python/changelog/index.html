@@ -1,0 +1,1056 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="What changed in each release of the Python package mixedcheck.">
+      
+      
+        <meta name="author" content="Pablo Bernabeu">
+      
+      
+        <link rel="canonical" href="https://pablobernabeu.github.io/mixedcheck/python/changelog/">
+      
+      
+        <link rel="prev" href="../r-and-python/">
+      
+      
+        <link rel="next" href="../about/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Changelog - mixedcheck (Python)</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_markdown_exec_pyodide.css">
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../stylesheets/brand.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="mixedcheck (Python)">
+  <meta property="og:title" content="Changelog - mixedcheck (Python)">
+  <meta property="og:description" content="What changed in each release of the Python package mixedcheck.">
+  <meta property="og:url" content="https://pablobernabeu.github.io/mixedcheck/python/changelog/">
+  <meta property="og:image" content="https://pablobernabeu.github.io/mixedcheck/r/reference/figures/logo.png">
+  <meta property="og:image:alt" content="mixedcheck hex logo">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://pablobernabeu.github.io/mixedcheck/r/apple-touch-icon.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#changelog" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="mixedcheck (Python)" class="md-header__button md-logo" aria-label="mixedcheck (Python)" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mixedcheck (Python)
+          </span>
+          <small class="mrd-version" title="Released version">0.1.1</small>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Changelog
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/pablobernabeu/mixedcheck" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+    
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="amber"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="amber"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Get started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../api/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  API reference
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../nested-designs/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../about/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  About
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="mixedcheck (Python)" class="md-nav__button md-logo" aria-label="mixedcheck (Python)" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="logo">
+
+    </a>
+    mixedcheck (Python)
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/pablobernabeu/mixedcheck" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nested-designs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nested designs: cluster-randomised and multisite trials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crossed-designs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Crossed designs: subjects and items
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The checks of an audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terms used by mixedcheck
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../r-and-python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The R and Python packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unreleased
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unreleased
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<!--
+  The package's CHANGELOG.md is included verbatim, so that this page cannot
+  drift from the file that records what each release changed. Its own title and
+  introduction become this page's, which is why the page adds neither. The
+  links in it are absolute, since a link relative to the repository would point
+  at a page that does not exist on this site.
+-->
+
+<h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
+<p>Notable changes to the Python package mixedcheck are recorded here, in the format of <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>.</p>
+<h2 id="unreleased"><a href="https://github.com/pablobernabeu/mixedcheck/commits/main/python">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<p>These changes make up 0.1.1, the first release, which has not yet been published on PyPI. Both packages carry version 0.1.1. The R package's version 0.1.0 was submitted to CRAN on 5 December 2026 and was replaced before it was reviewed, so it was never published. The Python package skips 0.1.0, so that the first releases of the two share a version. mixedcheck audits the design of a study before a mixed-effects model is fitted, plans the random effects of the model without reading the outcome and writes results documents that record each access to the outcome. It shares one specification with the R package of the same name: the registry of checks, the schemas, the error catalogue and the test fixtures.</p>
+<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>declaration()</code> and the helpers <code>declare_unit()</code>, <code>declare_crossing()</code>, <code>declare_observation()</code>, <code>declare_assignment()</code>, <code>declare_variable()</code> and <code>declare_estimand()</code> build a declaration of the design in code. <code>draft_design()</code> writes a draft declaration from the grouping columns of the data without reading the outcome. It marks every entry as inferred, and each counts as absent until the analyst accepts it.</li>
+<li><code>validate_declaration()</code> checks a declaration of vocabulary 0.1, read from a JSON or YAML file or given in memory, in the five stages of the <a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md">declaration specification</a>, and reports every problem of the first stage that finds any. YAML needs the extra 'yaml' (PyYAML).</li>
+<li><code>design_plan()</code> builds the plan of a design without reading the outcome. The plan holds the design-implied ceiling, with the counts of each grouping factor and the identifiability verdict of the whole ceiling, and rung 0, the ceiling restricted to identifiable terms. It also holds a ladder of simpler rungs, the random effects that the declared units and focal estimands protect, the stopping rule, the terminal state and the design-plan hash. The design-plan hash equals that of the R package for the same design. This release records the stopping rule and fits no model. Plans of 0.x releases are not for preregistration, and both the plan and its text say so.</li>
+<li>A plan records the family of the model with its link and where the family came from, which is the argument <code>family</code>, the measurement that the declaration gives the response or, without either, the Gaussian family by default. The design-plan hash covers the family.</li>
+<li>When statsmodels is installed, a plan holds an execution binding for MixedLM, the mixed model of statsmodels, which fits the Gaussian family alone. For a Gaussian plan, the binding names the function MixedLM and writes the arguments of each rung that MixedLM can express. It marks a response written with log(), whose logarithm the model describes. A rung is not available when the model has weights, the response has trials or an event level, the rung has more than one random term of several columns, or such a term sits beside a random term whose grouping factor does not include its grouping variables. For any other family, the binding names no function and no rung is available.</li>
+<li><code>validate_plan()</code> validates a plan, also one that the R package writes with its bindings for lme4 and brms, and reports E7307 for the terminal state cluster_robust_cr2, which only the R package accepts in a plan. It reports E7318 when the ceiling does not list the grouping factors of its intermediate representation (IR) each once and in IR order, and E7319 when the family comes from the declaration but rung 0 has no response. <code>preregistration_text()</code> states a plan in words that both packages write identically, including the family, any weights, the coding of each categorical predictor and, for each binding, its function, its family and the default priors that it uses. <code>describe_plan()</code> states a plan in plain language for readers with little or moderate statistical training. <code>plot_plan()</code> draws its random effects, rung 0 against the ceiling or every rung of the ladder, with matplotlib 3.10 or later, which the extra 'plot' installs. <code>describe_plan()</code> and <code>plot_plan()</code> read the plan alone, never the data.</li>
+<li><code>audit()</code> runs the 24 checks of the <a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/registry.md">registry</a> on the design of a model and returns a <code>Results</code> object with the <a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md">results document</a> and its internal sidecar. The access log commits to every outcome column read. The checks of tier T0 never read the response, its trials or a declared outcome column, and a run in which they would read one gives E6069. Those of tier T1 read the outcome marginally or by grouping factor when <code>outcome_access</code> asks for them with a reason. The exploratory check of tier T2, outcome.separation, relates the outcome to the predictors by linear programs, which HiGHS solves through <code>scipy.optimize.linprog()</code>.</li>
+<li><code>audit()</code> takes a plan in its argument <code>plan</code>, refuses a run that does not belong to it (E7310) and records accesses to the outcome at T1 and T2 as planned.</li>
+<li>outcome.separation limits the size of its linear programs, beyond which it is not available or leaves out the bounds of the coefficients (<a href="https://github.com/pablobernabeu/mixedcheck/blob/main/spec/registry/checks/outcome.separation.yaml">registry entry</a>). The package requires scipy 1.15.3 or later, since in earlier versions <code>scipy.optimize.linprog()</code> takes time quadratic in the number of variables of a program. A finding whose bounds may lie further from the exact ones than the parameter bound_tolerance allows is near_threshold, so that two clear findings of the R and Python packages give the same bounds within it.</li>
+<li>Each finding states whether the check could run, whether it can detect the problem in this design, whether a statistic lies near a threshold and whether its threshold is validated. Every threshold of registry 0.1.0 is descriptive, taken from the literature or from lme4, or set by convention, and the docstrings of <code>audit()</code> and <code>Results</code> explain each status.</li>
+<li>In shareable mode, the default, the <a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/privacy.md">privacy filter</a> writes as null the values that could disclose a person's data, such as a count of persons below the minimum count of 10. It also writes as null the values from which a reader could infer them. It suppresses a finding of an outcome check that rests on such a value, renders messages from the written values and replaces labels with pseudonyms, which the internal sidecar maps back to them. Internal mode writes every value. The documents and sidecars equal those of the R package on every case of the audit corpus, on every table that the disclosure-attack tests of the privacy filter generate and on the generated designs of the differential test.</li>
+<li><code>audit()</code> refuses a DataFrame whose column holds a value outside the declared categories of its field with E5012, as <code>read_table()</code> refuses such a value in a file with E5007.</li>
+<li>The environment variable MIXEDCHECK_TIME fixes the times of a run and of a plan, so that either can be repeated byte for byte.</li>
+<li><code>formula_ir()</code> parses an lme4-style formula with an in-house parser and builds the canonical IR of the <a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md">IR specification</a>, which both packages compute identically and whose canonical hash is the IR hash. It reads a pandas DataFrame in which <code>None</code>, <code>pandas.NA</code> and the NaN of pandas' string dtype are missing, so that NaN in a float column is a value. It reads a categorical whose categories are strings by its labels, as R reads a factor. A categorical predictor has treatment contrasts against its first level unless the argument <code>coding</code> sets another contrast or reference level.</li>
+<li><code>design_matrices()</code> builds the design and analysis samples of an IR as row positions counted from 0, and X, with the columns that the sequential rule drops named separately. It also builds the sparse Z as a <code>scipy.sparse.csc_array</code> and the response, trials, offset and weight vectors, with the members of the R function. <code>design_samples()</code> returns the two samples alone. Unlike <code>audit()</code>, neither function keeps a record of reading the outcome.</li>
+<li><code>write_results()</code> writes a results document as its canonical bytes and its internal sidecar, whose file names must show the privacy mode (E7010). <code>validate_results()</code> validates a results document, given as a file, as a value or as a <code>Results</code> object, in the five stages of the <a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md">results specification</a>, including the rules that a shareable document must meet. With the sidecar and the data of the run, it also verifies the results file hash, the commitment keys and the commitments to the data. A document of another registry gives the warning W7090.</li>
+<li><code>read_table()</code> reads a CSV file with the strict reader of the <a href="https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/tables.md">table specification</a>, under the table block of a declaration or with the types inferred from the values, and returns a pandas DataFrame with the column types in <code>attrs["types"]</code>. <code>read_json_strict()</code> reads JSON in the hashable or data profile or in the plain mode. Both raise <code>MixedcheckError</code>, a subclass of <code>ValueError</code>, with a code of the shared error catalogue for the first problem.</li>
+<li><code>canonical_bytes()</code> writes a value by RFC 8785 with ECMAScript number formatting, and <code>canonical_hash()</code> hashes those bytes. <code>hash_bytes()</code> and <code>hash_file()</code> return SHA-256 hashes. <code>new_commitment_key()</code>, <code>commitment_key_id()</code> and <code>keyed_commitment()</code> create the HMAC-SHA-256 keyed commitments that shareable files carry in place of hashes of person-level data. A new key comes from <code>secrets.token_bytes()</code>, and where the operating system offers no secure source of random bytes, the error E1316 asks for a key to be supplied.</li>
+<li>The package installs the shared specification: the compiled registry of checks, the error catalogue, the schema bundle and the code points that Unicode 14.0 assigns. <code>read_registry()</code> returns the registry after checking its digest and version, and <code>spec_versions()</code> reports the versions of the registry, the schema bundle and the canonicaliser, all 0.1.0. The list of the code points is derived from the Unicode Character Database and keeps the Unicode License V3, whose notice the file COPYRIGHTS gives, so the package's licence expression is <code>MIT AND Unicode-3.0</code>.</li>
+<li><code>pathology_zoo()</code> lists the fixtures of the <a href="https://github.com/pablobernabeu/mixedcheck/blob/main/fixtures/zoo/README.md">pathology zoo</a>, small simulated data sets installed with the package, or returns one of them with its data, declaration, formula, the arguments of its run and its expected findings. It first compares each installed file with the package's <code>MANIFEST.json</code>. The examples of the reference use its fixtures.</li>
+<li>The functions have the same names and arguments as those of the R package and, for the same input, give the same codes, canonical bytes and hashes, apart from the few codes that the error catalogue reserves for one language. The package ships the marker <code>py.typed</code>, and its type hints pass mypy in strict mode. The tests run every case of the shared conformance corpora that applies to Python.</li>
+<li>The documentation site, <a href="https://pablobernabeu.github.io/mixedcheck/python/">https://pablobernabeu.github.io/mixedcheck/python/</a>, documents every public name in the groups of the R package's reference index and shows this changelog. It carries the guides 'Get started', 'Nested designs: cluster-randomised and multisite trials' and 'Crossed designs: subjects and items', which the R package ships as vignettes. It also has the pages 'The checks of an audit', which lists every check of the registry and explains what its findings mean, 'Terms used by mixedcheck', which defines the terms that the guides and the reference use, and 'The R and Python packages', which sets out what the two packages share, how their agreement is tested and where they differ. The project URLs in <code>pyproject.toml</code> include 'Documentation', the address of the site, and 'R twin', that of the R package's site.</li>
+<li>The package needs Python 3.11, numpy 2.3, pandas 2.3 and scipy 1.15.3, or later versions of each. The extra 'yaml' installs PyYAML 6.0.1 or later, and the extra 'plot' installs matplotlib 3.10 or later. No extra installs statsmodels, and a plan carries its binding for statsmodels when statsmodels is installed.</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../r-and-python/" class="md-footer__link md-footer__link--prev" aria-label="Previous: The R and Python packages">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                The R and Python packages
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../about/" class="md-footer__link md-footer__link--next" aria-label="Next: About">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                About
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      <span class="mrd-footer-badges"> <a href="https://github.com/pablobernabeu/mixedcheck/actions/workflows/python-tests.yaml"><img src="https://github.com/pablobernabeu/mixedcheck/actions/workflows/python-tests.yaml/badge.svg" alt="CI"></a> <a href="https://lifecycle.r-lib.org/articles/stages.html#experimental"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a> <a href="https://opensource.org/license/MIT"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a> </span> Developed by <a href="https://pablobernabeu.github.io">Pablo Bernabeu</a> · Released under the <a href="https://pablobernabeu.github.io/mixedcheck/python/licence/">MIT licence</a>
+
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "toc.follow", "content.code.copy", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": "0.1.1"}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../assets/_markdown_exec_pyodide.js"></script>
+      
+    
+  </body>
+</html>

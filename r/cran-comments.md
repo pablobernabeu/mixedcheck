@@ -67,9 +67,13 @@ and 'schemas' is the plural of 'schema'.
 The cran-tarball workflow on GitHub Actions (run 48021240551) built the
 submitted tarball from commit f388d39 of the GitHub repository and ran
 `R CMD check --as-cran` on it with CRAN's remote incoming checks and with
-NOT_CRAN unset, as on CRAN:
+NOT_CRAN unset, as on CRAN, and win-builder checked the same tarball with
+R-devel:
 
 * ubuntu-24.04 (Ubuntu 24.04.5 LTS), R 4.6.2: 1 NOTE, the one above
+* win-builder, Windows Server 2022 x64 (build 20348), R-devel (2026-11-17
+  r90926 ucrt): 1 NOTE, the one above, in 239 s of checking after 18 s of
+  installation
 
 The R-CMD-check workflow (run 48021239767) ran `R CMD check --as-cran
 --no-manual` on the same sources in each of these configurations, with
@@ -110,9 +114,10 @@ filter, and two more in part. The fifth timing test runs on CRAN without
 its bound on the elapsed time. Comments in most test files say what the
 tests left on CRAN cover. The R-CMD-check configurations above ran every
 test, except 58 that need lme4, lpSolve or openssl where these were not
-available and 2 that skip on Windows. With NOT_CRAN unset, on the
-ubuntu-24.04 runner of the cran-tarball workflow, the tests took 60 s of
-CPU time (58 s elapsed), and re-building the vignettes took under 10 s.
+available and 2 that skip on Windows. With NOT_CRAN unset, the tests took
+60 s of CPU time (58 s elapsed) on the ubuntu-24.04 runner of the
+cran-tarball workflow and 110 s on win-builder, and re-building the
+vignettes took under 10 s and 14 s respectively.
 
 The tests build the binding for brms from a version that they supply, or
 mock both the function that detects brms and the one that reads its

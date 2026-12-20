@@ -69,7 +69,7 @@ jobs:
       # The harness needs the package's Imports and the suggested packages
       # yaml, which reads the cases of fixtures/conformance/yaml/, and lpSolve,
       # without which outcome.separation is not available in the audit corpus.
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           dependencies: '"hard"'
           extra-packages: any::yaml, any::lpSolve
@@ -114,7 +114,7 @@ jobs:
           use-public-rspm: true
       # lpSolve solves outcome.separation in R, which the inputs of the T2
       # families and designs reach.
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           dependencies: '"hard"'
           extra-packages: any::lpSolve

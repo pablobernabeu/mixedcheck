@@ -66,7 +66,7 @@ jobs:
           extra-packages: any::rcmdcheck
           needs: check
           working-directory: r
-      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           working-directory: r
           args: 'c("--no-manual", "--as-cran")'
@@ -172,7 +172,7 @@ jobs:
       # rmarkdown, which renders the vignettes, is one of them. knitr writes an
       # empty vignette when rmarkdown is missing on CRAN, but not where CI is
       # true, as on GitHub Actions, so the re-building would fail there.
-      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         env:
           _R_CHECK_DEPENDS_ONLY_: ${{ matrix.config.depends-only || 'false' }}
           _R_CHECK_DEPENDS_ONLY_VIGNETTES_: 'false'

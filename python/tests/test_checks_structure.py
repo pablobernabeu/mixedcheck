@@ -207,7 +207,21 @@ def test_a_condition_stated_to_vary_within_the_units_is_no_evidence_on_their_lab
     time["units"] = [{"name": "person", "columns": ["subject"]}]
     assert outcome(formula, time) == ("no_change", "item", "freq")
     time["units"][0]["columns"] = ["item"]
+    for kind in ("trial_index", "occasion"):
+        time["observation"]["time"]["kind"] = kind
+        assert outcome(formula, time) == ("no_change", "item", "freq")
+    # One repeated row decides nothing. When most combinations have several
+    # rows, an occasion can show that labels are reused, and a trial index
+    # cannot.
+    time["observation"].pop("key")
+    single = data
+    data = pd.concat([single, single.iloc[[0]]], ignore_index=True)
     assert outcome(formula, time) == ("no_change", "item", "freq")
+    data = pd.concat([single, single], ignore_index=True)
+    assert outcome(formula, time) == ("reuse_likely", "subject", "cond")
+    time["observation"]["time"]["kind"] = "trial_index"
+    assert outcome(formula, time) == ("no_change", "item", "freq")
+    data = single
     # The role assigned states nothing about the level, nor does an entry of the
     # assignment block without one, with one between units or with one within
     # units that the labels do not denote.

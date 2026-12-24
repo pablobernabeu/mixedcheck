@@ -27,7 +27,7 @@
     "zeros_disclosive": true
   },
   "inputs": {
-    "registry_hash": "sha256:f8684b8b0cc9304108384d723fab5d4e14aed158ab22b6d238a48327a0f84718",
+    "registry_hash": "sha256:a7287d25e9c9d509c88a655ea2b06d14cf92c013254815a9f21f97d3ea5269f9",
     "model": {
       "formula": "y ~ x + (1 | subject)",
       "family_class": "gaussian",

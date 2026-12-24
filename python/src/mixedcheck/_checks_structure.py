@@ -273,7 +273,8 @@ def stated_within(run: Run, labels_column: str) -> StatedVariation:
     factor includes it, the columns whose assignment declares the level
     within_unit for a unit that the labels column labels, and the columns of time
     and of covariates that vary over time. When time runs within a unit that the
-    labels column does not label, these last are returned apart, as timed. An
+    labels column does not label, these last are returned apart, as timed, unless
+    time is a trial index, the position of a trial in the list of a unit. An
     assignment without a level, like the role assigned, states nothing about the
     level."""
     slopes = {
@@ -303,7 +304,10 @@ def stated_within(run: Run, labels_column: str) -> StatedVariation:
     if "column" in time and not declaration_inferred(declaration, "/observation/time/column"):
         columns.append(time["column"])
     timed = {comparison_form(column) for column in columns}
-    if within is None or labels(within):
+    position = time.get("kind") == "trial_index" and not declaration_inferred(
+        declaration, "/observation/time/kind"
+    )
+    if within is None or position or labels(within):
         return StatedVariation(slopes | assigned | timed, set())
     return StatedVariation(slopes | assigned, timed)
 
@@ -324,8 +328,9 @@ def scope_direction(
     Attribute values are compared by value, with missing values equal to each
     other. The columns stated to vary within the units of the labels column are
     candidates only when no shared label changes them. Those of time that runs
-    within other units are judged by the combinations with two or more rows,
-    because a combination with one row has one time whatever the column is."""
+    within other units are judged by the combinations with two or more rows, when
+    most combinations have them, and are no candidates otherwise, because a
+    combination with one row has one time whatever the column is."""
     import numpy as np
 
     m, d = agreement
@@ -339,6 +344,8 @@ def scope_direction(
     attributes: list[str] = []
     counts: list[int] = []
     for key in candidates:
+        if key in stated.timed and 2 * int(repeated.sum()) <= n:
+            continue
         values = value_codes(run, [key], rows, missing_level=True)
         judged = repeated if key in stated.timed else np.ones(n, dtype=bool)
 
@@ -347,11 +354,7 @@ def scope_direction(
             return tabulate(groups[cells], count) > 1
 
         constant = int((~varies(combination, n) & judged).sum())
-        if (
-            judged.any()
-            and constant * 10**d >= m * int(judged.sum())
-            and bool(varies(context, context_count).any())
-        ):
+        if constant * 10**d >= m * int(judged.sum()) and bool(varies(context, context_count).any()):
             changing = int((varies(labels, label_count) & shared).sum())
             if changing == 0 or key not in stated.varying:
                 attributes.append(key)

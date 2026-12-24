@@ -94,12 +94,14 @@ statistics:
       within_unit for a unit whose label columns include the labels column, or
       when it has the role time or time_varying_covariate or is the time column
       of the observation block. When the member 'within' of the time block
-      names a unit whose label columns do not include the labels column, the
-      columns of time are not left out so. Instead, n and c count only the
-      combinations with two or more rows, and such a column is no candidate
-      without any, because a combination with one row has one time whatever the
-      column is. Entries that count as absent state nothing, nor does the role
-      assigned or an assignment without a level.
+      names a unit whose label columns do not include the labels column, and
+      its kind is not trial_index, the position of a trial in the list of a
+      unit, the columns of time are not left out so. Instead, n and c count
+      only the combinations with two or more rows, and such a column is no
+      candidate unless these are more than half of the combinations, because a
+      combination with one row has one time whatever the column is. Entries
+      that count as absent state nothing, nor does the role assigned or an
+      assignment without a level.
   changing_labels:
     kind: count
     count_class: by_unit

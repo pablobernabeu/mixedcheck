@@ -148,7 +148,21 @@ test_that("a condition stated to vary within the units is no evidence on their l
   time$units <- list(list(name = "person", columns = list("subject")))
   expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
   time$units[[1L]]$columns <- list("item")
+  for (kind in c("trial_index", "occasion")) {
+    time$observation$time$kind <- kind
+    expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  }
+  # One repeated row decides nothing. When most combinations have several rows,
+  # an occasion can show that labels are reused, and a trial index cannot.
+  time$observation$key <- NULL
+  single <- data
+  data <- single[c(seq_len(nrow(single)), 1L), ]
   expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  data <- rbind(single, single)
+  expect_identical(outcome(formula, time), c("reuse_likely", "subject", "cond"))
+  time$observation$time$kind <- "trial_index"
+  expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  data <- single
   # The role assigned states nothing about the level, nor does an entry of the
   # assignment block without one, with one between units or with one within
   # units that the labels do not denote.

@@ -204,7 +204,8 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
 # factor includes it, the columns whose assignment declares the level
 # within_unit for a unit that the labels column labels, and the columns of time
 # and of covariates that vary over time. When time runs within a unit that the
-# labels column does not label, these last are returned apart, as timed. An
+# labels column does not label, these last are returned apart, as timed, unless
+# time is a trial index, the position of a trial in the list of a unit. An
 # assignment without a level, like the role assigned, states nothing about the
 # level.
 stated_within <- function(run, labels_column) {
@@ -225,7 +226,9 @@ stated_within <- function(run, labels_column) {
     if (!declaration_inferred(declaration, "/observation/time/column")) time[["column"]]
   ))
   varying <- c(unlist(slopes), comparison_form(vapply(assigned, function(a) a$column, "")))
-  if (is.null(within) || labels(within)) {
+  position <- identical(time[["kind"]], "trial_index") &&
+    !declaration_inferred(declaration, "/observation/time/kind")
+  if (is.null(within) || position || labels(within)) {
     list(varying = c(varying, timed), timed = character(0))
   } else {
     list(varying = varying, timed = timed)
@@ -239,8 +242,9 @@ stated_within <- function(run, labels_column) {
 # Attribute values are compared by value, with missing values equal to each
 # other. The columns stated to vary within the units of the labels column are
 # candidates only when no shared label changes them. Those of time that runs
-# within other units are judged by the combinations with two or more rows,
-# because a combination with one row has one time whatever the column is.
+# within other units are judged by the combinations with two or more rows, when
+# most combinations have them, and are no candidates otherwise, because a
+# combination with one row has one time whatever the column is.
 scope_direction <- function(run, labels, context, rows, candidates, agreement, stated) {
   combination <- pair_codes(labels, context)
   combination <- match(combination, unique(combination))
@@ -251,6 +255,9 @@ scope_direction <- function(run, labels, context, rows, candidates, agreement, s
   attributes <- character(0)
   counts <- numeric(0)
   for (key in candidates) {
+    if (key %in% stated$timed && 2 * sum(repeated) <= n) {
+      next
+    }
     judged <- if (key %in% stated$timed) repeated else rep(TRUE, n)
     values <- value_codes(run, key, rows, missing_level = TRUE)
     varies <- function(groups) {
@@ -258,8 +265,7 @@ scope_direction <- function(run, labels, context, rows, candidates, agreement, s
       tabulate(groups[cells], nbins = max(groups)) > 1L
     }
     constant <- sum(!varies(combination) & judged)
-    if (any(judged) && constant * 10^agreement$d >= agreement$m * sum(judged) &&
-          any(varies(context))) {
+    if (constant * 10^agreement$d >= agreement$m * sum(judged) && any(varies(context))) {
       changing <- sum(varies(labels) & shared)
       if (changing == 0 || !key %in% stated$varying) {
         attributes <- c(attributes, key)

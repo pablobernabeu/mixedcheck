@@ -922,10 +922,11 @@ audit_check_identifiability_levels_vs_dimension <- function(run, entry, elements
 # them equal. The answer is "undecided" when only the equations can settle it
 # and G has more than max_parameters entries on and above its diagonal.
 #
-# A few of the equations, piece of them or by default twice as many as there are
-# unknowns, are solved for G, and one pass over all of them finds those that
-# this G does not satisfy, of which piece join the ones to solve. The question
-# is settled when none is left or when the equations to solve have no solution.
+# A few of the equations, piece of them or by default 256 or about twice as many
+# as there are unknowns when that is more, are solved for G, and one pass over
+# all of them finds those that this G does not satisfy, of which piece join the
+# ones to solve. The question is settled when none is left or when the equations
+# to solve have no solution.
 # An equation that G does not satisfy is independent of those solved, so each
 # round but the last raises their rank.
 cells_as_errors <- function(distinct, nonzero, levels, patterns, max_parameters, piece = NULL) {

@@ -131,12 +131,15 @@ Make it again if one of them applies to its formula, declaration or data.
 * structure.id_scope_evidence no longer takes a condition that varies within
   the subjects as evidence that their labels denote different people, when a
   random slope by subject or an assignment within subjects states that it
-  varies. Nor does it take a time variable or a covariate declared to vary over
-  time, unless time is declared to run within other units, most combinations of
-  the two labels have several rows, and the variable keeps its value within
-  them, as a year does in classes that are new every year. A trial number is
-  never evidence. Where nothing states that a condition varies within the units
-  of the labels, the message gives both explanations.
+  varies. Nor does it take a variable declared as time or as a covariate that
+  varies over time, unless time is declared to run within other units, most
+  combinations of the two labels have several rows, and the variable keeps its
+  value within them, as a year does in classes that are new every year. A time
+  column declared as a trial index is never evidence. The data can therefore
+  leave open whether labels are reused where version 0.1.1 took one year for
+  each school as a sign that they are, so declare the scope of the labels. Where
+  nothing states that a condition varies within the units of the labels, the
+  message gives both explanations.
 
 * assignment.unit_in_random_part accepts a random term whose columns span an
   intercept. `(0 + cond | subject)`, which is the same model as `(1 + cond |

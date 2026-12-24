@@ -1528,7 +1528,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "school", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1569,7 +1569,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "school", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1610,7 +1610,7 @@
         "findings": [
           {
             "check": "assignment.constant_within_unit",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1624,7 +1624,7 @@
           },
           {
             "check": "assignment.design_df",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1639,7 +1639,7 @@
           },
           {
             "check": "assignment.unit_in_random_part",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1656,7 +1656,7 @@
         "shareable": [
           {
             "check": "assignment.constant_within_unit",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1670,7 +1670,7 @@
           },
           {
             "check": "assignment.design_df",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1685,7 +1685,7 @@
           },
           {
             "check": "assignment.unit_in_random_part",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -2194,7 +2194,7 @@
             "tier": "T0",
             "scope": {"factor": "g", "term": "1 + x | g"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + x | g' vary, no more than its 2 random effects for each level, so a singular fit is likely."},
+            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + x | g' vary, no more than its 2 random effects for each level. The other levels inform the covariance matrix of these effects only in part, so a singular fit is possible."},
             "statistics": {
               "bound": {"kind": "count", "value": 3, "count_class": "person"},
               "counterparts": {"kind": "boolean", "value": true},
@@ -2212,7 +2212,7 @@
             "tier": "T0",
             "scope": {"factor": "g", "term": "1 + x | g"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "likely", "text": "In few levels of 'g' do all columns of '1 + x | g' vary, no more than its random effects for each level, so a singular fit is likely."},
+            "message": {"id": "likely", "text": "In few levels of 'g' do all columns of '1 + x | g' vary, no more than its random effects for each level. The other levels inform the covariance matrix of these effects only in part, so a singular fit is possible."},
             "statistics": {
               "bound": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}},
               "counterparts": {"kind": "boolean", "value": true},
@@ -3092,7 +3092,7 @@
         "findings": [
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "school", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3112,7 +3112,7 @@
         "shareable": [
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "school", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3146,7 +3146,7 @@
         "findings": [
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "item", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3164,7 +3164,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3184,7 +3184,7 @@
         "shareable": [
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "item", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3202,7 +3202,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3236,7 +3236,7 @@
         "findings": [
           {
             "check": "structure.connectivity",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"first": "item", "second": "subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3252,7 +3252,7 @@
         "shareable": [
           {
             "check": "structure.connectivity",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"first": "item", "second": "subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3283,7 +3283,7 @@
         "findings": [
           {
             "check": "structure.connectivity",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"first": "item", "second": "subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3299,7 +3299,7 @@
         "shareable": [
           {
             "check": "structure.connectivity",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"first": "item", "second": "subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3562,7 +3562,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3615,7 +3615,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3703,7 +3703,7 @@
         "findings": [
           {
             "check": "assignment.constant_within_unit",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3717,7 +3717,7 @@
           },
           {
             "check": "assignment.design_df",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3732,7 +3732,7 @@
           },
           {
             "check": "assignment.unit_in_random_part",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3749,7 +3749,7 @@
         "shareable": [
           {
             "check": "assignment.constant_within_unit",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3763,7 +3763,7 @@
           },
           {
             "check": "assignment.design_df",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3778,7 +3778,7 @@
           },
           {
             "check": "assignment.unit_in_random_part",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3816,7 +3816,7 @@
         "findings": [
           {
             "check": "assignment.constant_within_unit",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3830,7 +3830,7 @@
           },
           {
             "check": "assignment.design_df",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3845,7 +3845,7 @@
           },
           {
             "check": "assignment.unit_in_random_part",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3862,7 +3862,7 @@
         "shareable": [
           {
             "check": "assignment.constant_within_unit",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3876,7 +3876,7 @@
           },
           {
             "check": "assignment.design_df",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3891,7 +3891,7 @@
           },
           {
             "check": "assignment.unit_in_random_part",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4204,7 +4204,7 @@
         "findings": [
           {
             "check": "assignment.design_df",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4251,7 +4251,7 @@
         "shareable": [
           {
             "check": "assignment.design_df",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"column": "arm", "unit": "subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4582,7 +4582,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4618,7 +4618,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4865,7 +4865,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4939,7 +4939,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5012,7 +5012,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5070,7 +5070,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5141,7 +5141,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5189,7 +5189,7 @@
           },
           {
             "check": "structure.within_between",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "x"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},

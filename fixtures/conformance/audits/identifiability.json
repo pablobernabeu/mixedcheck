@@ -613,7 +613,7 @@
             "tier": "T0",
             "scope": {"factor": "g", "term": "1 + x | g"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + x | g' vary, no more than its 2 random effects for each level, so a singular fit is likely."},
+            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + x | g' vary, no more than its 2 random effects for each level. The other levels inform the covariance matrix of these effects only in part, so a singular fit is possible."},
             "statistics": {
               "bound": {"kind": "count", "value": 3, "count_class": "person"},
               "counterparts": {"kind": "boolean", "value": true},
@@ -644,7 +644,7 @@
             "tier": "T0",
             "scope": {"factor": "g", "term": "1 + z | g"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + z | g' vary, no more than its 2 random effects for each level, so a singular fit is likely."},
+            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + z | g' vary, no more than its 2 random effects for each level. The other levels inform the covariance matrix of these effects only in part, so a singular fit is possible."},
             "statistics": {
               "bound": {"kind": "count", "value": 2, "count_class": "person"},
               "counterparts": {"kind": "boolean", "value": false},

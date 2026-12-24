@@ -235,3 +235,28 @@ test_that("the intraclass correlation is the same at extreme magnitudes", {
     expect_equal(values$icc, expected$icc, tolerance = 1e-12, label = scale)
   }
 })
+
+test_that("a rare event within every level varies within the levels", {
+  # Two targets among the 200 trials of each of eight subjects: 1% of the
+  # rows, in every subject.
+  data <- data.frame(y = rep(c(400, 420, 390, 450, 430), 320),
+                     subject = rep(sprintf("s%d", 1:8), each = 200),
+                     target = rep(c(1, 1, rep(0, 198)), 8))
+  status <- function(data, term) {
+    found <- structure_findings(data, sprintf("y ~ %s + (1 | subject)", term),
+                                "structure.within_between")[[1L]]
+    statistic_values(found)$status
+  }
+  expect_identical(status(data, "target"), "within")
+  plan <- design_plan(data, "y ~ target + (1 | subject)")
+  expect_identical(plan$ceiling$ir$random[[1L]]$name, "1 + target | subject")
+  # A treatment of the subjects with two miscoded rows stays between them.
+  data$arm <- rep(c(0, 1), each = 800)
+  data$arm[c(3, 900)] <- c(1, 0)
+  expect_identical(status(data, "arm"), "between")
+  # A subject whose two rows differ has no most frequent value, so it does not
+  # make the subjects differ in theirs.
+  data <- rbind(data[-3L], data.frame(y = 400, subject = "s9", arm = c(0, 1)))
+  data$arm[1:1600] <- 0
+  expect_identical(status(data, "arm"), "partially_within")
+})

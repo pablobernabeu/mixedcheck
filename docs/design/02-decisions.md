@@ -211,7 +211,7 @@ A minimal declaration becomes mandatory in three situations: a confirmatory goal
 
 Every design tool reviewed takes structure as a declared input rather than inferring it, including DeclareDesign (Blair et al., 2019) and simr (Green & MacLeod, 2016). Reused labels and genuine crossing produce identical incidence patterns.
 
-The data can show whether a treatment varies within or between units. A rule requiring 99% agreement within clusters recovered the school level in 99.3 to 100% of 2,000 replicates with up to 0.5% of rows miscoded. The data cannot show whether assignment was randomised, what the blocks were or which unit was assigned when small clusters are aliased.
+The data can show whether a treatment varies within or between units. A rule requiring 99% agreement within clusters recovered the school level in 99.3 to 100% of 2,000 replicates with up to 0.5% of rows miscoded. The rule also requires that clusters differ in their most frequent value, so that a rare event within every cluster counts as varying within them. The data cannot show whether assignment was randomised, what the blocks were or which unit was assigned when small clusters are aliased.
 
 Getting the ID scope wrong matters. In a 20-school design with reused class labels and class-level treatment, coding the classes as crossed gave Type I error rates of 13 to 34% in the conditions where the likelihood would have favoured the true nested structure. Using the outcome to choose between nested and crossed coding is nonetheless excluded on the outcome-blind principle.
 

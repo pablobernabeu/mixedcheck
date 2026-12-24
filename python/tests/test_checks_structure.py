@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 from audit_helpers import AUDIT_KEY
 
-from mixedcheck import audit
+from mixedcheck import audit, design_plan
 from mixedcheck._checks_structure import bipartite_components
 
 
@@ -425,3 +425,36 @@ def test_bipartite_components_hooks_roots_in_rounds_on_long_chains() -> None:
     found = bipartite_components(np.array([0, 2]), np.array([1, 1]), 4, 3)
     assert found.tolist() == breadth_first_components([0, 2], [1, 1], 4, 3)
     assert list(itertools.islice(found.tolist(), 4)) == [0, 1, 0, 2]
+
+
+def test_a_rare_event_within_every_level_varies_within_the_levels() -> None:
+    # Two targets among the 200 trials of each of eight subjects: 1% of the
+    # rows, in every subject.
+    data = pd.DataFrame(
+        {
+            "y": [400.0, 420, 390, 450, 430] * 320,
+            "subject": np.repeat([f"s{i}" for i in range(1, 9)], 200),
+            "target": ([1.0, 1.0] + [0.0] * 198) * 8,
+        }
+    )
+
+    def status(data: pd.DataFrame, term: str) -> str:
+        found = structure_findings(
+            data, f"y ~ {term} + (1 | subject)", "structure.within_between"
+        )[0]
+        value: str = statistic_values(found)["status"]
+        return value
+
+    assert status(data, "target") == "within"
+    plan = design_plan(data, "y ~ target + (1 | subject)")
+    assert plan["ceiling"]["ir"]["random"][0]["name"] == "1 + target | subject"
+    # A treatment of the subjects with two miscoded rows stays between them.
+    arm = [0.0] * 800 + [1.0] * 800
+    arm[2] = 1.0
+    arm[899] = 0.0
+    assert status(data.assign(arm=arm), "arm") == "between"
+    # A subject whose two rows differ has no most frequent value, so it does
+    # not make the subjects differ in theirs.
+    last = pd.DataFrame({"y": [400.0, 400.0], "subject": ["s9", "s9"], "arm": [0.0, 1.0]})
+    tied = pd.concat([data[["y", "subject"]].assign(arm=0.0), last], ignore_index=True)
+    assert status(tied, "arm") == "partially_within"

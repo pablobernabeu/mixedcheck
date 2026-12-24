@@ -493,8 +493,8 @@ dropped_columns <- function(ir, run, focal) {
          "row of the design sample or depend on earlier columns, and the coefficients of any ",
          "columns on which they depend include their effects.",
          if (length(lost)) {
-           paste0(" Focal terms with columns that depend on the other fixed effects: ",
-                  names_text(lost), ".")
+           paste0(" Focal terms with columns that are 0 in every row or depend on the other ",
+                  "fixed effects: ", names_text(lost), ".")
          },
          " Columns left out: ", names_text(run$x_columns[dropped]), ".")
 }

@@ -129,17 +129,18 @@ def test_messages_render_every_kind_of_argument_as_registry_md_describes() -> No
     values: dict[str, Any] = {"key_columns": ["id"], "identical_keys": 1, "duplicate_rows": 1}
     assert render_message(entry, "double_import", {}, values) == (
         "Values of the observation key 'id' shared by rows that are equal in every column "
-        "compared: 1, with 1 row in all. Outcomes, and columns that are neither in the model nor "
-        "among the declared variables, were not compared. Either rows were imported twice, or the "
-        "key lacks a column, such as a session, a block or a trial number. Compare the whole rows "
-        "before removing any."
+        "compared: 1, with 1 row in all. Outcomes, any trials column, and columns that are "
+        "neither in the model nor among the declared variables, were not compared. Either rows "
+        "were imported twice, or the key lacks a column, such as a session, a block or a trial "
+        "number. Compare the whole rows before removing any."
     )
     values["duplicate_rows"] = 2
     assert "with 2 rows in all" in render_message(entry, "double_import", {}, values)
     # A statistic that is not written gives the fallback.
     assert render_message(entry, "double_import", {}, values, written=["key_columns"]) == (
         "Some values of the observation key 'id' are shared by rows that are equal in every "
-        "column compared. Outcomes, and columns that are neither in the model nor among the "
+        "column compared. Outcomes, any trials column, and columns that are neither in the model "
+        "nor among the "
         "declared variables, were not compared. Either rows were imported twice, or the key lacks "
         "a column, such as a session, a block or a trial number. Compare the whole rows before "
         "removing any."

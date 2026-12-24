@@ -8,8 +8,8 @@ summary: >-
   trial index, so duplicates are judged against the key and never against
   whole rows, and rows are never removed automatically. The check runs on the
   whole table, before rows with missing values are removed, and compares the
-  columns of the model and the declared variables other than the outcomes,
-  which a T0 check does not read. A key value shared by rows that differ in a
+  columns of the model and the declared variables other than the outcomes and
+  their trials columns, which a T0 check does not read. A key value shared by rows that differ in a
   compared column is an error in the data or in the key. One shared by rows
   that are equal in every compared column has two explanations that the check
   cannot tell apart: rows imported twice, or repeated measurements whose key
@@ -114,15 +114,16 @@ messages:
   double_import:
     template: >-
       Values of the observation key {key} shared by rows that are equal in every
-      column compared: {identical}, with {rows} in all. Outcomes, and columns
-      that are neither in the model nor among the declared variables, were not
-      compared. Either rows were imported twice, or the key lacks a column, such
+      column compared: {identical}, with {rows} in all. Outcomes, any trials
+      column, and columns that are neither in the model nor among the declared
+      variables, were not compared. Either rows were imported twice, or the key lacks a column, such
       as a session, a block or a trial number. Compare the whole rows before
       removing any.
     fallback: >-
       Some values of the observation key {key} are shared by rows that are equal
-      in every column compared. Outcomes, and columns that are neither in the
-      model nor among the declared variables, were not compared. Either rows
+      in every column compared. Outcomes, any trials column, and columns that
+      are neither in the model nor among the declared variables, were not
+      compared. Either rows
       were imported twice, or the key lacks a column, such as a session, a block
       or a trial number. Compare the whole rows before removing any.
     args:

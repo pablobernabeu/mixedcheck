@@ -89,14 +89,15 @@ messages:
   likely:
     template: >-
       In only {informative} of '{factor}' do all columns of '{term}' vary, no
-      more than its {dimension} for each level. The other levels inform the
-      covariance matrix of these effects only in part, so a singular fit is
+      more than its {dimension} for each level. Few levels give little
+      information on the covariance matrix of these effects, and any level in
+      which they do not all vary informs it only in part, so a singular fit is
       possible.
     fallback: >-
       In few levels of '{factor}' do all columns of '{term}' vary, no more than
-      its random effects for each level. The other levels inform the
-      covariance matrix of these effects only in part, so a singular fit is
-      possible.
+      its random effects for each level. Few levels give little information on
+      the covariance matrix of these effects, and any level in which they do
+      not all vary informs it only in part, so a singular fit is possible.
     args:
       informative: {source: statistic, name: informative_levels, noun: [level, levels]}
       factor: {source: scope, name: factor}

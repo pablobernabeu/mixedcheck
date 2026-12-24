@@ -1215,7 +1215,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least '(Intercept)' and 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)' and 'x', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "events": {"kind": "count", "value": 10, "count_class": "person"},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
@@ -1263,7 +1263,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least '(Intercept)', 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)', 'x' and 'z', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "events": {"kind": "count", "value": 10, "count_class": "person"},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
@@ -2194,7 +2194,7 @@
             "tier": "T0",
             "scope": {"factor": "g", "term": "1 + x | g"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + x | g' vary, no more than its 2 random effects for each level. The other levels inform the covariance matrix of these effects only in part, so a singular fit is possible."},
+            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + x | g' vary, no more than its 2 random effects for each level. Few levels give little information on the covariance matrix of these effects, and any level in which they do not all vary informs it only in part, so a singular fit is possible."},
             "statistics": {
               "bound": {"kind": "count", "value": 3, "count_class": "person"},
               "counterparts": {"kind": "boolean", "value": true},
@@ -2212,7 +2212,7 @@
             "tier": "T0",
             "scope": {"factor": "g", "term": "1 + x | g"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "likely", "text": "In few levels of 'g' do all columns of '1 + x | g' vary, no more than its random effects for each level. The other levels inform the covariance matrix of these effects only in part, so a singular fit is possible."},
+            "message": {"id": "likely", "text": "In few levels of 'g' do all columns of '1 + x | g' vary, no more than its random effects for each level. Few levels give little information on the covariance matrix of these effects, and any level in which they do not all vary informs it only in part, so a singular fit is possible."},
             "statistics": {
               "bound": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}},
               "counterparts": {"kind": "boolean", "value": true},
@@ -2370,7 +2370,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "double_import", "text": "Values of the observation key 'subject' and 'trial' shared by rows that are equal in every column compared: 1, with 2 rows in all. Outcomes, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
+            "message": {"id": "double_import", "text": "Values of the observation key 'subject' and 'trial' shared by rows that are equal in every column compared: 1, with 2 rows in all. Outcomes, any trials column, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": 0, "count_class": "person"},
               "duplicate_rows": {"kind": "count", "value": 2, "count_class": "person"},
@@ -2390,7 +2390,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "double_import", "text": "Some values of the observation key 'subject' and 'trial' are shared by rows that are equal in every column compared. Outcomes, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
+            "message": {"id": "double_import", "text": "Some values of the observation key 'subject' and 'trial' are shared by rows that are equal in every column compared. Outcomes, any trials column, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}},
               "duplicate_rows": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}},
@@ -3658,7 +3658,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through at least 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, in a direction that involves at least 'x', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "events": {"kind": "count", "value": 10, "count_class": "person"},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
@@ -4338,7 +4338,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least '(Intercept)' and 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)' and 'x', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
               "bounds": {"kind": "reals", "value": [-0.55, -0.4999999, 0.9999998, 1]},
@@ -4403,7 +4403,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least 'x' and 'z', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
               "bounds": {"kind": "reals", "value": [0, 7.142857127995228e-08, -1, 1, -1, -0.9999999615384615]},
@@ -4451,7 +4451,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least '(Intercept)', 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)', 'x' and 'z', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
               "bounds": {"kind": "reals", "value": [-0.575, -0.4749999049999999, 0.9999997999999998, 1, -0.041666666666666706, 0.12499999999999997]},
@@ -4512,7 +4512,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through at least 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, in a direction that involves at least 'z', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
               "bounds": {"kind": "reals", "value": [0, 0, 0, 0, 0.9999999090909092, 1]},
@@ -4769,7 +4769,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least '(Intercept)', 'a[a2]' and 'b[b2]', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)', 'a[a2]' and 'b[b2]', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
               "bounds": {"kind": "reals", "value": [-1, -0.9999999599999999, 0.9999997499999997, 1, 0.9999997999999994, 1]},
@@ -6122,7 +6122,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "double_import", "text": "Values of the observation key 'condition' and 'item' shared by rows that are equal in every column compared: 10, with 20 rows in all. Outcomes, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
+            "message": {"id": "double_import", "text": "Values of the observation key 'condition' and 'item' shared by rows that are equal in every column compared: 10, with 20 rows in all. Outcomes, any trials column, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": 0, "count_class": "person"},
               "duplicate_rows": {"kind": "count", "value": 20, "count_class": "person"},
@@ -6158,7 +6158,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "double_import", "text": "Some values of the observation key 'condition' and 'item' are shared by rows that are equal in every column compared. Outcomes, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
+            "message": {"id": "double_import", "text": "Some values of the observation key 'condition' and 'item' are shared by rows that are equal in every column compared. Outcomes, any trials column, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": null, "count_class": "person", "availability": {"detail": "secondary", "reason": "privacy_suppressed", "value": "not_available"}},
               "duplicate_rows": {"kind": "count", "value": 20, "count_class": "person"},

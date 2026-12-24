@@ -261,9 +261,11 @@ class ScopeDirection:
 def stated_within(run: Run, labels_column: str) -> set[str]:
     """The columns that the model or the declaration states to vary within the
     units of a labels column: the variables of the random terms whose grouping
-    factor includes it, and the columns with the role assigned or an entry in
-    the assignment block, other than those that an entry assigns between the
-    levels of a unit whose only label column is the labels column."""
+    factor includes it, the columns of time and of covariates that vary over
+    time, and the columns whose assignment declares the level within_unit, or
+    between_unit for a unit whose label columns do not include the labels
+    column. An assignment without a level, like the role assigned, states
+    nothing about the level."""
     slopes = {
         variable["variable"]
         for random in run.ir["random"]
@@ -272,15 +274,18 @@ def stated_within(run: Run, labels_column: str) -> set[str]:
         for variable in term["variables"]
     }
     declaration = run.declaration
-    entries = assignment_elements(declaration)
-    assigned = role_columns(declaration, ("assigned",)) + [entry["column"] for entry in entries]
-    between = {
-        comparison_form(entry["column"])
-        for entry in entries
-        if assignment_member(declaration, entry["column"], "level") == "between_unit"
-        and unit_label_columns(declaration, entry["unit"]) == [labels_column]
-    }
-    return slopes | ({comparison_form(column) for column in assigned} - between)
+    columns = role_columns(declaration, ("time", "time_varying_covariate"))
+    for entry in assignment_elements(declaration):
+        level = assignment_member(declaration, entry["column"], "level")
+        if level == "within_unit" or (
+            level == "between_unit"
+            and labels_column not in unit_label_columns(declaration, entry["unit"])
+        ):
+            columns.append(entry["column"])
+    time = declaration.get("observation", {}).get("time") if isinstance(declaration, dict) else None
+    if time and not declaration_inferred(declaration, "/observation/time/column"):
+        columns.append(time["column"])
+    return slopes | {comparison_form(column) for column in columns}
 
 
 def scope_direction(

@@ -1166,6 +1166,36 @@ def check_identifiability_levels_vs_dimension(
     return found
 
 
+def cells_as_errors(distinct: Array, nonzero: Array, levels: Array, patterns: Array) -> bool:
+    """Whether some symmetric matrix G gives the cells that each level holds the
+    covariance matrix of independent errors: v'Gw = 1 for each pattern v = w and
+    0 for two patterns that occur together in a level. distinct has one pattern
+    in each row, in the order of their codes, and only those of nonzero count."""
+    import numpy as np
+
+    def rank(x: Array) -> int:
+        return sum(sequential_rule(np.asfortranarray(x)))
+
+    v = distinct[nonzero]
+    if rank(v) == len(v):
+        return True
+    occurs = np.zeros((int(levels.max()) + 1, len(distinct)))
+    occurs[levels, patterns] = 1
+    occurs = occurs[:, nonzero]
+    # A level whose own patterns are dependent settles it without the equations.
+    most = occurs[int(occurs.sum(axis=1).argmax())] > 0
+    if rank(v[most]) < int(most.sum()):
+        return False
+    first, second = np.nonzero(np.triu(occurs.T @ occurs > 0))
+    columns = [
+        v[first, i] * v[second, j] + (v[first, j] * v[second, i] if i != j else 0)
+        for i in range(v.shape[1])
+        for j in range(i, v.shape[1])
+    ]
+    system = np.column_stack([*columns, (first == second).astype(float)])
+    return not sequential_rule(np.asfortranarray(system))[-1]
+
+
 def check_identifiability_residual_confounding(
     run: Run, entry: dict[str, Any], elements: list[dict[str, str]]
 ) -> list[CheckElement | None]:
@@ -1221,12 +1251,11 @@ def check_identifiability_residual_confounding(
         none = replicated == 0
         if none:
             distinct = values[np.unique(patterns, return_index=True)[1], :]
-            rank = sum(sequential_rule(np.asfortranarray(distinct)))
-            nonzero = int(distinct.any(axis=1).sum())
-            if rank == len(distinct):
-                statistics["patterns"] = "independent"
+            nonzero = (distinct != 0).any(axis=1)
+            if not cells_as_errors(distinct, nonzero, levels.code, patterns):
+                statistics["patterns"] = "dependent"
             else:
-                statistics["patterns"] = "zero_apart" if rank == nonzero else "dependent"
+                statistics["patterns"] = "independent" if nonzero.all() else "zero_apart"
         relation = statistics.get("patterns")
         latent = family in ("gaussian", "other")
         found.append(

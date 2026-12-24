@@ -176,20 +176,35 @@ def test_a_condition_stated_to_vary_within_the_units_is_no_evidence_on_their_lab
     # Without an attribute that stays constant, nothing shows the direction.
     assert outcome("y ~ cond + (1 + cond | subject) + (1 | item)") == ("tied", "item", "cond")
     assert outcome("y ~ cond + (1 | subject) + (1 + cond | item)") == ("tied", "subject", "cond")
-    # The role assigned states it in both directions, unless it is inferred.
-    role: dict[str, Any] = {"vocabulary": "0.1.0", "variables": {"cond": {"role": "assigned"}}}
+    # A role of time states it in both directions, unless it is inferred, and so
+    # does the time column of the observation block.
     formula = "y ~ cond + freq + (1 | subject) + (1 | item)"
-    assert outcome(formula, role) == ("no_change", "item", "freq")
-    assert outcome("y ~ cond + age + (1 | subject) + (1 | item)", role) == (
-        "no_change",
-        "subject",
-        "age",
-    )
-    role["provenance"] = {"inferred": ["/variables/cond/role"]}
+    role: dict[str, Any]
+    for name in ("time", "time_varying_covariate"):
+        role = {"vocabulary": "0.1.0", "variables": {"cond": {"role": name}}}
+        assert outcome(formula, role) == ("no_change", "item", "freq")
+        assert outcome("y ~ cond + age + (1 | subject) + (1 | item)", role) == (
+            "no_change",
+            "subject",
+            "age",
+        )
+        role["provenance"] = {"inferred": ["/variables/cond/role"]}
+        assert outcome(formula, role) == ("reuse_likely", "subject", "cond")
+    time: dict[str, Any] = {
+        "vocabulary": "0.1.0",
+        "observation": {
+            "key": ["subject", "item"],
+            "time": {"column": "cond", "kind": "trial_index"},
+        },
+    }
+    assert outcome(formula, time) == ("no_change", "item", "freq")
+    time["provenance"] = {"inferred": ["/observation/time"]}
+    assert outcome(formula, time) == ("reuse_likely", "subject", "cond")
+    # The role assigned states nothing about the level, nor does an entry of the
+    # assignment block without one or with one between the units of the labels.
+    role = {"vocabulary": "0.1.0", "variables": {"cond": {"role": "assigned"}}}
     assert outcome(formula, role) == ("reuse_likely", "subject", "cond")
 
-    # So does an entry of the assignment block, unless it declares the level
-    # between_unit for the unit of the labels.
     def assigned(**members: Any) -> dict[str, Any]:
         return {
             "vocabulary": "0.1.0",
@@ -197,9 +212,46 @@ def test_a_condition_stated_to_vary_within_the_units_is_no_evidence_on_their_lab
             "assignment": [{"column": "cond", "unit": "person", "randomised": True, **members}],
         }
 
-    assert outcome(formula, assigned()) == ("no_change", "item", "freq")
+    assert outcome(formula, assigned()) == ("reuse_likely", "subject", "cond")
     assert outcome(formula, assigned(level="within_unit")) == ("no_change", "item", "freq")
     assert outcome(formula, assigned(level="between_unit")) == ("reuse_likely", "subject", "cond")
+    other = assigned(level="between_unit")
+    other["units"][0]["columns"] = ["item"]
+    assert outcome(formula, other) == ("no_change", "item", "freq")
+
+
+def test_an_assignment_without_a_level_leaves_the_evidence_on_reused_class_labels() -> None:
+    # Classes labelled 1 to 4 anew in each of 24 schools, the arm given to whole
+    # classes and the region to whole schools.
+    rows = [
+        (f"s{s:02d}", f"c{c}", f"region{s % 3}", "new" if (s + c) % 2 else "old")
+        for s in range(1, 25)
+        for c in range(1, 5)
+        for _ in range(6)
+    ]
+    data = pd.DataFrame(rows, columns=["school", "class", "region", "arm"])
+    data["y"] = np.arange(1.0, len(data) + 1)
+    entry = {"column": "arm", "unit": "class", "randomised": True}
+    stated: list[dict[str, Any]] = [
+        {},
+        {"assignment": [entry]},
+        {"variables": {"arm": {"role": "assigned"}}},
+        {"assignment": [{**entry, "level": "between_unit"}]},
+    ]
+    for members in stated:
+        declaration = {
+            "vocabulary": "0.1.0",
+            "units": [{"name": n, "columns": [n]} for n in ("school", "class")],
+            **members,
+        }
+        found = structure_findings(
+            data,
+            "y ~ arm + region + (1 | school) + (1 | class)",
+            "structure.id_scope_evidence",
+            declaration=declaration,
+        )[0]
+        assert found["message"]["id"] == "reuse_likely"
+        assert statistic_values(found)["labels_column"] == ["class"]
 
 
 def test_the_checks_of_a_pair_of_columns_read_the_rows_in_which_both_are_present() -> None:

@@ -175,8 +175,9 @@ remedies:
   - id: add_blocks
     description: >-
       Add the blocking factors of the assignment to the fixed part. Give the
-      labels of a block as strings, so that it enters as a factor, and join
-      the labels of a block of several columns with ':'.
+      labels of a block as strings, so that it enters as a factor. For a block
+      of several label columns, add to the data one column of strings that
+      joins the labels, such as 's1.c1', and use that column.
     uses_outcome: false
     changes_estimand: false
     software: []

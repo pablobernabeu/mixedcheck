@@ -2,7 +2,7 @@
   "source": "spec",
   "algorithm": "sha256",
   "files": {
-    "compiled/registry.json": "e502fa81c4fb186e5df13137e54bd5cbd7721639be1eb01ef28b444d26a8d388",
+    "compiled/registry.json": "8b57d74e54384f80b256420d4dac526da06e1845674bcfab76b14413a1b9d5db",
     "errors.json": "3fbf530ae195e9d21a97544fd604f19b1f478a1869dbcd0f6a741957ac9e93c8",
     "schemas/declaration.schema.json": "846360eebabc9a87724858b23face8993b317dbeabddc52f26bd945a27181549",
     "schemas/defs.schema.json": "924bee1736306e8feeedcf4b3fd84f5757d26ccceca80f44f65c814f9cfd7e5a",

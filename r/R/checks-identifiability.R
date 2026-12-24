@@ -914,6 +914,37 @@ audit_check_identifiability_levels_vs_dimension <- function(run, entry, elements
   })
 }
 
+# Whether some symmetric matrix G gives the cells that each level holds the
+# covariance matrix of independent errors: v'Gw = 1 for each pattern v = w and
+# 0 for two patterns that occur together in a level. distinct has one pattern
+# in each row, in the order of their codes, and only those of nonzero count.
+cells_as_errors <- function(distinct, nonzero, levels, patterns) {
+  v <- distinct[nonzero, , drop = FALSE]
+  if (sum(sequential_rule(v)) == nrow(v)) {
+    return(TRUE)
+  }
+  occurs <- matrix(0, max(levels), nrow(distinct))
+  occurs[cbind(levels, patterns)] <- 1
+  occurs <- occurs[, nonzero, drop = FALSE]
+  # A level whose own patterns are dependent settles it without the equations.
+  most <- occurs[which.max(rowSums(occurs)), ] > 0
+  if (sum(sequential_rule(v[most, , drop = FALSE])) < sum(most)) {
+    return(FALSE)
+  }
+  together <- crossprod(occurs) > 0
+  pairs <- which(together & upper.tri(together, diag = TRUE), arr.ind = TRUE)
+  first <- v[pairs[, 1L], , drop = FALSE]
+  second <- v[pairs[, 2L], , drop = FALSE]
+  entries <- lapply(seq_len(ncol(v)), function(i) {
+    vapply(i:ncol(v), function(j) {
+      if (i == j) first[, i] * second[, i] else
+        first[, i] * second[, j] + first[, j] * second[, i]
+    }, numeric(nrow(pairs)))
+  })
+  system <- cbind(do.call(cbind, entries), as.numeric(pairs[, 1L] == pairs[, 2L]))
+  !sequential_rule(system)[ncol(system)]
+}
+
 # identifiability.residual_confounding: the combinations of a level of a
 # random term's factor and a pattern of the columns of its pattern terms,
 # those that hold two or more rows and, when none does, whether the patterns
@@ -960,13 +991,13 @@ audit_check_identifiability_residual_confounding <- function(run, entry, element
     none <- replicated == 0
     if (none) {
       distinct <- values[!duplicated(patterns), , drop = FALSE]
-      rank <- sum(sequential_rule(distinct))
-      statistics$patterns <- if (rank == nrow(distinct)) {
-        "independent"
-      } else if (rank == sum(rowSums(distinct != 0) > 0)) {
-        "zero_apart"
-      } else {
+      nonzero <- rowSums(distinct != 0) > 0
+      statistics$patterns <- if (!cells_as_errors(distinct, nonzero, levels$code, patterns)) {
         "dependent"
+      } else if (all(nonzero)) {
+        "independent"
+      } else {
+        "zero_apart"
       }
     }
     relation <- if (none) statistics$patterns else ""

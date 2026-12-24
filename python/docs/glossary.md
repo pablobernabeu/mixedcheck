@@ -885,7 +885,9 @@ in 'Get started'.
 A results object holds the [results document](#results-document) of an audit
 and its internal [sidecar](#sidecar), as an object of the class
 [`Results`][mixedcheck.Results] with the attributes `document` and `sidecar`.
-Printing it shows the banner of its privacy mode and one line for each finding.
+Printing it shows the banner of its privacy mode and one line for each finding,
+and between them, for an internal run that reads the outcome, the rows of the
+design sample and of the analysis sample.
 [`audit()`][mixedcheck.audit] returns it and
 [`write_results()`][mixedcheck.write_results] writes it.
 

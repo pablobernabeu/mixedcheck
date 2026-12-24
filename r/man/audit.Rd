@@ -95,8 +95,10 @@ of the run and the pseudonyms. The document has the members
 defines them. Each finding has the members \code{check}, \code{check_version},
 \code{tier}, \code{scope} and \code{status} and, when it is available, \code{message},
 \code{statistics} and \code{support}. Printing the results object shows the banner
-of its privacy mode and one line for each finding. \code{\link[=write_results]{write_results()}}
-writes it and \code{\link[=validate_results]{validate_results()}} validates it.
+of its privacy mode, for an internal document of a run at T1 or T2 with a
+finding on the analysis sample the rows of the design sample and of the
+analysis sample, and one line for each finding. \code{\link[=write_results]{write_results()}} writes
+it and \code{\link[=validate_results]{validate_results()}} validates it.
 }
 \description{
 Runs the checks of the registry on the design of a model before it is

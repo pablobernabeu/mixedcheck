@@ -37,8 +37,10 @@ plan_key <- strrep("00", 32L)
 #' variables vary within the factor (Barr et al., 2013). A variable varies within a factor unless its value is the same
 #' within the levels of the factor for at least the share of rows that the
 #' parameter agreement of structure.within_between gives, pooled over the
-#' levels with two rows or more, or unless an assignment of the declaration
-#' declares its level for the unit of the factor. Every categorical predictor
+#' levels with two rows or more, and either every level has a single value or
+#' at least two levels differ in their most frequent value. A level that an
+#' assignment of the declaration declares for the unit of the factor takes
+#' precedence. Every categorical predictor
 #' is frozen as numeric contrast columns, with the contrast and reference
 #' level of `coding`, and every rung reads the columns of the ceiling as its
 #' sample columns, so that all rungs share one design sample. Contrasts cannot

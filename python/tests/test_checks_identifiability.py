@@ -409,6 +409,53 @@ def test_the_plan_of_two_factors_with_one_row_per_cell_is_not_called_confounded(
     assert found["message"]["id"] == "confounded"
 
 
+def test_single_rows_are_judged_by_the_cells_that_one_level_holds() -> None:
+    check = "identifiability.residual_confounding"
+    # Each subject sees one half of a 2 x 2 x 2 design, whose eight cells are
+    # dependent, but not the four of any subject.
+    cells = [(a, b, c) for a in "AB" for b in "CD" for c in "mn"]
+    rows = [
+        (f"p{i:02d}", *cell)
+        for i in range(12)
+        for k, cell in enumerate(cells)
+        if (k.bit_count() + i) % 2 == 0
+    ]
+    data = pd.DataFrame(rows, columns=["subject", "a", "b", "c"])
+    data["y"] = np.resize([1.0, 4.0, 2.0, 5.0, 3.0], len(data))
+    data["z"] = np.resize([0.0, 1.0, 1.0, 0.0, 1.0], len(data))
+    formula = "y ~ a + b + c + (1 + a + b + c | subject)"
+    found = identifiability_finding(data, formula, check)
+    assert values_of(found)["patterns"] == "independent"
+    assert found["message"]["id"] == "confounded"
+    rank = values_of(identifiability_finding(data, formula, "identifiability.gram_rank"))
+    assert rank["verdict"] == "not_identified"
+    found = identifiability_finding(
+        data, "z ~ a + b + c + (1 + a + b + c | subject)", check, family="binomial"
+    )
+    assert found["message"]["id"] == "bernoulli"
+    # One subject who sees every cell separates the slopes from the residual.
+    whole = pd.DataFrame([("p99", *cell) for cell in cells], columns=["subject", "a", "b", "c"])
+    whole["y"] = whole["z"] = 1.0
+    found = identifiability_finding(pd.concat([data, whole], ignore_index=True), formula, check)
+    assert found["message"]["id"] == "shared_effects"
+    # Two groups of subjects, each with one row for each condition.
+    pairs = [(f"p{i:02d}", "pat" if i % 2 else "con", c) for i in range(12) for c in "xz"]
+    data = pd.DataFrame(pairs, columns=["subject", "group", "cond"])
+    data["y"] = np.resize([1.0, 4.0, 2.0, 5.0, 3.0], len(data))
+    formula = "y ~ group * cond + (1 + group + cond | subject)"
+    assert identifiability_finding(data, formula, check)["message"]["id"] == "confounded"
+    # Three conditions in pairs, so that no level holds every cell.
+    data = pd.DataFrame(
+        {
+            "subject": [f"p{i:02d}" for i in range(12) for _ in range(2)],
+            "cond": ["a", "b", "b", "c", "a", "c"] * 4,
+        }
+    )
+    data["y"] = np.resize([1.0, 4.0, 2.0, 5.0, 3.0], len(data))
+    found = identifiability_finding(data, "y ~ cond + (1 + cond | subject)", check)
+    assert values_of(found)["patterns"] == "independent"
+
+
 def test_gram_rank_keeps_a_variance_that_a_level_of_many_rows_would_hide() -> None:
     # With one level of n - 1 rows and one of one row beside an intercept,
     # M_kk divided by tr(A_k Z'Z A_k Z'Z) is about 4 / n^2, 4.4e-11 here,

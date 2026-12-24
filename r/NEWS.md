@@ -10,7 +10,10 @@ Make it again if one of them applies to its formula, declaration or data.
   identifiability.gram_rank judged its variance from the raw values, so that
   `score ~ year + (1 | school)` had a plan without the slope of `year` by
   `school`, and a declaration with `year` as the focal effect gave E7311.
-  The slope now has the verdict of the centred predictor.
+  The correlated slope now has the verdict of the centred predictor. A rung
+  without correlations can still be missing when the mean of the predictor
+  is some 100,000 standard deviations from 0, as for times of one day in
+  seconds since 1970, so centre such a predictor.
 
 * A predictor that varies within every subject, but in one row in a hundred
   or fewer, such as a rare target, counts as varying within them. It counted
@@ -65,7 +68,8 @@ Make it again if one of them applies to its formula, declaration or data.
   'gaussian', 'gamma' or 'inverse_gaussian'. The encoding wrote
   `weights(w)`, which brms reads as w copies of each row, while a plan
   specifies precision weights, as lme4 takes them. The standard errors of
-  such a brms model were too small and depended on the scale of the weights.
+  such a brms model depended on the scale of the weights: they were too small
+  for weights above 1 on average and too large for weights below it.
   None is available for trials or an event level outside the binomial family
   either, which brms refuses.
 
@@ -124,8 +128,9 @@ Make it again if one of them applies to its formula, declaration or data.
 
 * structure.id_scope_evidence no longer takes a condition that varies within
   the subjects as evidence that their labels denote different people, when a
-  random slope, the role 'assigned' or an assignment entry states that it
-  varies. Where nothing states it, the message gives both explanations.
+  random slope or the declared level of its assignment states that it varies.
+  Nor does it take a time variable or a covariate declared to vary over time.
+  Where nothing states it, the message gives both explanations.
 
 * assignment.unit_in_random_part accepts a random term whose columns span an
   intercept. `(0 + cond | subject)`, which is the same model as `(1 + cond |
@@ -133,15 +138,15 @@ Make it again if one of them applies to its formula, declaration or data.
   subjects.
 
 * assignment.design_df counts a declared block as included when the fixed
-  part separates its levels. It went by the name of the column, so that
-  blocks with numeric labels, which enter as one linear trend, counted as
-  included and the degrees of freedom were too many.
+  part separates its levels, and names any other. It went by the name of the
+  column, so that blocks with numeric labels, which enter as one linear
+  trend, counted as included and were not named.
 
-* design.rank_deficiency says that a focal effect is affected when the
-  columns that it depends on have been dropped, as an empty reference cell
-  causes. It said only that no dropped column belonged to a focal term.
-  outcome.separation says that the outcome is separated 'through at least'
-  the columns it names, since others can diverge with them.
+* design.rank_deficiency says that a focal effect is affected when a dropped
+  column depends on its columns, as with an empty reference cell. It said
+  only that no dropped column belonged to a focal term. outcome.separation
+  names columns that a direction of separation involves, where it said that
+  the estimates of all of them diverge.
 
 * sample.raw_vs_analysis says that it does not read the outcome or the
   trials, where it called every row complete. Printed results of an internal
@@ -149,8 +154,8 @@ Make it again if one of them applies to its formula, declaration or data.
   analysis sample.
 
 * identifiability.levels_vs_dimension says that a singular fit is possible,
-  not likely, when a factor has no more levels than its random term has
-  columns.
+  not likely, when all the columns of a random term vary in no more levels
+  of its factor than the term has columns.
 
 * `audit()` and `design_matrices()` no longer count every row as a non-event
   when the declared event level has another type than the column or occurs in

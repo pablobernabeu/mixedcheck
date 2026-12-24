@@ -124,28 +124,67 @@ test_that("a condition stated to vary within the units is no evidence on their l
                    c("tied", "item", "cond"))
   expect_identical(outcome("y ~ cond + (1 | subject) + (1 + cond | item)"),
                    c("tied", "subject", "cond"))
-  # The role assigned states it in both directions, unless it is inferred.
+  # A role of time states it in both directions, unless it is inferred, and so
+  # does the time column of the observation block.
+  formula <- "y ~ cond + freq + (1 | subject) + (1 | item)"
+  for (name in c("time", "time_varying_covariate")) {
+    role <- list(vocabulary = "0.1.0", variables = list(cond = list(role = name)))
+    expect_identical(outcome(formula, role), c("no_change", "item", "freq"))
+    expect_identical(outcome("y ~ cond + age + (1 | subject) + (1 | item)", role),
+                     c("no_change", "subject", "age"))
+    role$provenance <- list(inferred = list("/variables/cond/role"))
+    expect_identical(outcome(formula, role), c("reuse_likely", "subject", "cond"))
+  }
+  time <- list(vocabulary = "0.1.0", observation = list(
+    key = list("subject", "item"), time = list(column = "cond", kind = "trial_index")
+  ))
+  expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  time$provenance <- list(inferred = list("/observation/time"))
+  expect_identical(outcome(formula, time), c("reuse_likely", "subject", "cond"))
+  # The role assigned states nothing about the level, nor does an entry of the
+  # assignment block without one or with one between the units of the labels.
   role <- list(vocabulary = "0.1.0", variables = list(cond = list(role = "assigned")))
-  expect_identical(outcome("y ~ cond + freq + (1 | subject) + (1 | item)", role),
-                   c("no_change", "item", "freq"))
-  expect_identical(outcome("y ~ cond + age + (1 | subject) + (1 | item)", role),
-                   c("no_change", "subject", "age"))
-  role$provenance <- list(inferred = list("/variables/cond/role"))
-  expect_identical(outcome("y ~ cond + freq + (1 | subject) + (1 | item)", role),
-                   c("reuse_likely", "subject", "cond"))
-  # So does an entry of the assignment block, unless it declares the level
-  # between_unit for the unit of the labels.
+  expect_identical(outcome(formula, role), c("reuse_likely", "subject", "cond"))
   assigned <- function(...) {
     list(vocabulary = "0.1.0",
          units = list(list(name = "person", columns = list("subject"))),
          assignment = list(list(column = "cond", unit = "person", randomised = TRUE, ...)))
   }
-  formula <- "y ~ cond + freq + (1 | subject) + (1 | item)"
-  expect_identical(outcome(formula, assigned()), c("no_change", "item", "freq"))
+  expect_identical(outcome(formula, assigned()), c("reuse_likely", "subject", "cond"))
   expect_identical(outcome(formula, assigned(level = "within_unit")),
                    c("no_change", "item", "freq"))
   expect_identical(outcome(formula, assigned(level = "between_unit")),
                    c("reuse_likely", "subject", "cond"))
+  other <- assigned(level = "between_unit")
+  other$units[[1L]]$columns <- list("item")
+  expect_identical(outcome(formula, other), c("no_change", "item", "freq"))
+})
+
+test_that("an assignment without a level leaves the evidence on reused class labels", {
+  # Classes labelled 1 to 4 anew in each of 24 schools, the arm given to whole
+  # classes and the region to whole schools.
+  data <- expand.grid(pupil = 1:6, class = paste0("c", 1:4), school = 1:24,
+                      stringsAsFactors = FALSE)
+  data$region <- paste0("region", data$school %% 3)
+  data$arm <- ifelse((data$school + match(data$class, unique(data$class))) %% 2 == 0, "old", "new")
+  data$school <- sprintf("s%02d", data$school)
+  data$y <- seq_len(nrow(data))
+  units <- list(list(name = "school", columns = list("school")),
+                list(name = "class", columns = list("class")))
+  entry <- list(column = "arm", unit = "class", randomised = TRUE)
+  declarations <- list(
+    list(vocabulary = "0.1.0", units = units),
+    list(vocabulary = "0.1.0", units = units, assignment = list(entry)),
+    list(vocabulary = "0.1.0", units = units, variables = list(arm = list(role = "assigned"))),
+    list(vocabulary = "0.1.0", units = units,
+         assignment = list(c(entry, list(level = "between_unit"))))
+  )
+  for (declaration in declarations) {
+    found <- structure_findings(data, "y ~ arm + region + (1 | school) + (1 | class)",
+                                "structure.id_scope_evidence", declaration = declaration)[[1L]]
+    expect_identical(found$message$id, "reuse_likely")
+    expect_identical(statistic_values(found)$labels_column[[1L]], "class")
+  }
 })
 
 test_that("the checks of a pair of columns read the rows in which both are present", {

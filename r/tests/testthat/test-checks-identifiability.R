@@ -294,6 +294,47 @@ test_that("the plan of two factors with one row per cell is not called confounde
   expect_identical(found$message$id, "confounded")
 })
 
+test_that("single rows are judged by the cells that one level holds", {
+  check <- "identifiability.residual_confounding"
+  # Each subject sees one half of a 2 x 2 x 2 design, whose eight cells are
+  # dependent, but not the four of any subject.
+  data <- expand.grid(c = c("m", "n"), b = c("C", "D"), a = c("A", "B"),
+                      subject = sprintf("p%02d", 0:11), stringsAsFactors = FALSE)
+  odd <- (data$a == "B") + (data$b == "D") + (data$c == "n") + match(data$subject, unique(data$subject))
+  data <- data[odd %% 2 == 1, ]
+  data$y <- rep_len(c(1, 4, 2, 5, 3), nrow(data))
+  data$z <- rep_len(c(0, 1, 1, 0, 1), nrow(data))
+  formula <- "y ~ a + b + c + (1 + a + b + c | subject)"
+  found <- identifiability_finding(data, formula, check)
+  expect_identical(found$statistics$patterns$value, "independent")
+  expect_identical(found$message$id, "confounded")
+  rank <- identifiability_finding(data, formula, "identifiability.gram_rank")
+  expect_identical(rank$statistics$verdict$value, "not_identified")
+  found <- identifiability_finding(data, "z ~ a + b + c + (1 + a + b + c | subject)", check,
+                                   family = "binomial")
+  expect_identical(found$message$id, "bernoulli")
+  # One subject who sees every cell separates the slopes from the residual.
+  whole <- expand.grid(c = c("m", "n"), b = c("C", "D"), a = c("A", "B"), subject = "p99",
+                       stringsAsFactors = FALSE)
+  whole$y <- whole$z <- 1
+  found <- identifiability_finding(rbind(data, whole), formula, check)
+  expect_identical(found$message$id, "shared_effects")
+  # Two groups of subjects, each with one row for each condition.
+  data <- expand.grid(cond = c("x", "z"), subject = sprintf("p%02d", 0:11),
+                      stringsAsFactors = FALSE)
+  data$group <- ifelse(match(data$subject, unique(data$subject)) %% 2 == 0, "con", "pat")
+  data$y <- rep_len(c(1, 4, 2, 5, 3), nrow(data))
+  found <- identifiability_finding(data, "y ~ group * cond + (1 + group + cond | subject)", check)
+  expect_identical(found$message$id, "confounded")
+  # Three conditions in pairs: no two levels hold the same cells, and the
+  # slope of a condition that only some rows have leaves the others at 0.
+  data <- data.frame(subject = rep(sprintf("p%02d", 1:12), each = 2),
+                     cond = c("a", "b", "b", "c", "a", "c"))
+  data$y <- rep_len(c(1, 4, 2, 5, 3), nrow(data))
+  found <- identifiability_finding(data, "y ~ cond + (1 + cond | subject)", check)
+  expect_identical(found$statistics$patterns$value, "independent")
+})
+
 test_that("identifiability.gram_rank keeps a variance that a level of many rows would hide", {
   # With one level of n - 1 rows and one of one row beside an intercept, M_kk
   # divided by tr(A_k Z'Z A_k Z'Z) is about 4 / n^2, 4.4e-11 here, whereas

@@ -201,9 +201,11 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
 
 # The columns that the model or the declaration states to vary within the
 # units of a labels column: the variables of the random terms whose grouping
-# factor includes it, and the columns with the role assigned or an entry in
-# the assignment block, other than those that an entry assigns between the
-# levels of a unit whose only label column is the labels column.
+# factor includes it, the columns of time and of covariates that vary over
+# time, and the columns whose assignment declares the level within_unit, or
+# between_unit for a unit whose label columns do not include the labels
+# column. An assignment without a level, like the role assigned, states nothing
+# about the level.
 stated_within <- function(run, labels_column) {
   slopes <- lapply(run$ir$random, function(term) {
     if (labels_column %in% unlist(term$grouping)) {
@@ -212,14 +214,18 @@ stated_within <- function(run, labels_column) {
   })
   declaration <- run$declaration
   entries <- assignment_elements(declaration)
-  assigned <- vapply(entries, function(a) a$column, "")
-  between <- vapply(entries, function(a) {
-    identical(assignment_member(declaration, a$column, "level"), "between_unit") &&
-      identical(unit_label_columns(declaration, a$unit), labels_column)
+  assigned <- vapply(entries, function(a) {
+    level <- assignment_member(declaration, a$column, "level") %||% ""
+    level == "within_unit" ||
+      (level == "between_unit" && !labels_column %in% unit_label_columns(declaration, a$unit))
   }, NA)
-  c(unlist(slopes),
-    setdiff(comparison_form(c(role_columns(declaration, "assigned"), assigned)),
-            comparison_form(assigned[between])))
+  time <- if (!declaration_inferred(declaration, "/observation/time/column")) {
+    declaration[["observation"]][["time"]][["column"]]
+  }
+  c(unlist(slopes), comparison_form(c(
+    vapply(entries[assigned], function(a) a$column, ""),
+    role_columns(declaration, c("time", "time_varying_covariate")), time
+  )))
 }
 
 # One direction of structure.id_scope_evidence, with labels and context the

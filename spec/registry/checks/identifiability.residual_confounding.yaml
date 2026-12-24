@@ -15,10 +15,12 @@ summary: >-
   which identifiability.gram_rank decides. For Bernoulli outcomes the term acts
   as an observation-level effect, whose variance ungrouped binary data do not
   identify, whereas for binomial outcomes with trials and counts it is an
-  overdispersion term (Harrison, 2014, 2015). None of this follows for random
-  effects whose cells share effects, as those of the main effects of two
-  factors do without the slope of their interaction, and then
-  identifiability.gram_rank alone decides.
+  overdispersion term (Harrison, 2014, 2015). None of this follows when the
+  cells that one level holds share random effects, as the four cells of two
+  crossed factors do without the slope of their interaction, and then
+  identifiability.gram_rank alone decides. It does follow when each level holds
+  only some of the cells and these share none, as in a design that shows each
+  subject half of them.
 reads: [formula, grouping_factors, predictors]
 fitted_model: false
 sample: design
@@ -75,16 +77,19 @@ statistics:
     kind: category
     values: [independent, zero_apart, dependent]
     definition: >-
-      How the distinct patterns of the columns of the pattern terms in the
-      design sample relate as vectors, absent when replicated_cells is above 0.
-      independent when they are linearly independent, so that the random
-      effects of a level can give its cells any covariance matrix, that of
-      independent errors among them. zero_apart when one of them is 0 in every
-      column, so that its rows take no random effect of these terms, and the
-      others are linearly independent. dependent otherwise, when the cells of a
-      level share random effects. With the distinct patterns as the rows of a
-      matrix, they are linearly independent when the rank of its columns by the
-      sequential rule (registry.md, Terms) equals their number.
+      Whether the random effects of a level can take the place of independent
+      errors in its cells, absent when replicated_cells is above 0. independent
+      when some symmetric matrix G gives v'Gw = 1 for each distinct pattern
+      v = w of the columns of the pattern terms in the design sample and
+      v'Gw = 0 for every two distinct patterns v and w that occur together in
+      some level of the factor, as it does whenever the patterns are linearly
+      independent. zero_apart when one pattern is 0 in every column, so that
+      its rows take no random effect of these terms, and some G does so for the
+      others. dependent otherwise, when the cells of a level share random
+      effects. The equations are linear in the entries of G on and above its
+      diagonal. They have a solution when the sequential rule (registry.md,
+      Terms) drops the column of their right-hand sides, placed after the
+      columns of the entries.
 thresholds: {}
 parameters: {}
 decision:

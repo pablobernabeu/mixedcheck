@@ -90,10 +90,12 @@ statistics:
       than one value for some shared label is not a candidate when the model or
       the declaration states that it varies within the units: when it is a
       variable of a random term whose grouping factor includes the labels
-      column, or when it has the role assigned or an entry in the assignment
-      block that does not count as absent, unless such an entry declares the
-      level between_unit for a unit whose only label column is the labels
-      column.
+      column, when it has the role time or time_varying_covariate or is the
+      time column of the observation block, or when an entry of the assignment
+      block declares its level within_unit, or its level between_unit for a
+      unit whose label columns do not include the labels column. Entries that
+      count as absent state nothing, nor does the role assigned or an
+      assignment without a level.
   changing_labels:
     kind: count
     count_class: by_unit

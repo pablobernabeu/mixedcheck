@@ -613,7 +613,7 @@
             "tier": "T0",
             "scope": {"factor": "g", "term": "1 + x | g"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + x | g' vary, no more than its 2 random effects for each level. The other levels inform the covariance matrix of these effects only in part, so a singular fit is possible."},
+            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + x | g' vary, no more than its 2 random effects for each level. Few levels give little information on the covariance matrix of these effects, and any level in which they do not all vary informs it only in part, so a singular fit is possible."},
             "statistics": {
               "bound": {"kind": "count", "value": 3, "count_class": "person"},
               "counterparts": {"kind": "boolean", "value": true},
@@ -644,7 +644,7 @@
             "tier": "T0",
             "scope": {"factor": "g", "term": "1 + z | g"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + z | g' vary, no more than its 2 random effects for each level. The other levels inform the covariance matrix of these effects only in part, so a singular fit is possible."},
+            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + z | g' vary, no more than its 2 random effects for each level. Few levels give little information on the covariance matrix of these effects, and any level in which they do not all vary informs it only in part, so a singular fit is possible."},
             "statistics": {
               "bound": {"kind": "count", "value": 2, "count_class": "person"},
               "counterparts": {"kind": "boolean", "value": false},
@@ -1488,6 +1488,77 @@
               "replicated_cells": {"kind": "count", "value": 0, "count_class": "person"}
             },
             "support": {"rows": {"value": 9}, "contributors": {"basis": "grouping_factors", "distinct": {"value": 3}, "dominated": false}}
+          }
+        ]
+      }
+    },
+    {
+      "id": "audits-identifiability-046",
+      "description": "Four subjects who each see one half of the eight cells of a 2 x 2 x 2 design, one row per cell. The eight patterns of the columns 1, a, b and c are linearly dependent, but the four of each subject are not, and one matrix G gives both halves the covariance matrix of independent errors: with effects coded -1 and 1, a quarter of the identity. The slopes are therefore confounded with the residual.",
+      "checks": ["identifiability.residual_confounding"],
+      "data": {
+        "y": [1, 8, 4, 11, 7, 3, 10, 6, 2, 9, 5, 1, 8, 4, 11, 7],
+        "subject": ["p1", "p1", "p1", "p1", "p2", "p2", "p2", "p2", "p3", "p3", "p3", "p3", "p4", "p4", "p4", "p4"],
+        "a": ["A", "A", "B", "B", "A", "A", "B", "B", "A", "A", "B", "B", "A", "A", "B", "B"],
+        "b": ["C", "D", "C", "D", "C", "D", "C", "D", "C", "D", "C", "D", "C", "D", "C", "D"],
+        "c": ["n", "m", "m", "n", "m", "n", "n", "m", "n", "m", "m", "n", "m", "n", "n", "m"]
+      },
+      "formula": "y ~ a + b + c + (1 + a + b + c | subject)",
+      "expected": {
+        "findings": [
+          {
+            "check": "identifiability.residual_confounding",
+            "check_version": 1,
+            "tier": "T0",
+            "scope": {"factor": "subject", "term": "1 + a + b + c | subject"},
+            "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "confounded", "text": "Each combination of a level of 'subject' and a cell of '1 + a + b + c | subject' has one row, so the random effects of '1 + a + b + c | subject' are confounded with the residual and not identified."},
+            "statistics": {
+              "cells": {"count_class": "person", "kind": "count", "value": 16},
+              "columns": {"count_class": "non_person", "kind": "count", "value": 4},
+              "correlated": {"kind": "boolean", "value": true},
+              "intercept_alone": {"kind": "boolean", "value": false},
+              "pattern_terms": {"kind": "names", "value": ["1 + a + b + c | subject"]},
+              "patterns": {"kind": "category", "value": "independent"},
+              "replicated_cells": {"count_class": "person", "kind": "count", "value": 0}
+            },
+            "support": {"contributors": {"basis": "grouping_factors", "distinct": {"value": 4}, "dominated": false}, "rows": {"value": 16}}
+          }
+        ]
+      }
+    },
+    {
+      "id": "audits-identifiability-047",
+      "description": "The design of audits-identifiability-046 with a binary outcome. The random effects can add the same latent variance to every row of a subject as independent errors do, so the term acts as an observation-level effect.",
+      "checks": ["identifiability.residual_confounding"],
+      "data": {
+        "y": [0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1],
+        "subject": ["p1", "p1", "p1", "p1", "p2", "p2", "p2", "p2", "p3", "p3", "p3", "p3", "p4", "p4", "p4", "p4"],
+        "a": ["A", "A", "B", "B", "A", "A", "B", "B", "A", "A", "B", "B", "A", "A", "B", "B"],
+        "b": ["C", "D", "C", "D", "C", "D", "C", "D", "C", "D", "C", "D", "C", "D", "C", "D"],
+        "c": ["n", "m", "m", "n", "m", "n", "n", "m", "n", "m", "m", "n", "m", "n", "n", "m"]
+      },
+      "family": "binomial",
+      "formula": "y ~ a + b + c + (1 + a + b + c | subject)",
+      "expected": {
+        "findings": [
+          {
+            "check": "identifiability.residual_confounding",
+            "check_version": 1,
+            "tier": "T0",
+            "scope": {"factor": "subject", "term": "1 + a + b + c | subject"},
+            "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "bernoulli", "text": "Each combination of a level of 'subject' and a cell of '1 + a + b + c | subject' has one row, so '1 + a + b + c | subject' acts as an observation-level effect, whose variance ungrouped binary data do not identify."},
+            "statistics": {
+              "cells": {"count_class": "person", "kind": "count", "value": 16},
+              "columns": {"count_class": "non_person", "kind": "count", "value": 4},
+              "correlated": {"kind": "boolean", "value": true},
+              "intercept_alone": {"kind": "boolean", "value": false},
+              "pattern_terms": {"kind": "names", "value": ["1 + a + b + c | subject"]},
+              "patterns": {"kind": "category", "value": "independent"},
+              "replicated_cells": {"count_class": "person", "kind": "count", "value": 0}
+            },
+            "support": {"contributors": {"basis": "grouping_factors", "distinct": {"value": 4}, "dominated": false}, "rows": {"value": 16}}
           }
         ]
       }

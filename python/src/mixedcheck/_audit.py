@@ -255,7 +255,9 @@ def audit(
         defines them. Each finding has the members ``check``,
         ``check_version``, ``tier``, ``scope`` and ``status`` and, when it is
         available, ``message``, ``statistics`` and ``support``. Printing the
-        object shows the banner of its privacy mode and one line for each
+        object shows the banner of its privacy mode, for an internal document
+        of a run at T1 or T2 with a finding on the analysis sample the rows of
+        the design sample and of the analysis sample, and one line for each
         finding. :func:`write_results` writes it.
 
     Raises:

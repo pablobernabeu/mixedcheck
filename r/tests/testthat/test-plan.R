@@ -540,3 +540,129 @@ test_that("a caller's centring replaces the plan's with its members", {
                        coding = list(freq = list(centring = "none")))
   expect_identical(issue$code, "E7310")
 })
+
+test_that("a fixed part whose contrasts would leave columns out gives E7320", {
+  data <- crossed_data()
+  refused <- list(
+    list("0 + cond", "the intercept", "cond", "cond"),
+    list("block/cond", "the term 'cond'", "block", "block:cond"),
+    list("block:cond", "the term 'cond'", "block", "block:cond"),
+    list("cond + cond:freq", "the term 'freq'", "cond", "cond:freq")
+  )
+  for (case in refused) {
+    issue <- plan_issue(data, paste("rt ~", case[[1L]], "+ (1 | subject)"))
+    expect_identical(issue$code, "E7320", info = case[[1L]])
+    expect_match(issue$message, paste("without", case[[2L]], "in the fixed part"), fixed = TRUE)
+    expect_match(issue$message, sprintf("the contrasts of '%s' in the term '%s'", case[[3L]],
+                                        case[[4L]]), fixed = TRUE)
+  }
+  # The caller's own freezing does not hide the loss.
+  issue <- plan_issue(data, "rt ~ 0 + cond + (1 | subject)",
+                      coding = list(cond = list(frozen = TRUE)))
+  expect_identical(issue$code, "E7320")
+  # These formulas keep every dimension under contrasts.
+  for (fixed in c("block * cond", "cond * freq", "freq + freq:cond", "0 + freq + freq:cond")) {
+    expect_null(plan_issue(data, paste("rt ~", fixed, "+ (1 | subject)")), info = fixed)
+  }
+})
+
+test_that("only the focal estimands of the model's outcome protect slopes", {
+  skip_on_cran()
+  data <- crossed_data()
+  data$acc <- NA_real_
+  two_outcomes <- function(...) {
+    declaration(
+      units = list(declare_unit("subject", "subject", role = "participant"),
+                   declare_unit("item", "item", role = "item")),
+      observation = declare_observation(key = c("subject", "item", "rep")),
+      variables = list(rt = declare_variable("outcome", measurement = "continuous"),
+                       acc = declare_variable("outcome", measurement = "binary"),
+                       cond = declare_variable("assigned")),
+      estimands = list(...)
+    )
+  }
+  rt <- declare_estimand("speed", "cond", kind = "total_effect", outcome = "rt")
+  acc <- declare_estimand("accuracy", "block", kind = "total_effect", outcome = "acc")
+  formula <- "rt ~ cond + block + (1 | subject)"
+  both <- plan_at_zero(data, formula, two_outcomes(rt, acc))
+  alone <- plan_at_zero(data, formula, two_outcomes(rt))
+  expect_identical(both$design$protected, alone$design$protected)
+  expect_identical(length(both$design$rungs), length(alone$design$rungs))
+  # An estimand of the other outcome need not be a term of the formula.
+  expect_null(plan_issue(data, "rt ~ cond + (1 | subject)", two_outcomes(rt, acc)))
+  # Without an estimand of the outcome, the ladder is exploratory, and a
+  # warning says so.
+  expect_warning(plan <- plan_at_zero(data, formula, two_outcomes(acc)),
+                 "No focal estimand of the declaration concerns the outcome 'rt'", fixed = TRUE)
+  expect_identical(plan$design$ladder, "exploratory")
+  expect_null(plan$design$protected)
+})
+
+test_that("a variable that only a random slope holds does not enter the plan", {
+  data <- crossed_data()
+  data$order <- seq_len(nrow(data))
+  data$order[data$subject == "s01"] <- NA
+  plain <- plan_at_zero(data, "rt ~ freq + (1 | subject)")
+  for (slope in c("cond", "order", "freq:block")) {
+    formula <- paste0("rt ~ freq + (1 + ", slope, " | subject)")
+    expect_identical(plan_at_zero(data, formula)$design_plan_hash, plain$design_plan_hash)
+  }
+  coded <- plan_at_zero(data, "rt ~ freq + (1 + cond | subject)",
+                        coding = list(cond = list(contrast = "sum")))
+  expect_identical(coded$design_plan_hash, plain$design_plan_hash)
+  # The formula is still checked as written.
+  expect_identical(plan_issue(data, "rt ~ freq + (1 + ordr | subject)")$code, "E6051")
+})
+
+test_that("log() accepts an outcome without values, whatever its type", {
+  data <- crossed_data()
+  numeric <- plan_at_zero(data, "log(rt) ~ cond + (1 | subject)")
+  data$rt <- NA
+  expect_identical(plan_at_zero(data, "log(rt) ~ cond + (1 | subject)")$design_plan_hash,
+                   numeric$design_plan_hash)
+  data$rt <- NA_character_
+  expect_identical(plan_at_zero(data, "log(rt) ~ cond + (1 | subject)")$design_plan_hash,
+                   numeric$design_plan_hash)
+  # A predictor or an offset without values stays an error, as does text.
+  data$none <- NA
+  expect_identical(plan_issue(data, "rt ~ cond + offset(log(none)) + (1 | subject)")$code, "E6052")
+  data$rt[1L] <- "fast"
+  expect_identical(plan_issue(data, "log(rt) ~ cond + (1 | subject)")$code, "E6052")
+})
+
+test_that("a protected slope refused for a level without rows names its column", {
+  data <- crossed_data()
+  declared <- crossed_declaration()
+  types <- c(item = "string", subject = "string", rep = "number", cond = "string",
+             freq = "number", block = "string", rt = "number")
+  declared$table <- list(fields = unname(Map(function(n, t) list(name = n, type = t),
+                                             names(types), types)))
+  declared$table$fields[[4L]]$categories <- list("a", "b", "filler")
+  issue <- plan_issue(data, "rt ~ cond + (1 | subject)", validate_declaration(declared))
+  expect_identical(issue$code, "E7311")
+  expect_match(issue$message, "its column 'cond[filler]' is 0 in every row", fixed = TRUE)
+})
+
+test_that("a declared level decides for a unit written with '/' as for its own column", {
+  skip_on_cran()
+  data <- expand.grid(pupil = 1:8, class = 1:4, school = 1:6)
+  data$class <- sprintf("s%dc%d", data$school, data$class)
+  data$arm <- ifelse(match(data$class, unique(data$class)) %% 2 == 0, "new", "usual")
+  # Miscoded rows, more than the parameter agreement allows.
+  data$arm[c(1, 2, 90, 91)] <- "new"
+  data$arm[c(9, 10)] <- "usual"
+  data$score <- NA_real_
+  declared <- declaration(
+    units = list(declare_unit("school", "school"),
+                 declare_unit("class", "class", nested_in = "school", id_scope = "global")),
+    variables = list(score = declare_variable("outcome", measurement = "continuous"),
+                     arm = declare_variable("assigned")),
+    assignment = list(declare_assignment("arm", "class", randomised = TRUE, level = "between_unit"))
+  )
+  ceiling <- function(random) {
+    plan <- plan_at_zero(data, paste("score ~ arm +", random), declared)
+    vapply(plan$ceiling$ir$random, function(term) length(term$columns), 0L)
+  }
+  expect_identical(ceiling("(1 | school) + (1 | class)"), c(2L, 1L))
+  expect_identical(ceiling("(1 | school/class)"), c(2L, 1L))
+})

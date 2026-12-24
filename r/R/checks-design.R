@@ -24,18 +24,37 @@ audit_check_design_rank_deficiency <- function(run, entry, elements) {
   list(check_element(statistics, rules = c(focal_dropped, any(dropped))))
 }
 
-# Whether each fixed term of the IR is focal (registry.md, Terms). An
-# estimand counts for the model when its outcome, the one it names or else
-# the one declared outcome, is the response, when it names none and no
-# outcome is declared, and always for a one-sided formula. A focal estimand
-# that counts makes focal the term whose set of variables equals that of its
-# term. When no estimand counts, every term with variables is focal.
+# Whether the i-th estimand of a declaration, counted from 1, counts for a
+# model with the given response (registry.md, Terms): when its outcome, the
+# one it names or else the one declared outcome, is the response, when it
+# names none and no outcome is declared, and always for a one-sided formula,
+# whose response is NULL. An outcome that is inferred counts as absent.
+estimand_counts <- function(declaration, i, response) {
+  if (is.null(response)) {
+    return(TRUE)
+  }
+  outcome <- if (!declaration_inferred(declaration, path_pointer("estimands", i - 1L, "outcome"))) {
+    declaration[["estimands"]][[i]][["outcome"]]
+  }
+  outcomes <- role_columns(declaration, "outcome")
+  if (!is.null(outcome)) {
+    comparison_form(outcome) == response
+  } else if (length(outcomes) == 1L) {
+    comparison_form(outcomes) == response
+  } else {
+    !length(outcomes)
+  }
+}
+
+# Whether each fixed term of the IR is focal (registry.md, Terms). A focal
+# estimand that counts for the model (estimand_counts()) makes focal the term
+# whose set of variables equals that of its term. When no estimand counts,
+# every term with variables is focal.
 focal_terms <- function(run) {
   declaration <- run$declaration
   terms <- run$ir$fixed$terms
   response <- run$ir$response$variable
   has_variables <- vapply(terms, function(term) length(term$variables) > 0L, NA)
-  outcomes <- role_columns(declaration, "outcome")
   counting <- FALSE
   wanted <- list()
   estimands <- declaration[["estimands"]]
@@ -48,17 +67,7 @@ focal_terms <- function(run) {
       if (declaration_inferred(declaration, path_pointer("estimands", i - 1L, member))) NULL
       else estimand[[member]]
     }
-    outcome <- present("outcome")
-    counts <- if (is.null(response)) {
-      TRUE
-    } else if (!is.null(outcome)) {
-      comparison_form(outcome) == response
-    } else if (length(outcomes) == 1L) {
-      comparison_form(outcomes) == response
-    } else {
-      !length(outcomes)
-    }
-    if (!counts) {
+    if (!estimand_counts(declaration, i, response)) {
       next
     }
     counting <- TRUE

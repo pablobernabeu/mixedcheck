@@ -436,7 +436,7 @@ The rules behind these codes, the stages in which they are checked and their loc
 
 ### plan
 
-The rules behind these codes are in [documents.md](documents.md) (Plan, version 0.1, with The plan builder for E7311 to E7317, and Access log for E7310). E7307 is raised by the Python package only, because only the R package accepts the terminal state cluster_robust_cr2 in a plan.
+The rules behind these codes are in [documents.md](documents.md) (Plan, version 0.1, with The plan builder for E7311 to E7317 and E7320, and Access log for E7310). E7307 is raised by the Python package only, because only the R package accepts the terminal state cluster_robust_cr2 in a plan.
 
 | Code | Name | Raised when |
 |---|---|---|
@@ -459,6 +459,7 @@ The rules behind these codes are in [documents.md](documents.md) (Plan, version 
 | E7317 | plan_nothing_identified | no random intercept of the formula is identified by the design |
 | E7318 | plan_ceiling_factors | the grouping factors that the ceiling lists are not those of the random terms of its IR, each once and in IR order |
 | E7319 | plan_family_source | the family is taken from the declared measurement of the response, but rung 0 has no response |
+| E7320 | plan_fixed_marginality | the fixed part lacks the intercept or a term that the contrasts of a categorical predictor need |
 
 ### estimates
 

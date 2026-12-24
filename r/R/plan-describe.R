@@ -651,7 +651,7 @@ describe_ladder <- function(reading) {
     if (is.null(design$declaration_hash)) {
       "The plan was built without a declaration, so"
     } else {
-      "The declaration names no focal estimand, so"
+      "The declaration names no focal estimand for this model, so"
     },
     if (count == 1L) {
       " no random effect is protected."

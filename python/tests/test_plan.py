@@ -567,3 +567,140 @@ def test_caller_centring_replaces_plan_centring() -> None:
             key=AUDIT_KEY,
         )
     assert raised.value.issues[0]["code"] == "E7310"
+
+
+def test_a_fixed_part_whose_contrasts_would_leave_columns_out() -> None:
+    data = crossed_data()
+    for fixed, missing, variable, term in (
+        ("0 + cond", "the intercept", "cond", "cond"),
+        ("block/cond", "the term 'cond'", "block", "block:cond"),
+        ("block:cond", "the term 'cond'", "block", "block:cond"),
+        ("cond + cond:freq", "the term 'freq'", "cond", "cond:freq"),
+    ):
+        found = issue(data, f"rt ~ {fixed} + (1 | subject)")
+        assert found["code"] == "E7320", fixed
+        assert f"without {missing} in the fixed part" in found["message"], fixed
+        assert f"the contrasts of '{variable}' in the term '{term}'" in found["message"], fixed
+    # The caller's own freezing does not hide the loss.
+    found = issue(data, "rt ~ 0 + cond + (1 | subject)", coding={"cond": {"frozen": True}})
+    assert found["code"] == "E7320"
+    # These formulas keep every dimension under contrasts.
+    for fixed in ("block * cond", "cond * freq", "freq + freq:cond", "0 + freq + freq:cond"):
+        design_plan(data, f"rt ~ {fixed} + (1 | subject)")
+
+
+def test_only_the_focal_estimands_of_the_outcome_protect_slopes() -> None:
+    data = crossed_data()
+    data["acc"] = float("nan")
+
+    def two_outcomes(*estimands: Any) -> Any:
+        return declaration(
+            units=[
+                declare_unit("subject", ["subject"], role="participant"),
+                declare_unit("item", ["item"], role="item"),
+            ],
+            observation=declare_observation(key=["subject", "item", "rep"]),
+            variables={
+                "rt": declare_variable("outcome", measurement="continuous"),
+                "acc": declare_variable("outcome", measurement="binary"),
+                "cond": declare_variable("assigned"),
+            },
+            estimands=list(estimands),
+        )
+
+    rt = declare_estimand("speed", "cond", kind="total_effect", outcome="rt")
+    acc = declare_estimand("accuracy", "block", kind="total_effect", outcome="acc")
+    formula = "rt ~ cond + block + (1 | subject)"
+    both = design_plan(data, formula, two_outcomes(rt, acc))
+    alone = design_plan(data, formula, two_outcomes(rt))
+    assert both["design"]["protected"] == alone["design"]["protected"]
+    assert len(both["design"]["rungs"]) == len(alone["design"]["rungs"])
+    # An estimand of the other outcome need not be a term of the formula.
+    design_plan(data, "rt ~ cond + (1 | subject)", two_outcomes(rt, acc))
+    # Without an estimand of the outcome, the ladder is exploratory, and a
+    # warning says so.
+    with pytest.warns(UserWarning, match="No focal estimand .* concerns the outcome 'rt'"):
+        plan = design_plan(data, formula, two_outcomes(acc))
+    assert plan["design"]["ladder"] == "exploratory"
+    assert "protected" not in plan["design"]
+
+
+def test_a_variable_that_only_a_random_slope_holds_does_not_enter_the_plan() -> None:
+    data = crossed_data()
+    data["order"] = pd.Series(range(len(data)), dtype="Int64").mask(data["subject"] == "s01")
+    plain = design_plan(data, "rt ~ freq + (1 | subject)")["design_plan_hash"]
+    for slope in ("cond", "order", "freq:block"):
+        plan = design_plan(data, f"rt ~ freq + (1 + {slope} | subject)")
+        assert plan["design_plan_hash"] == plain, slope
+    coded = design_plan(
+        data, "rt ~ freq + (1 + cond | subject)", coding={"cond": {"contrast": "sum"}}
+    )
+    assert coded["design_plan_hash"] == plain
+    # The formula is still checked as written.
+    assert issue(data, "rt ~ freq + (1 + ordr | subject)")["code"] == "E6051"
+
+
+def test_log_accepts_an_outcome_without_values_whatever_its_type() -> None:
+    data = crossed_data()
+    formula = "log(rt) ~ cond + (1 | subject)"
+    numeric = design_plan(data, formula)["design_plan_hash"]
+    data["rt"] = None
+    assert design_plan(data, formula)["design_plan_hash"] == numeric
+    data["rt"] = pd.Series([None] * len(data), dtype="string")
+    assert design_plan(data, formula)["design_plan_hash"] == numeric
+    # A predictor or an offset without values stays an error, as does text.
+    data["none"] = None
+    assert issue(data, "rt ~ cond + offset(log(none)) + (1 | subject)")["code"] == "E6052"
+    data.loc[0, "rt"] = "fast"
+    assert issue(data, formula)["code"] == "E6052"
+
+
+def test_a_protected_slope_refused_for_a_level_without_rows_names_its_column() -> None:
+    declared = crossed_declaration()
+    types = {"item": "string", "subject": "string", "rep": "number", "cond": "string"}
+    types.update({"freq": "number", "block": "string", "rt": "number"})
+    fields: list[dict[str, Any]] = [{"name": n, "type": t} for n, t in types.items()]
+    fields[3]["categories"] = ["a", "b", "filler"]
+    declared["table"] = {"fields": fields}
+    found = issue(crossed_data(), "rt ~ cond + (1 | subject)", declared)
+    assert found["code"] == "E7311"
+    assert "its column 'cond[filler]' is 0 in every row" in found["message"]
+
+
+def test_a_declared_level_decides_for_a_unit_written_with_a_slash() -> None:
+    classes = [f"s{s}c{c}" for s in range(1, 7) for c in range(1, 5)]
+    data = pd.DataFrame(
+        [{"school": c[:2], "class": c, "pupil": p} for c in classes for p in range(8)]
+    )
+    data["arm"] = ["new" if classes.index(c) % 2 else "usual" for c in data["class"]]
+    # Miscoded rows, more than the parameter agreement allows.
+    data.loc[[0, 1, 80, 81], "arm"] = "new"
+    data.loc[[8, 9], "arm"] = "usual"
+    data["score"] = float("nan")
+    declared = declaration(
+        units=[
+            declare_unit("school", ["school"]),
+            declare_unit("class", ["class"], nested_in="school", id_scope="global"),
+        ],
+        variables={
+            "score": declare_variable("outcome", measurement="continuous"),
+            "arm": declare_variable("assigned"),
+        },
+        assignment=[declare_assignment("arm", "class", randomised=True, level="between_unit")],
+    )
+    for random in ("(1 | school) + (1 | class)", "(1 | school/class)"):
+        plan = design_plan(data, f"score ~ arm + {random}", declared)
+        assert [len(t["columns"]) for t in plan["ceiling"]["ir"]["random"]] == [2, 1], random
+
+
+def test_the_mixedlm_encoding_leaves_out_columns_that_depend_on_others() -> None:
+    data = crossed_data()
+    data["freq2"] = 2 * data["freq"]
+    plan = design_plan(data, "rt ~ freq + freq2 + (1 | subject)")
+    rung = plan["design"]["rungs"][0]["ir"]
+    assert [c["name"] for c in rung["fixed"]["columns"]] == ["(Intercept)", "freq", "freq2"]
+    encoding = _plan.statsmodels_encoding(rung, ["freq2"])
+    assert encoding is not None and '"fixed":["(Intercept)","freq"]' in encoding
+    for binding in plan["bindings"]:
+        for bound in binding["binding"]["rungs"]:
+            assert '"freq2"' not in bound.get("encoding", "")

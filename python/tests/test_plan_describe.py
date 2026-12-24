@@ -424,10 +424,10 @@ CROSSED_TEXT = (
     "- Rung 3: the random slope of 'cond' for 'subject' is removed.\n"
     "- Rung 4: the random slope of 'cond' for 'item' is removed.\n"
     "\n"
-    "The declaration names no focal estimand, so no random effect is\n"
-    "protected and no rule chooses between the rungs. The rungs are simpler\n"
-    "models to compare, and every rung keeps the random intercept of each\n"
-    "grouping of rung 0.\n"
+    "The declaration names no focal estimand for this model, so no random\n"
+    "effect is protected and no rule chooses between the rungs. The rungs are\n"
+    "simpler models to compare, and every rung keeps the random intercept of\n"
+    "each grouping of rung 0.\n"
     "\n"
     "Engines\n"
     "\n"
@@ -636,8 +636,7 @@ COND = (
 INTERCEPT_AND_COND = "The model estimates an intercept and the effect of 'cond'."
 BY_DEFAULT = "No family was given, so the plan uses the Gaussian family, the default."
 FROM_DECLARATION = (
-    "No family was given, so the plan takes it from the measurement that the declaration"
-    " gives 'y'."
+    "No family was given, so the plan takes it from the measurement that the declaration gives 'y'."
 )
 SUBJECT_GROUPS = (
     "The observations are grouped by 'subject' (12 groups). Observations in the same group"
@@ -753,10 +752,7 @@ def test_sentences_of_each_family(case: str) -> None:
         + " A random intercept lets "
         + LEVELS[family]
         + " differ between the groups, and a random slope lets the effect of a predictor differ"
-        " between them. "
-        + CORRELATIONS
-        + " "
-        + keeps
+        " between them. " + CORRELATIONS + " " + keeps
     )
 
 
@@ -880,19 +876,19 @@ def test_coding_of_categorical_predictors() -> None:
 
 
 def test_a_model_without_an_intercept() -> None:
-    text = describe(design_plan(layout(), "y ~ 0 + cond + (1 | subject)"))
+    formula = "y ~ 0 + days + cond:days + (1 | subject)"
+    text = describe(design_plan(layout(), formula))
     assert block(text, "The model is").endswith(
-        "The outcome is 'y'. The model has no intercept and estimates the effect of 'cond'. The"
-        " categorical predictor 'cond', with the levels 'a' and 'b', enters the model as one"
-        " column of treatment (dummy) coding with the reference level 'a'."
+        "The outcome is 'y'. The model has no intercept and estimates the effects of 'days' and"
+        " the interaction of 'days' and 'cond'. The categorical predictor 'cond', with the levels"
+        " 'a' and 'b', enters the model as one column of treatment (dummy) coding with the"
+        " reference level 'a'."
     )
     assert block(text, "For 'subject'") == (
         "For 'subject', 12 degrees of freedom remain between the groups: the number of groups"
         " less one for each fixed-effects column that does not vary within them."
     )
-    summed = design_plan(
-        layout(), "y ~ 0 + cond + (1 | subject)", coding={"cond": {"contrast": "sum"}}
-    )
+    summed = design_plan(layout(), formula, coding={"cond": {"contrast": "sum"}})
     assert block(describe(summed), "The model is").endswith(
         "enters the model as one column of sum (effect) coding with the reference level 'a'."
     )
@@ -1113,8 +1109,8 @@ NO_REDUCTION_RULE = (
 )
 
 DECLARED_EXPLORATORY = (
-    "The declaration names no focal estimand, so no random effect is protected and no"
-    " rule chooses between the rungs. The rungs are simpler models to compare, and every"
+    "The declaration names no focal estimand for this model, so no random effect is protected"
+    " and no rule chooses between the rungs. The rungs are simpler models to compare, and every"
     " rung keeps the random intercept of each grouping of rung 0."
 )
 
@@ -1293,8 +1289,7 @@ def test_a_binding_without_a_function() -> None:
     assert block(describe_plan(binomial), "An engine") == (
         ENGINES_OPENING
         + " statsmodels 0.15.0 (Python) has no function for the binomial family, so it cannot"
-        " express any rung. "
-        + ENGINES_CLOSING
+        " express any rung. " + ENGINES_CLOSING
     )
     beta = unbound(design_plan(layout(), FORMULA, family="beta"))
     beta = with_r_binding(beta, "lme4", "2.1-0", rungs=[UNAVAILABLE] * len(beta["design"]["rungs"]))

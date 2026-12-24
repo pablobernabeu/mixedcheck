@@ -482,10 +482,10 @@ crossed_text <- c(
     "- Rung 3: the random slope of 'cond' for 'subject' is removed.",
     "- Rung 4: the random slope of 'cond' for 'item' is removed.",
     "",
-    "The declaration names no focal estimand, so no random effect is",
-    "protected and no rule chooses between the rungs. The rungs are simpler",
-    "models to compare, and every rung keeps the random intercept of each",
-    "grouping of rung 0.",
+    "The declaration names no focal estimand for this model, so no random",
+    "effect is protected and no rule chooses between the rungs. The rungs are",
+    "simpler models to compare, and every rung keeps the random intercept of",
+    "each grouping of rung 0.",
     "",
     "Engines",
     "",
@@ -942,15 +942,17 @@ test_that("the coding of each categorical predictor is stated", {
 
 test_that("a model without an intercept is stated as such", {
   skip_on_cran()
-  text <- describe_unbound(plan_at_zero(layout_data(), "y ~ 0 + cond + (1 | subject)"))
+  formula <- "y ~ 0 + days + cond:days + (1 | subject)"
+  text <- describe_unbound(plan_at_zero(layout_data(), formula))
   expect_true(endsWith(description_block(text, "The model is"), paste(
-    "The outcome is 'y'. The model has no intercept and estimates the effect of 'cond'. The",
-    "categorical predictor 'cond', with the levels 'a' and 'b', enters the model as one",
-    "column of treatment (dummy) coding with the reference level 'a'.")))
+    "The outcome is 'y'. The model has no intercept and estimates the effects of 'days' and",
+    "the interaction of 'days' and 'cond'. The categorical predictor 'cond', with the levels",
+    "'a' and 'b', enters the model as one column of treatment (dummy) coding with the",
+    "reference level 'a'.")))
   expect_identical(description_block(text, "For 'subject'"), paste(
     "For 'subject', 12 degrees of freedom remain between the groups: the number of groups",
     "less one for each fixed-effects column that does not vary within them."))
-  summed <- plan_at_zero(layout_data(), "y ~ 0 + cond + (1 | subject)",
+  summed <- plan_at_zero(layout_data(), formula,
                          coding = list(cond = list(contrast = "sum")))
   expect_true(endsWith(description_block(describe_unbound(summed), "The model is"), paste(
     "enters the model as one column of sum (effect) coding with the reference level",
@@ -1192,8 +1194,8 @@ cr2_one_rung <- paste(
 )
 
 declared_exploratory <- paste(
-  "The declaration names no focal estimand, so no random effect is protected and no",
-  "rule chooses between the rungs. The rungs are simpler models to compare, and every",
+  "The declaration names no focal estimand for this model, so no random effect is protected",
+  "and no rule chooses between the rungs. The rungs are simpler models to compare, and every",
   "rung keeps the random intercept of each grouping of rung 0."
 )
 

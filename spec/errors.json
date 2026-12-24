@@ -2422,6 +2422,18 @@
       "args": {}
     },
     {
+      "code": "E7320",
+      "name": "plan_fixed_marginality",
+      "area": "plan",
+      "location": "none",
+      "template": "A plan codes every categorical predictor by its contrasts, and without {missing} in the fixed part, the contrasts of '{variable}' in the term '{term}' would leave columns of the model out. Add {missing}, or add the comparisons that the model tests to the data as numeric columns and write those in place of the factors.",
+      "args": {
+        "missing": "text",
+        "variable": "text",
+        "term": "text"
+      }
+    },
+    {
       "code": "E7601",
       "name": "estimates_duplicate_column",
       "area": "estimates",

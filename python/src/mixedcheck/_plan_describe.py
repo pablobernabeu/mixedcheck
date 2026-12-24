@@ -1041,8 +1041,7 @@ def protected_blocks(reading: PlanReading) -> list[list[str]]:
             + RULE_SENTENCES[rule["id"]]
             + ("" if rule["id"] == "no_reduction" else " It never moves past the protected rung.")
             + " How well the rule works is known only from simulations until its validation study"
-            " has run. If even the protected rung cannot be estimated,"
-            + terminal
+            " has run. If even the protected rung cannot be estimated," + terminal
         )
     return [
         paragraph(lead),
@@ -1070,7 +1069,7 @@ def simpler_models_blocks(reading: PlanReading) -> list[list[str]]:
     if design["ladder"] == "protected":
         return blocks + protected_blocks(reading)
     text = (
-        "The declaration names no focal estimand, so"
+        "The declaration names no focal estimand for this model, so"
         if "declaration_hash" in design
         else "The plan was built without a declaration, so"
     )
@@ -1128,9 +1127,7 @@ def engines_text(reading: PlanReading) -> str:
             sentences.append(
                 name
                 + " fits models by Bayesian estimation, which needs prior distributions for the"
-                " parameters. The plan records none, so "
-                + name
-                + " would use its default priors."
+                " parameters. The plan records none, so " + name + " would use its default priors."
             )
     sentences.append("Whether the data can estimate a model is known only when it is fitted.")
     return " ".join(sentences)

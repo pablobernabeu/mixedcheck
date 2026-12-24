@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import os
+import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
@@ -36,16 +37,19 @@ from mixedcheck._checks import (
     unit_parent,
     value_codes,
 )
+from mixedcheck._checks_design import estimand_counts
 from mixedcheck._checks_identifiability import check_identifiability_gram_rank
 from mixedcheck._commitments import run_data
 from mixedcheck._declaration import path_pointer, validate_declaration
 from mixedcheck._design import design_build, design_model
-from mixedcheck._errors import internal_error, raise_issue
+from mixedcheck._errors import display_text, internal_error, raise_issue
 from mixedcheck._formula_ir import (
+    ColumnInfo,
     ModelTable,
     build_formula_ir,
     coding_input,
     formula_tree,
+    part_coding,
     random_term_name,
     term_name_of,
 )
@@ -135,19 +139,23 @@ def design_plan(
     'inverse_gaussian'.
 
     The formula gives the fixed part and the grouping factors. The random
-    slopes it writes are ignored, since the ceiling of each grouping factor is
-    derived from the design: its random intercept and a correlated slope for
-    every fixed term all of whose variables vary within the factor (Barr et
-    al., 2013). A variable varies within a factor unless its value is the same
-    within the levels of the factor for at least the share of rows that the
-    parameter agreement of structure.within_between gives, pooled over the
-    levels with two rows or more, or unless an assignment of the declaration
-    declares its level for the unit of the factor. Every categorical predictor
-    is frozen as numeric contrast columns, with treatment contrasts against
-    its first level, which for strings is the first in code-point order,
-    unless ``coding`` gives another contrast or reference level. Every rung
-    reads the columns of the ceiling as its sample columns, so that all rungs
-    share one design sample.
+    slopes it writes are ignored, with any variable that they alone hold,
+    since the ceiling of each grouping factor is derived from the design: its
+    random intercept and a correlated slope for every fixed term all of whose
+    variables vary within the factor (Barr et al., 2013). A variable varies
+    within a factor unless its value is the same within the levels of the
+    factor for at least the share of rows that the parameter agreement of
+    structure.within_between gives, pooled over the levels with two rows or
+    more, or unless an assignment of the declaration declares its level for
+    the unit of the factor. Every categorical predictor is frozen as numeric
+    contrast columns, with treatment contrasts against its first level, which
+    for strings is the first in code-point order, unless ``coding`` gives
+    another contrast or reference level. Every rung reads the columns of the
+    ceiling as its sample columns, so that all rungs share one design sample.
+    Contrasts cannot stand in for the cell means of a factor, so the fixed
+    part needs the intercept and the lower-order terms of its interactions:
+    write ``group * cond`` for ``group/cond``, which has the same fitted
+    values, and ``cond`` for ``0 + cond``.
 
     Rung 0 is the ceiling restricted to identifiable terms: the random
     intercepts and then the slopes are added one at a time, in the order of the
@@ -165,20 +173,24 @@ def design_plan(
     for each rung. A rung that is not identified is left out. The last rung is
     the protected rung.
 
-    The protected set comes from the declaration. It holds the random intercept
-    of every grouping factor whose columns are the label columns of a declared
-    unit, with the reason randomisation_unit for the unit of a randomised
-    assignment and replication_unit otherwise. For each focal estimand and each
-    grouping factor that is a declared unit, it also holds the slope of the
-    variables of the estimand's term that vary within the factor. The reason is
-    focal_slope for a main effect, focal_interaction_slope for an interaction
-    all of whose variables vary within the factor and
-    cross_level_interaction_slope for the lower-level part of an interaction
-    in which some variable crosses levels. Nothing is protected for a grouping
-    factor that is not a declared unit. Without a focal estimand, the ladder is
-    exploratory. It has no protected set, rule or terminal state and drops
-    slopes only. A declaration with focal estimands must be a minimal
-    declaration, as :func:`validate_declaration` checks with ``minimal=True``.
+    The protected set comes from the declaration. It holds the random
+    intercept of every grouping factor whose columns are the label columns of
+    a declared unit, with the reason randomisation_unit for the unit of a
+    randomised assignment and replication_unit otherwise. For each focal
+    estimand and each grouping factor that is a declared unit, it also holds
+    the slope of the variables of the estimand's term that vary within the
+    factor. The reason is focal_slope for a main effect,
+    focal_interaction_slope for an interaction all of whose variables vary
+    within the factor and cross_level_interaction_slope for the lower-level
+    part of an interaction in which some variable crosses levels. Nothing is
+    protected for a grouping factor that is not a declared unit. A focal
+    estimand counts when its outcome, the one it names or the one declared
+    outcome, is the response of the formula. Without one, the ladder is
+    exploratory: it has no protected set, rule or terminal state and drops
+    slopes only. A warning says so when every focal estimand of the
+    declaration concerns another outcome. A declaration with focal estimands
+    must be a minimal declaration, as :func:`validate_declaration` checks with
+    ``minimal=True``.
 
     The design section of the plan, which the design-plan hash covers, holds
     the family and every IR. In each IR, a 'mean' centring holds its rule and
@@ -197,7 +209,9 @@ def design_plan(
     grouping factor of every other random term then includes the grouping
     variables of that term. The encoding of such a rung is the canonical JSON
     text of an object whose member ``engine`` is 'statsmodels.MixedLM'.
-    ``fixed`` names the fixed-part columns of the IR. ``re`` and ``groups``
+    ``fixed`` names the fixed-part columns of the IR other than those that
+    depend on earlier ones, as a combination of levels without rows gives,
+    since MixedLM cannot fit these. ``re`` and ``groups``
     hold the columns and the grouping variables of the term of several
     columns, and are empty when there is none, so that all rows form one
     group. ``vc`` holds each other random term as a variance component, with
@@ -267,6 +281,11 @@ def design_plan(
             - The issues of a declaration with focal estimands that is not a
               minimal declaration.
             - E7315 for a formula without a random term.
+            - E7320 for a fixed part that lacks the intercept or a term that
+              the contrasts of a categorical predictor need, as ``freq/prime``
+              lacks ``prime`` and ``0 + cond`` the intercept. The plan codes
+              every factor by its contrasts, so it would leave columns of such
+              a model out.
             - E7314 for a focal estimand whose term is not a fixed term.
             - E7316 for the unit of a randomised assignment that is not a
               grouping factor of the formula, other than the declared
@@ -335,30 +354,38 @@ def design_plan(
     outcome_blind_columns(base, declaration)
     if not base["random"]:
         raise_issue("E7315")
+    check_fixed_marginality(base)
+    # Estimands of another declared outcome do not count for this model.
+    response = base.get("response")
+    response_key = None if response is None else response["variable"]
+    counting = [e for e in focal if estimand_counts(declaration, e.index, response_key)]
+    if focal and not counting:
+        warnings.warn(
+            "No focal estimand of the declaration concerns the outcome "
+            f"'{display_text(response_key)}', so the plan is exploratory: it protects no random "
+            "effect and has no stopping rule.",
+            stacklevel=2,
+        )
+    focal = counting
     family_class = audit_family_class(arguments.family, base, declaration)
     if focal and terminal == "cluster_robust_cr2":
         raise_issue("E7307", {"state": terminal}, pointer="/design/terminal/state")
-    # The coding with every categorical predictor frozen, and the IR of the
-    # formula under it, whose fixed part every rung shares.
-    frozen = frozen_coding(coding, base)
-    base = build_formula_ir(
-        arguments.formula,
-        declaration,
-        table,
-        coding_input(frozen),
-        arguments.weights,
-        arguments.sample_columns,
-    )
+    # The coding with every categorical predictor of the fixed part frozen, and
+    # the IR of the fixed part under it with the random intercept of each
+    # grouping factor, whose fixed part every rung shares. The random slopes
+    # that the caller wrote are ignored, with any variable that they alone read.
     setting = Setting(
         declaration=declaration,
         table=table,
         family_class=family_class,
-        raw_coding=frozen,
+        raw_coding=frozen_coding(coding, base),
         weights=arguments.weights,
-        sample_columns=list(arguments.sample_columns) + ceiling_read_columns(base),
+        sample_columns=list(arguments.sample_columns),
         fixed_text=formula_fixed_text(arguments.formula),
         response_text=formula_response_text(base),
     )
+    base = rung_ir(intercepts_state(base), setting)
+    setting.sample_columns = list(arguments.sample_columns) + ceiling_read_columns(base)
     base_run = plan_run(base, setting)
     within = varying_within(base_run, declaration)
     # The ceiling, its components and the protected set.
@@ -367,7 +394,7 @@ def design_plan(
     protected = protected_components(base, declaration, focal, within) if focal else None
     # Rung 0 and the terms left out of it.
     restricted = identifiable_state(ceiling, setting)
-    check_protected_entered(protected, restricted.state)
+    check_protected_entered(protected, restricted.state, base, base_run)
     if restricted.verdict is None:
         raise_issue("E7317")
     ladder = ladder_states(restricted.state, protected, setting)
@@ -407,7 +434,8 @@ def design_plan(
     plan["design_plan_hash"] = design_hash
     plan["ceiling"] = ceiling_section(data, ceiling, ceiling_ir, restricted, setting, arguments)
     plan["verdicts"] = [{"value": verdict} for verdict in ladder.verdicts]
-    binding = statsmodels_binding(design, design_hash)
+    aliased = [n for n, kept in zip(base_run.x_columns, base_run.x_kept, strict=True) if not kept]
+    binding = statsmodels_binding(design, design_hash, aliased)
     plan["bindings"] = [] if binding is None else [binding]
     plan = parse_json_bytes(canonical_bytes(plan, "hashable"), "hashable")
     from mixedcheck._plan_validate import validate_plan
@@ -478,12 +506,19 @@ def frozen_coding(
     coding: Mapping[str, Mapping[str, Any]] | None, ir: dict[str, Any]
 ) -> dict[str, dict[str, Any]]:
     """The coding argument, as the caller gives it, with frozen set to True for
-    every categorical predictor of the IR, since a plan freezes the coding of
-    factors before it builds its ladder (02-decisions.md, Q3)."""
-    result = {name: dict(entry) for name, entry in (coding or {}).items()}
+    every categorical predictor of the fixed part of the IR, since a plan
+    freezes the coding of factors before it builds its ladder (02-decisions.md,
+    Q3), and without the entries of predictors that the fixed part does not
+    hold, which no rung reads."""
+    fixed = {v["variable"] for term in ir["fixed"]["terms"] for v in term["variables"]}
+    result = {
+        name: dict(entry)
+        for name, entry in (coding or {}).items()
+        if comparison_form(name) in fixed
+    }
     keys = {comparison_form(name): name for name in result}
     for name, predictor in ir["predictors"].items():
-        if predictor["kind"] != "categorical":
+        if predictor["kind"] != "categorical" or name not in fixed:
             continue
         if name in keys:
             result[keys[name]]["frozen"] = True
@@ -491,6 +526,28 @@ def frozen_coding(
             result[name] = {"frozen": True}
             keys[name] = name
     return result
+
+
+def check_fixed_marginality(ir: Mapping[str, Any]) -> None:
+    """E7320 for the first term of the fixed part, in term order, that needs
+    the indicators of a categorical predictor (ir.md, Contrasts or indicators)
+    because the fixed part lacks the term of its other variables or, for a
+    predictor alone, the intercept. A plan freezes every factor, so it would
+    code the predictor by its contrast there and lose columns of the model."""
+    terms = [[v["variable"] for v in term["variables"]] for term in ir["fixed"]["terms"]]
+    present = {frozenset(term) for term in terms}
+    slopes = [term for term in terms if term]
+    predictors = {key: ColumnInfo(key, None, kind=p["kind"]) for key, p in ir["predictors"].items()}
+    coding = part_coding(len(slopes) < len(terms), slopes, predictors)
+    for term, term_coding in zip(slopes, coding, strict=True):
+        for variable, how in term_coding.items():
+            others = [other for other in term if other != variable]
+            if how == "indicator" and frozenset(others) not in present:
+                missing = f"the term '{term_name_of(others)}'" if others else "the intercept"
+                raise_issue(
+                    "E7320",
+                    {"missing": missing, "variable": variable, "term": term_name_of(term)},
+                )
 
 
 def ceiling_read_columns(ir: Mapping[str, Any]) -> list[str]:
@@ -570,12 +627,12 @@ def varying_within(run: Run, declaration: Any) -> dict[str, dict[str, bool]]:
     found: dict[str, dict[str, bool]] = {}
     for factor in run.factors:
         levels = factor_levels(run, factor).code
-        keys = set(factor_keys(run, factor))
+        keys = factor_keys(run, factor)
         varying: dict[str, bool] = {}
         for name in run.ir["predictors"]:
             decided = None
             for level in declared:
-                if level.column == name and set(level.columns) == keys:
+                if level.column == name and unit_is_factor(declaration, level.unit, keys):
                     decided = level.level == "within_unit"
                     break
             if decided is None:
@@ -590,13 +647,12 @@ def varying_within(run: Run, declaration: Any) -> dict[str, dict[str, bool]]:
 class DeclaredLevel:
     column: str
     level: str
-    columns: list[str]
+    unit: str
 
 
 def declared_levels(declaration: Any) -> list[DeclaredLevel]:
     """The declared levels of the assignments that do not count as absent, each
-    with the comparison form of its column and the label columns of its
-    unit."""
+    with the comparison form of its column and the name of its unit."""
     if not isinstance(declaration, dict):
         return []
     assignment = declaration.get("assignment", [])
@@ -608,13 +664,7 @@ def declared_levels(declaration: Any) -> list[DeclaredLevel]:
             declaration, path_pointer("assignment", i, "level")
         ):
             continue
-        found.append(
-            DeclaredLevel(
-                comparison_form(element["column"]),
-                level,
-                unit_label_columns(declaration, element["unit"]),
-            )
-        )
+        found.append(DeclaredLevel(comparison_form(element["column"]), level, element["unit"]))
     return found
 
 
@@ -650,6 +700,13 @@ def copy_state(state: State) -> State:
         )
         for s in state
     ]
+
+
+def intercepts_state(ir: Mapping[str, Any]) -> State:
+    """The state that gives each grouping factor of the IR, in its order, its
+    random intercept alone."""
+    factors = dict.fromkeys(term["factor"] for term in ir["random"])
+    return [FactorState(factor, True, [], []) for factor in factors]
 
 
 def ceiling_state(ir: Mapping[str, Any], within: Mapping[str, Mapping[str, bool]]) -> State:
@@ -857,8 +914,22 @@ def identifiable_state(state: State, setting: Setting) -> Restricted:
     return Restricted(current, verdict, excluded)
 
 
-def check_protected_entered(protected: list[Component] | None, state: State) -> None:
-    """E7311 for the first protected component that rung 0 lacks."""
+def check_protected_entered(
+    protected: list[Component] | None, state: State, base: Mapping[str, Any], base_run: Run
+) -> None:
+    """E7311 for the first protected component that rung 0 lacks. The reason
+    names the first column of its fixed term that is 0 in every row of the
+    design sample, as a declared category or a combination of levels without
+    rows gives, since the slope then fails for that column alone."""
+
+    def empty_column(variables: list[str]) -> str | None:
+        terms = [{v["variable"] for v in term["variables"]} for term in base["fixed"]["terms"]]
+        for k, column in enumerate(base["fixed"]["columns"]):
+            owned = bool(variables) and terms[column["term"]] == set(variables)
+            if owned and bool((base_run.x[:, k] == 0).all()):
+                return str(column["name"])
+        return None
+
     for component in protected or []:
         s = next(x for x in state if x.factor == component.factor)
         if not component.variables:
@@ -866,12 +937,16 @@ def check_protected_entered(protected: list[Component] | None, state: State) -> 
         else:
             present = any(set(v) == set(component.variables) for v in s.slope_variables)
         if not present:
+            empty = empty_column(component.variables)
             raise_issue(
                 "E7311",
                 {
                     "term": term_name_of(component.variables) if component.variables else "1",
                     "factor": component.factor,
-                    "reason": "the design does not identify it",
+                    "reason": "the design does not identify it"
+                    if empty is None
+                    else f"its column '{empty}' is 0 in every row: drop the category that has no "
+                    "rows, or recode the combinations of levels that have rows as one factor",
                 },
             )
 
@@ -1189,7 +1264,9 @@ def statsmodels_version() -> str | None:
         return None
 
 
-def statsmodels_binding(design: Mapping[str, Any], design_hash: str) -> dict[str, Any] | None:
+def statsmodels_binding(
+    design: Mapping[str, Any], design_hash: str, aliased: Sequence[str] = ()
+) -> dict[str, Any] | None:
     """The execution binding of the plan for statsmodels' MixedLM
     (documents.md, Execution bindings), when statsmodels is installed: its
     version, the function MixedLM, the optimisers in order of use, the second
@@ -1197,14 +1274,16 @@ def statsmodels_binding(design: Mapping[str, Any], design_hash: str) -> dict[str
     express, or not_available with the reason not_expressible otherwise.
     MixedLM fits the Gaussian family alone, so for any other family the
     binding has no function and no rung is available, and neither is a rung
-    whose response has trials or an event level."""
+    whose response has trials or an event level. MixedLM cannot fit columns
+    that depend on others, so the encodings leave out the ``aliased`` columns,
+    those that the sequential rule drops from X."""
     version = statsmodels_version()
     if version is None:
         return None
     gaussian = design["family"]["name"] == "gaussian"
     rungs: list[dict[str, Any]] = []
     for rung in design["rungs"]:
-        encoding = statsmodels_encoding(rung["ir"]) if gaussian else None
+        encoding = statsmodels_encoding(rung["ir"], aliased) if gaussian else None
         if encoding is None:
             rungs.append(
                 {
@@ -1230,7 +1309,7 @@ def statsmodels_binding(design: Mapping[str, Any], design_hash: str) -> dict[str
     return {"binding": binding, "hash": canonical_hash(binding, "hashable")}
 
 
-def statsmodels_encoding(ir: Mapping[str, Any]) -> str | None:
+def statsmodels_encoding(ir: Mapping[str, Any], aliased: Sequence[str] = ()) -> str | None:
     """The MixedLM call of an IR as the canonical JSON text of its arguments,
     over columns named as the IR names the columns of X and of the random
     terms, or None when MixedLM cannot express the IR (02-decisions.md, Q1):
@@ -1242,7 +1321,8 @@ def statsmodels_encoding(ir: Mapping[str, Any]) -> str | None:
     group of all rows, ``re`` its columns, and ``vc`` each other random term,
     a variance component with its grouping variables and its one column.
     ``response_transform`` is 'log' for a response written with log(), whose
-    logarithm the model describes, and is absent otherwise."""
+    logarithm the model describes, and is absent otherwise. ``fixed`` leaves
+    out the ``aliased`` columns."""
     if "weights" in ir:
         return None
     response = ir.get("response")
@@ -1263,7 +1343,7 @@ def statsmodels_encoding(ir: Mapping[str, Any]) -> str | None:
         )
     arguments: dict[str, Any] = {
         "engine": "statsmodels.MixedLM",
-        "fixed": [c["name"] for c in ir["fixed"]["columns"]],
+        "fixed": [c["name"] for c in ir["fixed"]["columns"] if c["name"] not in aliased],
         "groups": groups,
         "offsets": [dict(o) for o in ir["offsets"]],
         "re": [c["name"] for c in blocks[0]["columns"]] if blocks else [],

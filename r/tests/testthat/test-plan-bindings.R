@@ -179,3 +179,35 @@ test_that("the texts of a plan state the binding for brms and its priors", {
     "parameters. The plan records none, so brms would use its default priors."
   ), flat, fixed = TRUE))
 })
+
+test_that("lme4 can express no rung of a response with trials outside the binomial family", {
+  skip_if_not_installed("lme4")
+  data <- binding_data()
+  for (family in c("gaussian", "poisson", "gamma")) {
+    plan <- bound_at_zero(data, "y ~ x + (1 | subject)", trials_declaration(), family = family)
+    binding <- plan$bindings[[1L]]$binding
+    expect_identical(binding$engine$name, "lme4")
+    expect_identical(binding[["function"]], if (family == "gaussian") "lmer" else "glmer")
+    for (rung in binding$rungs) {
+      expect_identical(rung, list(availability = list(detail = "lme4", reason = "not_expressible",
+                                                      value = "not_available")))
+    }
+  }
+  plan <- bound_at_zero(data, "y ~ x + (1 | subject)", trials_declaration())
+  expect_match(plan$bindings[[1L]]$binding$rungs[[1L]]$encoding, "cbind(`y`, `n` - `y`)",
+               fixed = TRUE)
+})
+
+test_that("the brms encodings leave out the fixed columns that depend on others", {
+  data <- binding_data()
+  data$x2 <- 2 * data$x
+  plan <- bound_at_zero(data, "y ~ x + x2 + (1 | subject)")
+  expect_length(plan$design$rungs[[1L]]$ir$fixed$columns, 3L)
+  bindings <- with_mocked_bindings(
+    mixedcheck:::plan_bindings(plan$design, plan$design_plan_hash, "x2"),
+    engine_installed = function(package) package == "brms",
+    engine_version = function(package) "2.23.0", .package = "mixedcheck"
+  )
+  expect_length(bindings, 1L)
+  expect_match(bindings[[1L]]$binding$rungs[[1L]]$encoding, "^`y` ~ 1 \\+ `x` \\+ \\(")
+})

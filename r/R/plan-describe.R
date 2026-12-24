@@ -107,14 +107,16 @@ plan_rule_sentences <- c(
 
 # What happens, by terminal state, when the protected rung cannot be
 # estimated.
-plan_terminal_sentences <- c(
-  no_confirmatory_model = " no confirmatory model is reported.",
-  cluster_robust_cr2 = paste(
-    " the analysis instead uses cluster-robust standard errors with the small-sample",
-    "correction called CR2, which allow for observations in the same group being alike, and",
-    "which the R package clubSandwich computes."
+plan_terminal_sentence <- function(state, ir) {
+  switch(state,
+    no_confirmatory_model = " no confirmatory model is reported.",
+    cluster_robust_cr2 = paste0(
+      " the analysis instead uses cluster-robust standard errors with the small-sample ",
+      "correction called CR2, clustered on ", plan_quote(outer_factor(ir)), ", which allow for ",
+      "observations in the same group being alike, and which the R package clubSandwich computes."
+    )
   )
-)
+}
 
 # --- The reading of a plan ----------------------------------------------------------------
 
@@ -234,7 +236,8 @@ describe_opening <- function(reading) {
 
 # The sentences of the paragraph on the fixed effects: the family with
 # where it came from, the outcome, the fixed terms, the coding of each
-# frozen predictor, the offsets and the weights.
+# frozen predictor, the centring of each numeric one, the offsets, the
+# weights and the sample columns that rung 0 does not read.
 describe_fixed_effects <- function(reading) {
   family <- reading$family
   ir <- reading$rungs[[1L]]
@@ -259,9 +262,14 @@ describe_fixed_effects <- function(reading) {
     },
     describe_fixed_terms(reading),
     describe_coding(reading),
+    describe_centring(reading),
     describe_offsets(reading),
     if (!is.null(ir$weights)) {
       paste0("Each observation is weighted by ", plan_quote(ir$weights$variable), ".")
+    },
+    if (length(ir$sample_columns)) {
+      paste0("Every model of the plan leaves out the observations with a missing value in ",
+             plan_join(plan_quote(unlist(ir$sample_columns))), ", which rung 0 does not use.")
     }
   )
 }
@@ -319,15 +327,9 @@ describe_fixed_terms <- function(reading) {
 # predictors come in the order of their first appearance in the fixed terms,
 # and any others after them in the order of the predictors.
 describe_coding <- function(reading) {
-  ir <- reading$rungs[[1L]]
-  predictors <- ir$predictors
-  seen <- unique(unlist(lapply(ir$fixed$terms, function(term) {
-    vapply(term$variables, function(v) v[["variable"]], "")
-  })))
-  listed <- as.character(names(predictors))
-  ordered <- c(seen[seen %in% listed], listed[!listed %in% seen])
+  predictors <- reading$rungs[[1L]]$predictors
   sentences <- character(0)
-  for (name in ordered) {
+  for (name in described_predictors(reading)) {
     predictor <- named_member(predictors, name)
     if (!isTRUE(predictor$frozen)) {
       next
@@ -363,6 +365,30 @@ describe_coding <- function(reading) {
     ))
   }
   sentences
+}
+
+# The predictors of rung 0 in the order of their first appearance in the
+# fixed terms, and any others after them in the order of the predictors.
+described_predictors <- function(reading) {
+  ir <- reading$rungs[[1L]]
+  seen <- unique(unlist(lapply(ir$fixed$terms, function(term) {
+    vapply(term$variables, function(v) v[["variable"]], "")
+  })))
+  listed <- as.character(names(ir$predictors))
+  c(seen[seen %in% listed], listed[!listed %in% seen])
+}
+
+# The sentence of each numeric predictor that the plan centres.
+describe_centring <- function(reading) {
+  predictors <- reading$rungs[[1L]]$predictors
+  unlist(lapply(described_predictors(reading), function(name) {
+    centring <- named_member(predictors, name)$centring
+    if (is.null(centring) || centring$rule == "none") {
+      return(NULL)
+    }
+    paste0("The numeric predictor ", plan_quote(name), " is centred at ",
+           plan_centre_text(centring), ", so that 0 stands for that value.")
+  }))
 }
 
 # The sentence of the offsets, which the model adds to its prediction for
@@ -438,6 +464,7 @@ describe_groups <- function(reading) {
         }, NA))
     }, NA)
     effects <- vapply(reading$terms[constant], reading_ir_term_text, "", reading = reading)
+    coarser <- intersect(vapply(factors[smaller], function(g) g$factor, ""), held)
     blocks[[length(blocks) + 1L]] <- plan_paragraph(c(
       paste0("For ", reading_group(reading, f$factor), ", ",
              if (f$df_budget == 1) {
@@ -445,13 +472,23 @@ describe_groups <- function(reading) {
              } else {
                paste(format_integer(f$df_budget), "degrees of freedom remain")
              },
-             " between the groups: the number of groups less one for each fixed-effects column",
+             " between the groups: the number of groups less one for each independent ",
+             "combination of the fixed-effects columns",
              if (reading$intercept) {
                if (reading$family$name == "cumulative") ", the thresholds counted as one,"
                else ", the intercept included,"
              },
              " that does not vary within them."),
-      if (length(effects) == 1L) {
+      if (length(coarser) && length(effects)) {
+        # The terms that vary within the groups of a smaller factor that
+        # rung 0 holds, where they are compared on fewer degrees of freedom.
+        within <- plan_join(vapply(coarser, reading_group, "", reading = reading))
+        one <- length(effects) == 1L
+        paste0(if (one) "The effect of " else "The effects of ", plan_join(effects), ", which ",
+               if (one) "does" else "do", " not vary within these groups but ",
+               if (one) "varies" else "vary", " within those of ", within, ", ",
+               if (one) "has" else "have", " fewer degrees of freedom than these.")
+      } else if (length(effects) == 1L) {
         paste0("The effect of a predictor that does not vary within these groups, such as ",
                effects, ", can be estimated only from the differences between the groups, so ",
                "these degrees of freedom limit its precision.")
@@ -580,8 +617,9 @@ describe_left_out <- function(reading) {
   if (!length(items)) {
     return(character(0))
   }
-  paste0("Rung 0 leaves out ", plan_join(items), ", because the design does not hold enough ",
-         "information to estimate ", if (length(items) == 1L) "it" else "them", ".")
+  paste0("Rung 0 leaves out ", plan_join(items), ", because the design cannot tell ",
+         if (length(items) == 1L) "it" else "them", " apart from the other parts of the model: ",
+         "the fixed effects, the random effects kept before and the residual variation.")
 }
 
 # The sentences on the slopes that the ceiling lacks because their terms are
@@ -723,7 +761,7 @@ describe_protected <- function(reading) {
                    " No rung removes these random effects:"
                  })
   items <- vapply(protected, describe_protected_component, "", reading = reading)
-  terminal <- plan_terminal_sentences[[design$terminal$state]]
+  terminal <- plan_terminal_sentence(design$terminal$state, reading$rungs[[1L]])
   rule <- design$rule
   text <- if (count == 1L) {
     paste0("The confirmatory analysis uses rung 0. If it cannot be estimated,", terminal)

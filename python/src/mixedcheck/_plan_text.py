@@ -3,7 +3,7 @@ an IR, which both packages write identically from the plan alone."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from mixedcheck._errors import format_integer
@@ -50,19 +50,133 @@ def join(items: list[str]) -> str:
     return ", ".join(items[:-1]) + " and " + items[-1]
 
 
+def factors_of(ir: Mapping[str, Any]) -> list[str]:
+    """The grouping factors of an IR in IR order."""
+    return list(dict.fromkeys(t["factor"] for t in ir["random"]))
+
+
+def complex_factor(grouping: Sequence[str], ir: Mapping[str, Any]) -> bool:
+    """Whether a grouping factor is complex: its last grouping variable is a
+    predictor of the IR, as the step complex_intercepts gives."""
+    return len(grouping) >= 2 and grouping[-1] in ir["predictors"]
+
+
+def added_complex_grouping(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str]:
+    """The grouping variables of the complex factor that a step
+    complex_intercepts adds to a rung, or of the rung's first complex factor
+    when the step adds none, or none without one."""
+    earlier = factors_of(before)
+    complex_terms = [t for t in after["random"] if complex_factor(t["grouping"], after)]
+    added = [t for t in complex_terms if t["factor"] not in earlier]
+    chosen = [*added, *complex_terms]
+    return list(chosen[0]["grouping"]) if chosen else []
+
+
+def complex_intercepts_text(terms: str, before: Mapping[str, Any], after: Mapping[str, Any]) -> str:
+    """What a step complex_intercepts does. The step names the whole block, of
+    which it replaces the slope of the last grouping variable of the complex
+    factor that it adds."""
+    grouping = added_complex_grouping(before, after)
+    slope = quote(grouping[-1]) if grouping else ""
+    return (
+        "replacing "
+        + ("the slope of " + slope + " in " if grouping else "")
+        + terms
+        + " by complex random intercepts, which restrict the correlations between "
+        + ("the levels of " + slope if grouping else "its levels")
+        + " to be non-negative"
+    )
+
+
+def outer_factor(ir: Mapping[str, Any]) -> str:
+    """The grouping factor on which CR2 inference clusters: the one whose
+    grouping variables every other grouping factor includes, which E7309
+    requires, or an empty name for an IR without one."""
+    groupings = [set(term["grouping"]) for term in ir["random"]]
+    return next(
+        (
+            str(term["factor"])
+            for term, own in zip(ir["random"], groupings, strict=True)
+            if all(own <= g for g in groupings)
+        ),
+        "",
+    )
+
+
+def centre_text(centring: Mapping[str, Any]) -> str:
+    """Where a numeric predictor of a plan is centred: at its mean, since a
+    plan holds the rule and not the constant, or at the value that the caller
+    gave."""
+    if centring["rule"] == "value":
+        return str(centring["constant"]["value"])
+    digits = centring["significant_digits"]
+    return (
+        "its mean over the design sample, rounded to "
+        + format_integer(digits)
+        + " significant "
+        + ("digit" if digits == 1 else "digits")
+    )
+
+
 def coding_lines(ir: Mapping[str, Any]) -> list[str]:
-    """The line of each predictor of an IR whose coding is frozen, in the order
-    of the predictors: its contrast and its reference level."""
+    """The line of each predictor of an IR whose coding is frozen or that is
+    centred, in the order of the predictors: its contrast and its reference
+    level, or the value at which it is centred."""
+    lines = []
+    for name, predictor in ir["predictors"].items():
+        if predictor.get("frozen") is True:
+            lines.append(
+                "Coding of "
+                + quote(name)
+                + ": "
+                + predictor["contrast"]
+                + " contrasts against the reference level "
+                + quote(level_label(predictor["reference"]))
+                + ", one numeric column for each other level in every formula below."
+            )
+        elif predictor.get("centring", {"rule": "none"})["rule"] != "none":
+            lines.append(
+                "Centring of "
+                + quote(name)
+                + ": at "
+                + centre_text(predictor["centring"])
+                + ", in every formula below."
+            )
+    return lines
+
+
+def response_lines(ir: Mapping[str, Any]) -> list[str]:
+    """The line of the trials or of the event level of the response of an IR,
+    which no formula of the text writes, or no line without either."""
+    response = ir.get("response") or {}
+    if "trials" in response:
+        return [
+            "Response: "
+            + quote(response["variable"])
+            + " counts the events out of the trials in "
+            + quote(response["trials"])
+            + ", which no formula below writes."
+        ]
+    if "event_level" in response:
+        return [
+            "Response: "
+            + quote(level_label(response["event_level"]))
+            + " is the modelled event of "
+            + quote(response["variable"])
+            + ", which no formula below writes."
+        ]
+    return []
+
+
+def sample_lines(ir: Mapping[str, Any]) -> list[str]:
+    """The line of the sample columns that the IR of rung 0 does not read, or
+    no line without any."""
+    if not ir.get("sample_columns"):
+        return []
     return [
-        "Coding of "
-        + quote(name)
-        + ": "
-        + predictor["contrast"]
-        + " contrasts against the reference level "
-        + quote(level_label(predictor["reference"]))
-        + ", one numeric column for each other level in every formula below."
-        for name, predictor in ir["predictors"].items()
-        if predictor.get("frozen") is True
+        "Sample: every rung leaves out the rows with a missing value in "
+        + join([quote(name) for name in ir["sample_columns"]])
+        + ", which rung 0 does not read."
     ]
 
 
@@ -161,8 +275,10 @@ def preregistration_text(plan: Any) -> str:
         + ", with the link "
         + family["link"]
         + _FAMILY_SOURCES[family["source"]],
+        *response_lines(rungs[0]["ir"]),
         *weights_lines(rungs[0]["ir"]),
         *coding_lines(rungs[0]["ir"]),
+        *sample_lines(rungs[0]["ir"]),
         "",
         "Ceiling",
         "",
@@ -204,10 +320,9 @@ def preregistration_text(plan: Any) -> str:
                 ", "
                 + {
                     "decorrelate": "decorrelating " + terms,
-                    "complex_intercepts": "replacing "
-                    + terms
-                    + " by complex random intercepts, which restrict the correlations between"
-                    " its levels to be non-negative",
+                    "complex_intercepts": complex_intercepts_text(
+                        terms, rungs[r - 1]["ir"], rung["ir"]
+                    ),
                     "drop_terms": "dropping " + terms,
                 }[step["kind"]]
             )
@@ -228,7 +343,9 @@ def preregistration_text(plan: Any) -> str:
         parameters = [name + " " + value for name, value in rule["parameters"].items()]
         terminal = {
             "no_confirmatory_model": "no confirmatory model, which reports the failure",
-            "cluster_robust_cr2": "CR2 cluster-robust inference, which is engine-specific",
+            "cluster_robust_cr2": "CR2 cluster-robust inference, clustered on "
+            + quote(outer_factor(rungs[0]["ir"]))
+            + ", which is engine-specific",
         }[design["terminal"]["state"]]
         lines += [
             "The ladder never removes the protected set: " + join(components) + ".",
@@ -236,20 +353,28 @@ def preregistration_text(plan: Any) -> str:
             "",
             "Stopping rule and terminal state",
             "",
-            "The confirmatory model is the rung that the stopping rule "
+            (
+                "The ladder has one rung, so the confirmatory model is rung 0 and the stopping"
+                " rule "
+                if len(rungs) == 1
+                else "The confirmatory model is the rung that the stopping rule "
+            )
             + rule["id"]
             + ", version "
             + format_integer(rule["version"])
             + (" with " + join(parameters) if parameters else "")
-            + ", selects from this ladder.",
+            + (", has no other to select." if len(rungs) == 1 else ", selects from this ladder."),
             "The operating characteristics of the rule are known only for simulated conditions"
             " until its validation study has run.",
             "If the protected rung fails, the analysis ends in the terminal state "
             + terminal
             + ".",
-            "The selected rung is reported with the protected rung and the adjacent rung as"
-            " pre-declared sensitivity analyses.",
         ]
+        if len(rungs) > 1:
+            lines.append(
+                "The selected rung is reported with the protected rung and the adjacent rung as"
+                " pre-declared sensitivity analyses."
+            )
     else:
         lines += [
             "",

@@ -188,16 +188,16 @@ CLUSTER_TEXT = (
     "effects describe a typical group, one whose random effects are all zero.\n"
     "\n"
     "For 'school', 10 degrees of freedom remain between the groups: the\n"
-    "number of groups less one for each fixed-effects column, the intercept\n"
-    "included, that does not vary within them. The effect of a predictor that\n"
-    "does not vary within these groups, such as 'arm', can be estimated only\n"
-    "from the differences between the groups, so these degrees of freedom\n"
-    "limit its precision.\n"
+    "number of groups less one for each independent combination of the\n"
+    "fixed-effects columns, the intercept included, that does not vary within\n"
+    "them. The effect of a predictor that does not vary within these groups,\n"
+    "such as 'arm', can be estimated only from the differences between the\n"
+    "groups, so these degrees of freedom limit its precision.\n"
     "\n"
     "For the combinations of 'school' and 'class', 22 degrees of freedom\n"
     "remain between the groups: the number of groups less one for each\n"
-    "fixed-effects column, the intercept included, that does not vary within\n"
-    "them.\n"
+    "independent combination of the fixed-effects columns, the intercept\n"
+    "included, that does not vary within them.\n"
     "\n"
     "Random effects of rung 0\n"
     "\n"
@@ -298,8 +298,8 @@ SITE_TEXT = (
     "group, one whose random effects are all zero.\n"
     "\n"
     "For 'school', 7 degrees of freedom remain between the groups: the number\n"
-    "of groups less one for each fixed-effects column, the intercept\n"
-    "included, that does not vary within them.\n"
+    "of groups less one for each independent combination of the fixed-effects\n"
+    "columns, the intercept included, that does not vary within them.\n"
     "\n"
     "Random effects of rung 0\n"
     "\n"
@@ -388,12 +388,13 @@ CROSSED_TEXT = (
     "all zero.\n"
     "\n"
     "For 'subject', 15 degrees of freedom remain between the groups: the\n"
-    "number of groups less one for each fixed-effects column, the intercept\n"
-    "included, that does not vary within them.\n"
+    "number of groups less one for each independent combination of the\n"
+    "fixed-effects columns, the intercept included, that does not vary within\n"
+    "them.\n"
     "\n"
     "For 'item', 11 degrees of freedom remain between the groups: the number\n"
-    "of groups less one for each fixed-effects column, the intercept\n"
-    "included, that does not vary within them.\n"
+    "of groups less one for each independent combination of the fixed-effects\n"
+    "columns, the intercept included, that does not vary within them.\n"
     "\n"
     "Random effects of rung 0\n"
     "\n"
@@ -762,13 +763,13 @@ def test_degrees_of_freedom_of_a_cumulative_model() -> None:
 
     assert paragraph("gaussian") == (
         "For 'subject', 11 degrees of freedom remain between the groups: the number of groups"
-        " less one for each fixed-effects column, the intercept included, that does not vary"
-        " within them."
+        " less one for each independent combination of the fixed-effects columns, the intercept"
+        " included, that does not vary within them."
     )
     assert paragraph("cumulative") == (
         "For 'subject', 11 degrees of freedom remain between the groups: the number of groups"
-        " less one for each fixed-effects column, the thresholds counted as one, that does not"
-        " vary within them."
+        " less one for each independent combination of the fixed-effects columns, the thresholds"
+        " counted as one, that does not vary within them."
     )
 
 
@@ -886,7 +887,8 @@ def test_a_model_without_an_intercept() -> None:
     )
     assert block(text, "For 'subject'") == (
         "For 'subject', 12 degrees of freedom remain between the groups: the number of groups"
-        " less one for each fixed-effects column that does not vary within them."
+        " less one for each independent combination of the fixed-effects columns that does not"
+        " vary within them."
     )
     summed = design_plan(layout(), formula, coding={"cond": {"contrast": "sum"}})
     assert block(describe(summed), "The model is").endswith(
@@ -924,8 +926,8 @@ COUNTS_BLOCKS = [
     ),
     (
         "For 'item', 1 degree of freedom remains between the groups: the number of groups"
-        " less one for each fixed-effects column, the intercept included, that does not vary"
-        " within them."
+        " less one for each independent combination of the fixed-effects columns, the intercept"
+        " included, that does not vary within them."
     ),
 ]
 
@@ -967,17 +969,20 @@ COMBINATION_GROUPS = (
 NESTED_LEFT_OUT = (
     "Rung 0 leaves out the random slope of 'cond' for the combinations of 'subject' and"
     " 'item' and any random effect for the combinations of 'subject', 'item' and 'rep',"
-    " because the design does not hold enough information to estimate them."
+    " because the design cannot tell them apart from the other parts of the model: the"
+    " fixed effects, the random effects kept before and the residual variation."
 )
 
 CROSSED_LEFT_OUT = (
     "Rung 0 leaves out any random effect for the combinations of 'subject' and 'item',"
-    " because the design does not hold enough information to estimate it."
+    " because the design cannot tell it apart from the other parts of the model: the"
+    " fixed effects, the random effects kept before and the residual variation."
 )
 
 SLOPE_LEFT_OUT = (
-    "Rung 0 leaves out the random slope of 'cond' for 'subject', because the design does"
-    " not hold enough information to estimate it."
+    "Rung 0 leaves out the random slope of 'cond' for 'subject', because the design cannot"
+    " tell it apart from the other parts of the model: the fixed effects, the random effects"
+    " kept before and the residual variation."
 )
 
 CLASS_CONSTANT = (

@@ -664,7 +664,10 @@ def test_a_protected_slope_refused_for_a_level_without_rows_names_its_column() -
     declared["table"] = {"fields": fields}
     found = issue(crossed_data(), "rt ~ cond + (1 | subject)", declared)
     assert found["code"] == "E7311"
-    assert "its column 'cond[filler]' is 0 in every row" in found["message"]
+    assert (
+        "its column 'cond[filler]' is 0 in every row: drop the category that has no rows, or"
+        " recode the combinations of levels that have rows as one factor."
+    ) in found["message"]
 
 
 def test_a_declared_level_decides_for_a_unit_written_with_a_slash() -> None:
@@ -704,3 +707,162 @@ def test_the_mixedlm_encoding_leaves_out_columns_that_depend_on_others() -> None
     for binding in plan["bindings"]:
         for bound in binding["binding"]["rungs"]:
             assert '"freq2"' not in bound.get("encoding", "")
+
+
+def text_lines(plan: Any, start: str) -> list[str]:
+    """The lines of the preregistration text of a plan that begin with a text."""
+    return [line for line in preregistration_text(plan).split("\n") if line.startswith(start)]
+
+
+def words(plan: Any) -> str:
+    """The description of a plan, unwrapped."""
+    return mixedcheck.describe_plan(plan).replace("\n", " ")
+
+
+def test_the_texts_name_the_centring_and_the_sample_columns() -> None:
+    data = crossed_data()
+    vocab = [float(sorted(set(data["subject"])).index(s) + 1) for s in data["subject"]]
+    data["vocab"] = pd.Series([None, None, *vocab[2:]], dtype=object)
+    formula = "rt ~ freq + (1 + freq | subject)"
+    plain = design_plan(data, formula)
+    assert text_lines(plain, "Centring") + text_lines(plain, "Sample") == []
+    centred = design_plan(
+        data,
+        formula,
+        sample_columns=["vocab"],
+        coding={"freq": {"centring": "mean"}},
+    )
+    assert text_lines(centred, "Centring") == [
+        "Centring of 'freq': at its mean over the design sample, rounded to 6 significant"
+        " digits, in every formula below."
+    ]
+    assert text_lines(centred, "Sample") == [
+        "Sample: every rung leaves out the rows with a missing value in 'vocab', which rung 0"
+        " does not read."
+    ]
+    text = words(centred)
+    assert (
+        "The numeric predictor 'freq' is centred at its mean over the design sample, rounded to 6"
+        " significant digits, so that 0 stands for that value."
+    ) in text
+    assert (
+        "Every model of the plan leaves out the observations with a missing value in 'vocab',"
+        " which rung 0 does not use."
+    ) in text
+    fixed = design_plan(data, formula, coding={"freq": {"centring": "value", "value": "2.5"}})
+    assert text_lines(fixed, "Centring") == ["Centring of 'freq': at 2.5, in every formula below."]
+
+
+def test_the_preregistration_text_names_the_trials_and_the_event_level() -> None:
+    data = crossed_data()
+    data["hits"] = 1.0
+    data["tries"] = 10.0
+    data["ans"] = ["yes" if i % 2 == 0 else "no" for i in range(len(data))]
+
+    def response(formula: str, **members: Any) -> list[str]:
+        name = formula.split(" ")[0]
+        declared = declaration(
+            units=[declare_unit("subject", ["subject"])],
+            variables={name: declare_variable("outcome", **members)},
+        )
+        return text_lines(design_plan(data, formula, declared), "Response")
+
+    assert response("hits ~ cond + (1 | subject)", measurement="binomial", trials="tries") == [
+        "Response: 'hits' counts the events out of the trials in 'tries', which no formula below"
+        " writes."
+    ]
+    for level in ("yes", "no"):
+        assert response("ans ~ cond + (1 | subject)", measurement="binary", event_level=level) == [
+            f"Response: '{level}' is the modelled event of 'ans', which no formula below writes."
+        ]
+    assert response("tries ~ cond + (1 | subject)", measurement="continuous") == []
+
+
+def test_a_ladder_of_one_rung_has_no_other_to_select_or_report() -> None:
+    rows = [
+        (f"p{i:02d}", "old" if i % 2 == 0 else "young", trial)
+        for i in range(1, 21)
+        for trial in range(1, 10)
+    ]
+    data = pd.DataFrame(rows, columns=["id", "grp", "trial"])
+    data["rt"] = None
+    declared = declaration(
+        units=[declare_unit("id", ["id"], role="participant")],
+        observation=declare_observation(key=["id", "trial"]),
+        features=["observational"],
+        variables={"rt": declare_variable("outcome", measurement="continuous")},
+        estimands=[declare_estimand("age", "grp", kind="association")],
+    )
+    plan = design_plan(data, "rt ~ grp + (1 | id)", declared)
+    assert len(plan["design"]["rungs"]) == 1
+    text = preregistration_text(plan)
+    assert (
+        "The ladder has one rung, so the confirmatory model is rung 0 and the stopping rule"
+        " localised_backoff, version 1, has no other to select."
+    ) in text
+    assert "sensitivity analyses" not in text
+
+
+def test_a_step_to_complex_intercepts_names_the_factor() -> None:
+    rows = [
+        (f"w{who:02d}", accent, float((rep * 7 + who * 3) % 11))
+        for who in range(1, 19)
+        for accent in "abcd"
+        for rep in range(1, 7)
+    ]
+    data = pd.DataFrame(rows, columns=["who", "accent", "dur"])
+    data["rt"] = None
+    line = text_lines(design_plan(data, "rt ~ accent + dur + (1 | who)"), "Rung 1")[0]
+    assert (
+        "replacing the slope of 'accent' in '1 + accent + dur | who' by complex random intercepts,"
+        " which restrict the correlations between the levels of 'accent' to be non-negative"
+    ) in line
+
+
+def test_a_slope_lost_beside_another_random_term_names_its_factor() -> None:
+    rows = [(f"s{s:02d}", cond, rep) for s in range(1, 17) for cond in "abc" for rep in range(1, 7)]
+    data = pd.DataFrame(rows, columns=["subject", "cond", "rep"])
+    data["rt"] = None
+
+    def declared(estimands: Any = None) -> Any:
+        return declaration(
+            units=[declare_unit("subject", ["subject"], role="participant")],
+            observation=declare_observation(key=["subject", "cond", "rep"]),
+            variables={
+                "rt": declare_variable("outcome", measurement="continuous"),
+                "cond": declare_variable("assigned"),
+            },
+            estimands=estimands,
+        )
+
+    formula = "rt ~ cond + (1 | subject) + (1 | subject:cond)"
+    found = issue(
+        data, formula, declared([declare_estimand("effect", "cond", kind="total_effect")])
+    )
+    assert found["code"] == "E7311"
+    assert (
+        "the design identifies it only without the random effects of 'subject:cond'"
+        in found["message"]
+    )
+    # Without a focal estimand, the description states the budget of the finer
+    # groups, 48 - 3, and that 'cond' is compared within the subjects.
+    text = words(design_plan(data, formula, declared()))
+    assert "45 degrees of freedom remain between the groups" in text
+    assert (
+        "The effect of 'cond', which does not vary within these groups but varies within those"
+        " of 'subject', has fewer degrees of freedom than these."
+    ) in text
+    assert "because the design cannot tell it apart from the other parts of the model" in text
+
+
+def test_a_run_bound_to_a_plan_has_the_family_of_the_plan() -> None:
+    data = crossed_data()
+    data["acc"] = [float(i % 5 not in (1, 4)) for i in range(len(data))]
+    plan = design_plan(data, "acc ~ cond + (1 | subject)", family="binomial")
+    rung = text_lines(plan, "Rung 0")[0].removeprefix("Rung 0: ").rsplit(" (", 1)[0]
+    bound = audit(data, rung, plan=plan, key=AUDIT_KEY)
+    assert bound.document["inputs"]["model"]["family_class"] == "bernoulli"
+    with pytest.raises(MixedcheckError) as raised:
+        audit(data, rung, family="poisson", plan=plan, key=AUDIT_KEY)
+    assert raised.value.issues[0]["code"] == "E7310"
+    assert "its family differs" in raised.value.issues[0]["message"]

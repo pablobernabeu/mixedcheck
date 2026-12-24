@@ -323,6 +323,7 @@ packages.
 | E1206 | Python | A str holds a surrogate code point, as decoding with 'surrogateescape' produces | A Python str can hold a lone surrogate, which UTF-8 text cannot |
 | E1316 | Python | `secrets.token_bytes()` fails, because the operating system offers no secure source of random bytes | R's counterpart is E1312 |
 | E7307 | Python | `design_plan()` is asked for the terminal state cluster_robust_cr2 with a declaration that has focal estimands, or `validate_plan()` is given a plan with that state | The specification ties this state to cluster-robust inference with the CR2 small-sample correction, through the R package clubSandwich, so only the R package records it in a plan |
+| E7321 | R | `design_plan()` is asked for the terminal state cluster_robust_cr2 with a declaration that has focal estimands and a family other than 'gaussian' | The Python package gives E7307 for this state with any family |
 | E1204 | R | A string that is not ASCII has no declared encoding, at an input in a session whose native encoding is not UTF-8, or at a writer or hasher in any session | Only R marks a string with its encoding |
 | E1205 | R | A string is marked as bytes | Only R marks a string with its encoding |
 | E1302 | R | A writer is given an atomic vector of length other than 1 | An R vector of length 1 cannot be told apart from an array of one element, so an array must be a list |

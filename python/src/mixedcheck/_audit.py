@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from mixedcheck._checks import (
     TIERS,
     Run,
+    agreement_fraction,
     assignment_elements,
     declaration_inferred,
     declared_role_columns,
@@ -23,8 +24,10 @@ from mixedcheck._checks import (
     new_run,
     order_findings,
     outcome_reads_logged,
+    pooled_constancy,
     resolve_finding_classes,
     run_checks,
+    unit_label_columns,
 )
 from mixedcheck._commitments import (
     RunData,
@@ -52,8 +55,9 @@ from mixedcheck._formula_ir import (
 from mixedcheck._hash import commitment_key_bytes, commitment_key_id, random_key_bytes
 from mixedcheck._json_read import parse_json_bytes
 from mixedcheck._json_write import canonical_bytes, canonical_hash
+from mixedcheck._numbers import format_number
 from mixedcheck._privacy import privacy_filter
-from mixedcheck._registry import registry_document, registry_hash
+from mixedcheck._registry import registry_document, registry_entries_by_id, registry_hash
 from mixedcheck._results import Results
 from mixedcheck._schema import term_variables
 from mixedcheck._times import run_time, utc_timestamp
@@ -162,9 +166,11 @@ def audit(
     include any value from which a reader could infer a suppressed value that
     depends on the outcome. A finding of an outcome check whose decision rests
     on a suppressed count is suppressed as a whole, messages are rendered from
-    the written values and labels are replaced by pseudonyms, which the
-    sidecar maps back to them. Internal mode writes every value, and its
-    documents must stay on the analyst's machine.
+    the written values and labels of grouping factors are replaced by
+    pseudonyms, which the sidecar maps back to them. The names of columns and
+    the levels of categorical predictors are written as they are, so a column
+    whose values name people should be coded before the run. Internal mode
+    writes every value, and its documents must stay on the analyst's machine.
 
     Each finding has the member ``status``, whose fields each hold a
     ``value``. ``availability`` is 'available' when the check ran and
@@ -201,7 +207,8 @@ def audit(
             accepts it: the path of a JSON or YAML file or a dict.
         family: ``None``, or the name of the family of the model that will be
             fitted: 'gaussian', 'binomial', 'poisson', 'negative_binomial',
-            'beta', 'gamma', 'inverse_gaussian' or 'cumulative'.
+            'beta', 'gamma', 'inverse_gaussian' or 'cumulative'. ``None``
+            takes the family of ``plan``, when there is one.
         coding: The coding argument of :func:`formula_ir`.
         weights: The weights column of :func:`formula_ir`.
         sample_columns: The sample columns of :func:`formula_ir`.
@@ -223,15 +230,15 @@ def audit(
             :func:`validate_plan` accepts it. The run's declaration hash must
             equal the plan's. Its IR, without the constant of each 'mean'
             centring, must be the IR of a rung, which the formula of that rung
-            in :func:`preregistration_text` gives. For a plan with weights, the
-            run also needs the argument ``weights`` set to the column that the
-            text names, since no formula writes the weights. The run takes the
-            coding of the ceiling of the plan, with any members that ``coding``
-            gives in place of the plan's own, so that its factors are frozen.
-            Without ``sample_columns``, it also takes the sample columns of the
-            ceiling, so that its design sample is the plan's. The access log
-            then records the plan, and accesses at T1 and T2 have the mode
-            'planned', not 'exploratory'.
+            in :func:`preregistration_text` gives, and its family must be the
+            plan's. For a plan with weights, the run also needs the argument
+            ``weights`` set to the column that the text names, since no formula
+            writes the weights. The run takes the coding of the ceiling of the
+            plan, with any members that ``coding`` gives in place of the plan's
+            own, so that its factors are frozen. Without ``sample_columns``, it
+            also takes the sample columns of the ceiling, so that its design
+            sample is the plan's. The access log then records the plan, and
+            accesses at T1 and T2 have the mode 'planned', not 'exploratory'.
 
     Returns:
         A :class:`Results` object with the attributes ``document``, the
@@ -263,7 +270,8 @@ def audit(
             - E5012 for a value of a DataFrame that is not one of the declared
               categories of its field, whether or not the formula reads its
               column.
-            - E5011 for a column that the declaration names and the data lack.
+            - E5011 for a column that the declaration names and the data lack,
+              a field of its table block included.
             - The error of :func:`formula_ir`.
             - E6069 for a predictor, grouping variable, offset, weights column,
               sample column, column of the observation key, column of a
@@ -327,8 +335,8 @@ def audit(
         ...  if f["check"] == "outcome.separation"]
         ['consequential']
     """
-    # Step 1: the arguments, with the coding and sample columns of the plan
-    # when the caller gives a plan and not them.
+    # Step 1: the arguments, with the coding, sample columns and family of the
+    # plan when the caller gives a plan and not them.
     if plan is not None:
         from mixedcheck._plan_validate import validate_plan
 
@@ -336,6 +344,8 @@ def audit(
         coding = merged_coding(plan_coding(plan), coding)
         if sample_columns is None:
             sample_columns = plan_sample_columns(plan)
+        if family is None:
+            family = plan["design"]["family"]["name"]
     arguments = audit_arguments(
         data,
         formula,
@@ -368,6 +378,8 @@ def audit(
     # Step 4: the columns that the declaration names.
     declared_columns_present(declaration, table.keys)
     check_declared_labels(declaration, table)
+    check_observation_unit(declaration, table)
+    check_declared_levels(declaration, table)
     # Step 5: the IR, and a response for an access to the outcome.
     ir = build_formula_ir(
         arguments.formula,
@@ -383,7 +395,7 @@ def audit(
     # run's declaration and IR against the plan.
     outcome_blind_columns(ir, declaration)
     if plan is not None:
-        plan_run_belongs(plan, declaration, ir)
+        plan_run_belongs(plan, declaration, ir, arguments.family)
     # Step 7: the family class.
     family_class = audit_family_class(arguments.family, ir, declaration)
     # Step 8: the design sample, X and Z, without the response.
@@ -434,8 +446,11 @@ def audit(
     # A shareable document hashes the IR without the constants of its 'mean'
     # centrings, which are means over the design sample (documents.md, inputs).
     hashed = ir_without_means(ir) if arguments.privacy == "shareable" else ir
+    # The schema refuses the tabs and line breaks that a formula may hold as
+    # white space, and no quoted name holds one (E6004), so each is written as
+    # a space, which leaves the IR as it is.
     inputs["model"] = {
-        "formula": arguments.formula,
+        "formula": arguments.formula.translate({9: " ", 10: " ", 13: " "}),
         "family_class": family_class,
         "ir_hash": canonical_hash(hashed, "hashable"),
     }
@@ -611,8 +626,8 @@ def declared_column_places(declaration: Any) -> list[tuple[str, str]]:
     crossing lists, the observation key, the time column, assigned columns,
     the keys of variables, derived_from, trials, exposure columns, the
     outcomes of estimands, the primary key, the unique keys and the variables
-    of estimand terms, each place in the order of its entries and the keys of
-    variables in code-point order."""
+    of estimand terms, and then the fields of the table block, each place in
+    the order of its entries and the keys of variables in code-point order."""
     if not isinstance(declaration, dict):
         return []
     places: list[tuple[str, str]] = []
@@ -662,6 +677,8 @@ def declared_column_places(declaration: Any) -> list[tuple[str, str]]:
         if "term" in estimand:
             for name in dict.fromkeys(term_variables(estimand["term"])):
                 add(name, "estimands", i, "term")
+    for i, field in enumerate(table.get("fields", [])):
+        add(field["name"], "table", "fields", i, "name")
     return places
 
 
@@ -696,6 +713,7 @@ def check_measured_as_numbers(ir: Mapping[str, Any], declaration: Any, table: Mo
     name = ir["response"]["variable"]
     kind = table.types[table.keys.index(name)]
     if kind == "number":
+        check_measured_range(name, measurement, declaration, table)
         return
     held = {"string": "strings", "boolean": "booleans"}[kind]
     advice = (
@@ -711,6 +729,155 @@ def check_measured_as_numbers(ir: Mapping[str, Any], declaration: Any, table: Mo
     if measurement == "count":
         raise ValueError(text)
     warnings.warn(text, stacklevel=3)
+
+
+def check_measured_range(
+    variable: str, measurement: str, declaration: Any, table: ModelTable
+) -> None:
+    """A warning for an outcome of numbers that its declared measurement rules
+    out: a count that is negative or not whole, and a score outside its bounds.
+    The checks of zeros and bounds count only the values that they name, so
+    that their shares say nothing of the others."""
+    import numpy as np
+
+    values = table.values[table.keys.index(variable)]
+    values = values[np.isfinite(values)]
+    declared = {comparison_form(k): v for k, v in declaration["variables"].items()}
+    bounds = declared[variable].get("bounds")
+    text = None
+    if measurement == "count" and bool(((values < 0) | (values != np.floor(values))).any()):
+        text = "numbers that are negative or not whole, and its declared measurement is 'count'"
+    elif measurement == "bounded_score" and bounds is not None:
+        low, high = float(bounds[0]), float(bounds[1])
+        if bool(((values < low) | (values > high)).any()):
+            text = (
+                f"scores outside its declared bounds, {format_number(low)} and "
+                f"{format_number(high)}"
+            )
+    if text is not None:
+        warnings.warn(
+            f"The column '{display_text(variable)}' of 'data' holds {text}, so its declaration "
+            "or its values need correcting.",
+            stacklevel=4,
+        )
+
+
+def check_observation_unit(declaration: Any, table: ModelTable) -> None:
+    """A warning for a declared unit of observation of which some member has
+    two rows or more, although each row is then one member (declarations.md,
+    observation)."""
+    unit = observation_unit(declaration)
+    if unit is not None and not unit_of_rows(declaration, table, unit):
+        warnings.warn(
+            f"The declaration gives '{display_text(unit)}' as the unit of observation, so that "
+            "each row is one member of it, but some members have several rows. Name the unit "
+            "whose members the rows are, or leave the unit of observation out.",
+            stacklevel=3,
+        )
+
+
+def observation_unit(declaration: Any) -> str | None:
+    """The name of the declared observation unit, or None when there is none or
+    it counts as absent."""
+    if not isinstance(declaration, dict):
+        return None
+    unit = declaration.get("observation", {}).get("unit")
+    if unit is None or unit not in declared_units(declaration):
+        return None
+    pointers = ("/observation", "/observation/unit")
+    if any(declaration_inferred(declaration, pointer) for pointer in pointers):
+        return None
+    return str(unit)
+
+
+def unit_of_rows(declaration: Any, table: ModelTable, unit: str) -> bool:
+    """Whether no two rows of a table belong to one member of a declared unit."""
+    codes = list(label_rows(table, unit_label_columns(declaration, unit)).values())
+    return len(set(codes)) == len(codes)
+
+
+def label_rows(table: ModelTable, columns: Sequence[str]) -> dict[int, int]:
+    """The rows of a table that hold a value in each of the columns given by
+    their comparison forms, each with a code of the combination of these
+    values."""
+    at = [table.keys.index(column) for column in columns]
+    held = []
+    for j in at:
+        values = table.values[j].tolist()
+        if table.types[j] == "string":
+            values = [None if v is None else comparison_form(v) for v in values]
+        held.append(values)
+    codes: dict[tuple[Any, ...], int] = {}
+    found = {}
+    for row in range(table.rows):
+        if not any(table.missing[j][row] for j in at):
+            key = tuple(values[row] for values in held)
+            found[row] = codes.setdefault(key, len(codes))
+    return found
+
+
+@dataclass
+class DeclaredLevel:
+    column: str
+    level: str
+    unit: str
+
+
+def declared_levels(declaration: Any) -> list[DeclaredLevel]:
+    """The declared levels of the assignments that do not count as absent, each
+    with the comparison form of its column and the name of its unit."""
+    if not isinstance(declaration, dict):
+        return []
+    assignment = declaration.get("assignment", [])
+    found = []
+    for element in assignment_elements(declaration):
+        i = next(k for k, a in enumerate(assignment) if a["column"] == element["column"])
+        level = assignment[i].get("level")
+        if level is None or declaration_inferred(
+            declaration, path_pointer("assignment", i, "level")
+        ):
+            continue
+        found.append(DeclaredLevel(comparison_form(element["column"]), level, element["unit"]))
+    return found
+
+
+def check_declared_levels(declaration: Any, table: ModelTable, plan: bool = False) -> None:
+    """A warning for each declared level of an assignment that the data
+    contradict. The level 'within_unit' is contradicted when no member of the
+    unit has two values, and leaves the checks of the assignment out. The level
+    'between_unit' is contradicted when the column varies within the members by
+    the rule of structure.within_between. audit() reports that case as a
+    finding of assignment.constant_within_unit, and a plan has only this
+    warning."""
+    import numpy as np
+
+    agreement = agreement_fraction(registry_entries_by_id()["structure.within_between"])
+    for level in declared_levels(declaration):
+        unit = label_rows(table, unit_label_columns(declaration, level.unit))
+        column = label_rows(table, [level.column])
+        both = [row for row in unit if row in column]
+        groups = np.array([unit[row] for row in both], dtype=np.int64)
+        values = np.array([column[row] for row in both], dtype=np.int64)
+        if len(np.unique(groups)) == len(groups):
+            continue
+        found = pooled_constancy(groups, values, agreement)
+        text = None
+        if level.level == "within_unit" and found.exact:
+            text = (
+                "each member has one value of it in the data. The level 'between_unit' describes "
+                "such an assignment, and only that level has checks."
+            )
+        elif plan and level.level == "between_unit" and not found.constant:
+            text = (
+                "it varies within the members in the data. The plan follows the declaration and "
+                "has no random slope of it for that unit. Correct the level or the data."
+            )
+        if text is not None:
+            warnings.warn(
+                f"The declaration gives the assignment of '{display_text(level.column)}' to "
+                f"'{display_text(level.unit)}' the level '{level.level}', but {text}",
+                stacklevel=3,
+            )
 
 
 def outcome_blind_columns(ir: dict[str, Any], declaration: Any) -> None:
@@ -836,16 +1003,20 @@ def plan_sample_columns(plan: Mapping[str, Any]) -> list[str]:
     return ceiling_read_columns(ir) + list(ir.get("sample_columns", []))
 
 
-def plan_run_belongs(plan: Mapping[str, Any], declaration: Any, ir: dict[str, Any]) -> None:
+def plan_run_belongs(
+    plan: Mapping[str, Any], declaration: Any, ir: dict[str, Any], family: str | None
+) -> None:
     """E7310 unless the run's declaration hash equals the plan's and its IR,
-    with each 'mean' centring as its rule, is the IR of a rung (documents.md,
-    Access log)."""
+    with each 'mean' centring as its rule, is the IR of a rung, and unless its
+    family is the plan's (documents.md, Access log)."""
     declared = canonical_hash(declaration, "hashable") if declaration is not None else None
     if declared != plan["design"].get("declaration_hash"):
         raise_issue("E7310", {"member": "declaration hash"})
     found = canonical_hash(ir_without_means(ir), "hashable")
     if found not in [canonical_hash(rung["ir"], "hashable") for rung in plan["design"]["rungs"]]:
         raise_issue("E7310", {"member": "IR hash"})
+    if family != plan["design"]["family"]["name"]:
+        raise_issue("E7310", {"member": "family"})
 
 
 # --- The document -----------------------------------------------------------------

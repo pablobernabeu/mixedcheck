@@ -144,8 +144,12 @@ whose members time runs.}
 
 \item{randomised}{Whether the assignment was randomised.}
 
-\item{level}{\code{NULL}, 'between_unit' or 'within_unit'. Without it, the
-level is inferred from the data.}
+\item{level}{\code{NULL}, 'between_unit' or 'within_unit'. It is 'between_unit'
+when every member of the unit has one value of the column, and
+'within_unit' when the column varies within the members, as in a crossover
+design. Classes randomised within schools have the unit class, the level
+'between_unit' and the block school. Without it, the level is inferred
+from the data.}
 
 \item{blocks}{\code{NULL} or the declared units within whose members the
 assignment was made.}

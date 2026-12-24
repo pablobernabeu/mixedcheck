@@ -429,7 +429,8 @@ environment variable `MIXEDCHECK_TIME` to a whole number of seconds since
 model. The checks of tier T0, the default, read the design and never the
 outcome. Given a plan, the run must belong to it. Its declaration hash must
 equal the plan's, and its formula must give the IR of a rung, as the formula
-that `preregistration_text()` writes for that rung does. The formula of rung 0
+that `preregistration_text()` writes for that rung does. The run takes the
+family of the plan, and a call that names another is refused. The formula of rung 0
 can thus leave its intercepts implicit, as in
 `log(rt) ~ cond + trial + group + (cond + trial | subject)`, but it cannot list
 its terms in another order, which gives another IR.

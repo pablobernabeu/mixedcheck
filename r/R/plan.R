@@ -161,8 +161,9 @@ plan_key <- strrep("00", 32L)
 #'   keeps rung 0. No rule goes past the protected rung. Without a focal
 #'   estimand, the plan has no rule, and the argument is ignored.
 #' @param terminal The terminal state for when the protected rung fails:
-#'   'no_confirmatory_model' or 'cluster_robust_cr2', which needs nested
-#'   grouping factors. Without a focal estimand, the plan has no terminal
+#'   'no_confirmatory_model' or 'cluster_robust_cr2', which needs a
+#'   linear mixed model with nested grouping factors and clusters on the
+#'   factor that holds all the others. Without a focal estimand, the plan has no terminal
 #'   state, and the argument is ignored.
 #' @param outcome_access The highest tier at which the outcome had been read
 #'   when the plan is made: 'T0' for a plan made outcome-blind, and 'T1' or
@@ -189,12 +190,14 @@ plan_key <- strrep("00", 32L)
 #'     its contrasts, so it would leave columns of such a model out.
 #'   * E7314 for a focal estimand whose term is not a fixed term.
 #'   * E7316 for the unit of a randomised assignment that is not a grouping
-#'     factor of the formula, other than the declared observation unit.
+#'     factor of the formula, other than the declared observation unit when
+#'     each row of the data is one member of it.
 #'   * E7311 for a protected term that cannot enter rung 0.
 #'   * E7312 when the declaration protects no random term.
 #'   * E7317 when no random intercept is identified.
 #'   * E7313 when identifiability.gram_rank is not available.
-#'   * E7309 for cluster_robust_cr2 without nested grouping factors.
+#'   * E7309 for cluster_robust_cr2 without nested grouping factors, and
+#'     E7321 for it with a family other than 'gaussian'.
 #' @references Barr, D. J., Levy, R., Scheepers, C., & Tily, H. J. (2013).
 #'   Random effects structure for confirmatory hypothesis testing: Keep it
 #'   maximal. *Journal of Memory and Language, 68*(3), 255-278.
@@ -237,6 +240,8 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
   }
   table <- run_data(data, declaration)$table
   declared_columns_present(declaration, table)
+  check_observation_unit(declaration, table)
+  check_declared_levels(declaration, table, plan = TRUE)
   base <- build_formula_ir(arguments$formula, declaration, table, arguments$coding,
                            arguments$weights, arguments$sample_columns)
   outcome_blind_columns(base, declaration)
@@ -274,11 +279,11 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
   ceiling_state <- ceiling_state(base, within)
   ceiling_ir <- rung_ir(ceiling_state, setting)
   protected <- if (length(focal)) {
-    protected_components(base, declaration, focal, within)
+    protected_components(base, declaration, focal, within, table)
   }
   # Rung 0 and the terms left out of it.
   restricted <- identifiable_state(ceiling_state, setting)
-  check_protected_entered(protected, restricted, base, base_run)
+  check_protected_entered(protected, restricted, base, base_run, setting)
   if (is.null(restricted$verdict)) {
     raise_issue("E7317")
   }
@@ -305,6 +310,11 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
     design$rule <- plan_rule_menu[[rule]]
     design$terminal <- list(state = terminal)
     if (terminal == "cluster_robust_cr2") {
+      # CR2 inference is defined here for the linear mixed models of lme4
+      # (02-decisions.md, Q3).
+      if (design$family$name != "gaussian") {
+        raise_issue("E7321", list(family = design$family$name))
+      }
       check_nested_factors(rung_irs[[1L]])
     }
   }
@@ -589,9 +599,9 @@ ceiling_state <- function(ir, within) {
 # design section), in the order of the grouping factors of the IR: the
 # random intercept of each factor that is a declared unit, then the slopes
 # that focal estimands protect, in the order of the estimands.
-protected_components <- function(ir, declaration, focal, within) {
+protected_components <- function(ir, declaration, focal, within, table) {
   units <- declared_units(declaration)
-  randomised <- randomisation_units(declaration)
+  randomised <- randomisation_units(declaration, table)
   factor_columns <- lapply(within, function(x) NULL)
   first <- !duplicated(vapply(ir$random, function(term) term$factor, ""))
   for (term in ir$random[first]) {
@@ -687,14 +697,12 @@ unit_is_factor <- function(declaration, name, columns) {
 
 # The units of the randomised assignments that do not count as absent, by
 # name, each with the position of its first assignment, counted from 1,
-# other than the declared observation unit, of which each row is one member,
+# other than the declared observation unit when each row is one member of it,
 # so that it has no random intercept.
-randomisation_units <- function(declaration) {
+randomisation_units <- function(declaration, table) {
   assignment <- declaration[["assignment"]]
-  observation <- declaration[["observation"]][["unit"]]
-  if (!is.null(observation) &&
-      any(vapply(c("/observation", "/observation/unit"), declaration_inferred, NA,
-                 declaration = declaration))) {
+  observation <- observation_unit(declaration)
+  if (!is.null(observation) && !unit_of_rows(declaration, table, observation)) {
     observation <- NULL
   }
   found <- list()
@@ -776,8 +784,27 @@ identifiable_state <- function(state, setting) {
 # E7311 for the first protected component that rung 0 lacks. The reason names
 # the first column of its fixed term that is 0 in every row of the design
 # sample, as a declared category or a combination of levels without rows
-# gives, since the slope then fails for that column alone.
-check_protected_entered <- function(protected, restricted, base, base_run) {
+# gives, since the slope then fails for that column alone. Otherwise it
+# names the first grouping factor without whose random effects the design
+# would identify the component, as subject:cond is for a slope of cond by
+# subject.
+check_protected_entered <- function(protected, restricted, base, base_run, setting) {
+  beside <- function(component) {
+    state <- restricted$state
+    f <- match(component$factor, vapply(state, function(x) x$factor, ""))
+    state[[f]]$intercept <- TRUE
+    if (length(component$variables)) {
+      state[[f]]$slopes <- c(state[[f]]$slopes, term_name_of(component$variables))
+      state[[f]]$slope_variables <- c(state[[f]]$slope_variables, list(component$variables))
+    }
+    for (g in setdiff(which(vapply(state, function(x) x$intercept, NA)), f)) {
+      verdict <- identifiability_verdict(rung_ir(state[-g], setting), setting)
+      if (verdict != "not_identified") {
+        return(state[[g]]$factor)
+      }
+    }
+    NULL
+  }
   empty_column <- function(variables) {
     terms <- lapply(base$fixed$terms, function(t) vapply(t$variables, function(v) v$variable, ""))
     owner <- which(vapply(terms, function(v) length(v) > 0L && setequal(v, variables), NA)) - 1L
@@ -802,9 +829,15 @@ check_protected_entered <- function(protected, restricted, base, base_run) {
                                   term_name_of(component$variables) else "1",
                                 factor = component$factor,
                                 reason = if (is.null(empty)) {
-                                  "the design does not identify it"
+                                  other <- beside(component)
+                                  if (is.null(other)) {
+                                    "the design does not identify it"
+                                  } else {
+                                    paste0("the design identifies it only without the random ",
+                                           "effects of '", display_text(other), "'")
+                                  }
                                 } else {
-                                  paste0("its column '", empty, "' is 0 in every row: drop the ",
+                                  paste0("its column '", display_text(empty), "' is 0 in every row: drop the ",
                                          "category that has no rows, or recode the combinations ",
                                          "of levels that have rows as one factor")
                                 }))
@@ -1049,10 +1082,13 @@ check_nested_factors <- function(ir) {
 # grouping factor, the counts that a shareable audit of the ceiling writes.
 ceiling_section <- function(data, state, ir, restricted, setting, arguments) {
   verdict <- identifiability_verdict(ir, setting)
-  results <- audit(data, rung_formula(state, setting), setting$declaration,
-                   family = arguments$family, coding = setting$raw_coding,
-                   weights = arguments$weights, sample_columns = setting$sample_columns,
-                   key = plan_key)
+  # The audit reads the same data and declaration, so its warnings are those
+  # that the plan has given.
+  results <- suppressWarnings(
+    audit(data, rung_formula(state, setting), setting$declaration, family = arguments$family,
+          coding = setting$raw_coding, weights = arguments$weights,
+          sample_columns = setting$sample_columns, key = plan_key)
+  )
   findings <- results$document$findings
   find <- function(check, scope) {
     for (finding in findings) {

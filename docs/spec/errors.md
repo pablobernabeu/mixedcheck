@@ -436,7 +436,7 @@ The rules behind these codes, the stages in which they are checked and their loc
 
 ### plan
 
-The rules behind these codes are in [documents.md](documents.md) (Plan, version 0.1, with The plan builder for E7311 to E7317 and E7320, and Access log for E7310). E7307 is raised by the Python package only, because only the R package accepts the terminal state cluster_robust_cr2 in a plan.
+The rules behind these codes are in [documents.md](documents.md) (Plan, version 0.1, with The plan builder for E7311 to E7317, E7320 and E7321, and Access log for E7310). E7307 is raised by the Python package only, because only the R package accepts the terminal state cluster_robust_cr2 in a plan, and E7321 by the R package only.
 
 | Code | Name | Raised when |
 |---|---|---|
@@ -449,8 +449,8 @@ The rules behind these codes are in [documents.md](documents.md) (Plan, version 
 | E7307 | plan_terminal_unsupported | the package cannot run the plan's terminal state |
 | E7308 | plan_duplicate_factor | a grouping factor of the ceiling repeats an earlier one |
 | E7309 | plan_terminal_design | the terminal state cluster_robust_cr2 is declared for grouping factors that are not nested |
-| E7310 | plan_run_mismatch | a run bound to a plan has a declaration or IR that the plan does not record |
-| E7311 | plan_protected_unavailable | a protected term cannot enter rung 0, because the fixed part lacks its term or the design does not identify it |
+| E7310 | plan_run_mismatch | a run bound to a plan has a declaration, an IR or a family that the plan does not record |
+| E7311 | plan_protected_unavailable | a protected term cannot enter rung 0, because the fixed part lacks its term or the design does not identify it. The reason is a phrase, with display escaping and truncation of the name that it holds |
 | E7312 | plan_protected_empty | the declaration protects no random term of the formula |
 | E7313 | plan_check_unavailable | the identifiability verdict that the plan needs is beyond a registry limit |
 | E7314 | plan_estimand_term | a focal estimand term is not a term of the fixed part of the formula |
@@ -460,6 +460,7 @@ The rules behind these codes are in [documents.md](documents.md) (Plan, version 
 | E7318 | plan_ceiling_factors | the grouping factors that the ceiling lists are not those of the random terms of its IR, each once and in IR order |
 | E7319 | plan_family_source | the family is taken from the declared measurement of the response, but rung 0 has no response |
 | E7320 | plan_fixed_marginality | the fixed part lacks the intercept or a term that the contrasts of a categorical predictor need |
+| E7321 | plan_terminal_family | the terminal state cluster_robust_cr2 is asked of a plan whose family is not gaussian |
 
 ### estimates
 

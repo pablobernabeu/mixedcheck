@@ -489,3 +489,27 @@ test_that("the commitments of a run verify against its document", {
   frame <- run_data(read_table(corpus_file("results", "sidecar/data.csv")), declaration)
   expect_named(data_commitments(frame, declaration, "post", example_key), "analysis_table")
 })
+
+test_that("validate_results() reports a declaration that is not that of the run", {
+  data <- data.frame(k = c(1, 2, 0, 1, 3, 2), x = c(1, 2, 3, 4, 5, 6),
+                     s = c("a", "a", "b", "b", "c", "c"))
+  declared <- function(title) {
+    list(vocabulary = "0.1.0", title = title,
+         variables = list(k = list(role = "outcome", measurement = "count")))
+  }
+  results <- with_audit_time(audit(data, "k ~ x + (1 | s)", declared("One"), key = example_key), "0")
+  expect_silent(validate_results(results, data = data, declaration = declared("One")))
+  expect_identical(issue_codes(errors_of(function() {
+    validate_results(results, data = data, declaration = declared("Two"))
+  })), "E1321 /inputs/declaration/hash")
+})
+
+test_that("a formula with line breaks and tabs gives a valid results document", {
+  data <- data.frame(k = c(1, 2, 0, 1, 3, 2), x = c(1, 2, 3, 4, 5, 6),
+                     s = c("a", "a", "b", "b", "c", "c"))
+  results <- with_audit_time(audit(data, "k ~ x +\n\t(1 | s)", key = example_key), "0")
+  expect_identical(results$document$inputs$model$formula, "k ~ x +  (1 | s)")
+  plain <- with_audit_time(audit(data, "k ~ x + (1 | s)", key = example_key), "0")
+  expect_identical(results$document$inputs$model$ir_hash, plain$document$inputs$model$ir_hash)
+  expect_silent(validate_results(results, data = data))
+})

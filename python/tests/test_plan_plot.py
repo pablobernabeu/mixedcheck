@@ -661,3 +661,20 @@ def test_text_of_a_plot_is_ascii(pyplot: Any) -> None:
     # As in the R package, a control character is written as its code point
     # too, so that every text is printable.
     assert ascii_text("a\tb\u00e9") == "a<U+0009>b<U+00E9>"
+
+
+def test_a_factor_written_beside_its_parent_has_one_row_for_each_rung() -> None:
+    rows = [
+        {
+            "rater": f"r{rater:02d}",
+            "scene": scene,
+            "z": float((rep * 7 + rater * 3) % 11),
+            "score": None,
+        }
+        for rater in range(1, 17)
+        for scene in "abcd"
+        for rep in range(1, 6)
+    ]
+    plan = design_plan(pd.DataFrame(rows), "score ~ scene + z + (1 | rater) + (1 | rater:scene)")
+    cells = [(c["rung"], c["factor"], c["term"]) for c in plan_plot_cells(plan, "ladder")["cells"]]
+    assert len(set(cells)) == len(cells) == 4 * len(plan["design"]["rungs"])

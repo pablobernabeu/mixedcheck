@@ -24,7 +24,7 @@ from mixedcheck._errors import (
 from mixedcheck._formula_ir import formula_response_key
 from mixedcheck._hash import commitment_key_id, hash_bytes, hmac_sha256
 from mixedcheck._json_read import parse_json_bytes, read_input_bytes
-from mixedcheck._json_write import canonical_bytes
+from mixedcheck._json_write import canonical_bytes, canonical_hash
 from mixedcheck._numbers import shortest_parts
 from mixedcheck._registry import (
     REGISTRY_SCOPE_PARTS,
@@ -115,8 +115,10 @@ def validate_results(
             - The structural issues.
             - The issues of its rules (E1321, E7060 and E7061).
             - The issues of verification, in this order: E1321 at
-              ``/results_hash``, E1313 for each key that the sidecar lacks
-              and E1314 at each commitment that the data do not match.
+              ``/results_hash``, E1313 for each key that the sidecar lacks,
+              E1321 at ``/inputs/declaration/hash`` when the declaration
+              given with the data is not that of the run, and E1314 at each
+              commitment that the data do not match.
 
             A declaration that is not valid, or data that cannot be read, give
             the error of :func:`validate_declaration` or :func:`read_table`,
@@ -724,11 +726,16 @@ def _commitment_issues(
     data: Any,
     declaration: Any,
 ) -> list[Issue]:
-    """E1314 at each commitment whose key the sidecar holds and that the data
-    do not match, in the order of the commitments."""
+    """E1321 at /inputs/declaration/hash when the declaration given is not the
+    one that the document records, and E1314 at each commitment whose key the
+    sidecar holds and that the data do not match, in the order of the
+    commitments."""
     issues: list[Issue] = []
     if declaration is not None:
         declaration = validate_declaration(declaration)
+        recorded = document["inputs"].get("declaration", {}).get("hash")
+        if recorded is not None and canonical_hash(declaration, "hashable") != recorded:
+            issues.append(new_issue("E1321", pointer="/inputs/declaration/hash"))
     run = run_data(data, declaration)
     response: str | None = None
     response_known = True

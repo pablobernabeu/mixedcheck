@@ -59,9 +59,10 @@ keeps rung 0. No rule goes past the protected rung. Without a focal
 estimand, the plan has no rule, and the argument is ignored.}
 
 \item{terminal}{The terminal state for when the protected rung fails:
-'no_confirmatory_model' or 'cluster_robust_cr2', which needs nested
-grouping factors. Without a focal estimand, the plan has no terminal
-state, and the argument is ignored.}
+'no_confirmatory_model' or 'cluster_robust_cr2', which needs a
+linear mixed model with nested grouping factors and clusters on the
+factor that holds all the others. Without a focal estimand, the plan has
+no terminal state, and the argument is ignored.}
 
 \item{outcome_access}{The highest tier at which the outcome had been read
 when the plan is made: 'T0' for a plan made outcome-blind, and 'T1' or
@@ -202,12 +203,14 @@ contrasts of a categorical predictor need, as \code{freq/prime} lacks
 its contrasts, so it would leave columns of such a model out.
 \item E7314 for a focal estimand whose term is not a fixed term.
 \item E7316 for the unit of a randomised assignment that is not a grouping
-factor of the formula, other than the declared observation unit.
+factor of the formula, other than the declared observation unit when
+each row of the data is one member of it.
 \item E7311 for a protected term that cannot enter rung 0.
 \item E7312 when the declaration protects no random term.
 \item E7317 when no random intercept is identified.
 \item E7313 when identifiability.gram_rank is not available.
-\item E7309 for cluster_robust_cr2 without nested grouping factors.
+\item E7309 for cluster_robust_cr2 without nested grouping factors, and
+E7321 for it with a family other than 'gaussian'.
 }
 }
 

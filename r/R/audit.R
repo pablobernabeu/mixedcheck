@@ -74,7 +74,10 @@
 #' `read_registry()$privacy$min_count` gives. A
 #' finding of an outcome check whose decision rests on a suppressed count is
 #' suppressed as a whole, messages are rendered from the written values and
-#' labels are replaced by pseudonyms, which the sidecar maps back to them.
+#' labels of grouping factors are replaced by pseudonyms, which the sidecar maps
+#' back to them. The names of columns and the levels of categorical predictors
+#' are written as they are, so a column whose values name people should be
+#' coded before the run.
 #' Internal mode writes every value, and its documents must stay on the
 #' analyst's machine.
 #'
@@ -95,7 +98,8 @@
 #'   accepts it: the path of a JSON or YAML file or a named list.
 #' @param family `NULL`, or the name of the family of the model that will be
 #'   fitted: 'gaussian', 'binomial', 'poisson', 'negative_binomial', 'beta',
-#'   'gamma', 'inverse_gaussian' or 'cumulative'.
+#'   'gamma', 'inverse_gaussian' or 'cumulative'. `NULL` takes the family of
+#'   `plan`, when there is one.
 #' @param coding,weights,sample_columns The coding, weights and sample
 #'   columns of the model, as [formula_ir()] takes them.
 #' @param outcome_access The highest tier of checks to run: 'T0', 'T1' or
@@ -117,7 +121,8 @@
 #'   [validate_plan()] accepts it. The run's declaration hash must equal the
 #'   plan's. Its intermediate representation (IR), without the constant of
 #'   each 'mean' centring, must be the IR of a rung, which the formula of that
-#'   rung in [preregistration_text()] gives. For a plan with weights, the run
+#'   rung in [preregistration_text()] gives, and its family must be the plan's.
+#'   For a plan with weights, the run
 #'   also needs the argument `weights` set to the column that the text names,
 #'   since no formula writes the weights. The run takes the coding of the
 #'   ceiling of the plan, with any members that `coding` gives in place of the
@@ -174,7 +179,8 @@
 #'   * The error of [validate_declaration()] or [read_table()].
 #'   * E5012 for a value of a data frame that is not one of the declared
 #'     categories of its field, whether or not the formula reads its column.
-#'   * E5011 for a column that the declaration names and the data lack.
+#'   * E5011 for a column that the declaration names and the data lack, a
+#'     field of its table block included.
 #'   * The error of [formula_ir()].
 #'   * E6069 for a predictor, grouping variable, offset, weights column,
 #'     sample column, column of the observation key, column of a declared
@@ -224,12 +230,13 @@ audit <- function(data, formula, declaration = NULL, family = NULL, coding = NUL
                   weights = NULL, sample_columns = NULL, outcome_access = "T0",
                   reason = NULL, exploratory = FALSE, outcome_seen = NULL,
                   privacy = "shareable", key = NULL, plan = NULL) {
-  # Step 1: the arguments, with the coding and sample columns of the plan
-  # when the caller gives a plan and not them.
+  # Step 1: the arguments, with the coding, sample columns and family of the
+  # plan when the caller gives a plan and not them.
   if (!is.null(plan)) {
     plan <- validate_plan(plan)
     coding <- merged_coding(plan_coding(plan), coding)
     sample_columns <- sample_columns %||% plan_sample_columns(plan)
+    family <- family %||% plan[["design"]][["family"]][["name"]]
   }
   arguments <- audit_arguments(data, formula, family, coding, weights, sample_columns,
                                outcome_access, reason, exploratory, outcome_seen, privacy, key)
@@ -251,6 +258,8 @@ audit <- function(data, formula, declaration = NULL, family = NULL, coding = NUL
   # Step 4: the columns that the declaration names.
   declared_columns_present(declaration, table)
   check_declared_labels(declaration, table)
+  check_observation_unit(declaration, table)
+  check_declared_levels(declaration, table)
   # Step 5: the IR, and a response for an access to the outcome.
   ir <- build_formula_ir(arguments$formula, declaration, table, arguments$coding,
                          arguments$weights, arguments$sample_columns)
@@ -261,7 +270,7 @@ audit <- function(data, formula, declaration = NULL, family = NULL, coding = NUL
   # declaration and IR against the plan.
   outcome_blind_columns(ir, declaration)
   if (!is.null(plan)) {
-    plan_run_belongs(plan, declaration, ir)
+    plan_run_belongs(plan, declaration, ir, arguments$family)
   }
   # Step 7: the family class.
   family_class <- audit_family_class(arguments$family, ir, declaration)
@@ -321,7 +330,11 @@ audit <- function(data, formula, declaration = NULL, family = NULL, coding = NUL
   # A shareable document hashes the IR without the constants of its 'mean'
   # centrings, which are means over the design sample (documents.md, inputs).
   hashed <- if (arguments$privacy == "shareable") ir_without_means(ir) else ir
-  inputs$model <- list(formula = arguments$formula, family_class = family_class,
+  # The schema refuses the tabs and line breaks that a formula may hold as
+  # white space, and no quoted name holds one (E6004), so each is written as
+  # a space, which leaves the IR as it is.
+  inputs$model <- list(formula = gsub("[\t\n\r]", " ", arguments$formula),
+                       family_class = family_class,
                        ir_hash = canonical_hash(hashed, "hashable"))
   inputs$data <- data_commitments(data, declaration, response, arguments$key)
   document <- list(
@@ -521,8 +534,8 @@ declaration_inferred <- function(declaration, pointer) {
 # crossing lists, the observation key, the time column, assigned columns,
 # the keys of variables, derived_from, trials, exposure columns, the outcomes
 # of estimands, the primary key, the unique keys and the variables of
-# estimand terms, each place in the order of its entries and the keys of
-# variables in code-point order.
+# estimand terms, and then the fields of the table block, each place in the
+# order of its entries and the keys of variables in code-point order.
 declared_column_places <- function(declaration) {
   places <- list()
   add <- function(name, ...) {
@@ -585,6 +598,9 @@ declared_column_places <- function(declaration) {
       add(name, "estimands", i - 1L, "term")
     }
   }
+  for (i in seq_along(table[["fields"]])) {
+    add(table[["fields"]][[i]][["name"]], "table", "fields", i - 1L, "name")
+  }
   places
 }
 
@@ -619,8 +635,11 @@ check_measured_as_numbers <- function(ir, declaration, table) {
   measurement <- declared_measurement(ir, declaration)
   numeric <- c("continuous", "count", "bounded_score", "positive_duration")
   type <- table$types[match(ir$response$variable, table$keys)]
-  if (is.null(measurement) || !measurement %in% numeric || type == "number") {
+  if (is.null(measurement) || !measurement %in% numeric) {
     return(invisible())
+  }
+  if (type == "number") {
+    return(check_measured_range(ir$response$variable, measurement, declaration, table))
   }
   held <- c(string = "strings", boolean = "logical values")
   text <- sprintf(paste0("The column '%s' of 'data' holds %s, and its declared measurement '%s' ",
@@ -633,6 +652,114 @@ check_measured_as_numbers <- function(ir, declaration, table) {
     stop(text, call. = FALSE)
   }
   warning(text, call. = FALSE)
+}
+
+# A warning for an outcome of numbers that its declared measurement rules out:
+# a count that is negative or not whole, and a score outside its bounds. The
+# checks of zeros and bounds count only the values that they name, so that
+# their shares say nothing of the others.
+check_measured_range <- function(variable, measurement, declaration, table) {
+  j <- match(variable, table$keys)
+  values <- table$values[[j]]
+  values <- values[is.finite(values)]
+  variables <- declaration[["variables"]]
+  bounds <- variables[[match(variable, comparison_form(names(variables)))]][["bounds"]]
+  text <- if (measurement == "count" && any(values < 0 | values != floor(values))) {
+    "numbers that are negative or not whole, and its declared measurement is 'count'"
+  } else if (measurement == "bounded_score" && !is.null(bounds) &&
+               any(values < as.double(bounds[[1L]]) | values > as.double(bounds[[2L]]))) {
+    sprintf("scores outside its declared bounds, %s and %s",
+            format_numbers(as.double(bounds[[1L]]), FALSE)$text,
+            format_numbers(as.double(bounds[[2L]]), FALSE)$text)
+  }
+  if (!is.null(text)) {
+    warning(sprintf(paste0("The column '%s' of 'data' holds %s, so its declaration or its values ",
+                           "need correcting."), display_text(variable), text), call. = FALSE)
+  }
+  invisible()
+}
+
+# A warning for a declared unit of observation of which some member has two
+# rows or more, although each row is then one member (declarations.md,
+# observation).
+check_observation_unit <- function(declaration, table) {
+  unit <- observation_unit(declaration)
+  if (!is.null(unit) && !unit_of_rows(declaration, table, unit)) {
+    warning(sprintf(paste0("The declaration gives '%s' as the unit of observation, so that each ",
+                           "row is one member of it, but some members have several rows. Name the ",
+                           "unit whose members the rows are, or leave the unit of observation out."),
+                    display_text(unit)), call. = FALSE)
+  }
+  invisible()
+}
+
+# The name of the declared observation unit, or NULL when there is none or it
+# counts as absent.
+observation_unit <- function(declaration) {
+  unit <- declaration[["observation"]][["unit"]]
+  if (is.null(unit) || is.null(named_member(declared_units(declaration), unit)) ||
+      any(vapply(c("/observation", "/observation/unit"), declaration_inferred, NA,
+                 declaration = declaration))) {
+    return(NULL)
+  }
+  unit
+}
+
+# Whether no two rows of a table belong to one member of a declared unit.
+unit_of_rows <- function(declaration, table, unit) {
+  !anyDuplicated(label_rows(table, unit_label_columns(declaration, unit))$codes)
+}
+
+# The rows of a table that hold a value in each of the columns given by their
+# comparison forms, and a code of the combination of these values for each.
+label_rows <- function(table, columns) {
+  at <- match(columns, table$keys)
+  rows <- which(!Reduce(`|`, table$missing[at]))
+  codes <- rep(1L, length(rows))
+  for (j in at) {
+    values <- table$values[[j]][rows]
+    if (is.character(values)) {
+      values <- comparison_form(values)
+    }
+    pairs <- paste(codes, match(values, unique(values)))
+    codes <- match(pairs, unique(pairs))
+  }
+  list(rows = rows, codes = codes)
+}
+
+# A warning for each declared level of an assignment that the data contradict.
+# The level 'within_unit' is contradicted when no member of the unit has two
+# values, and leaves the checks of the assignment out. The level
+# 'between_unit' is contradicted when the column varies within the members by
+# the rule of structure.within_between. audit() reports that case as a
+# finding of assignment.constant_within_unit, and a plan has only this warning.
+check_declared_levels <- function(declaration, table, plan = FALSE) {
+  agreement <- agreement_fraction(registry_entries_by_id()[["structure.within_between"]])
+  for (level in declared_levels(declaration)) {
+    unit <- label_rows(table, unit_label_columns(declaration, level$unit))
+    column <- label_rows(table, level$column)
+    both <- intersect(unit$rows, column$rows)
+    groups <- unit$codes[match(both, unit$rows)]
+    groups <- match(groups, unique(groups))
+    values <- column$codes[match(both, column$rows)]
+    if (!anyDuplicated(groups)) {
+      next
+    }
+    found <- pooled_constancy(groups, values, agreement)
+    text <- if (level$level == "within_unit" && found$exact) {
+      paste0("each member has one value of it in the data. The level 'between_unit' describes ",
+             "such an assignment, and only that level has checks.")
+    } else if (plan && level$level == "between_unit" && !found$constant) {
+      paste0("it varies within the members in the data. The plan follows the declaration and ",
+             "has no random slope of it for that unit. Correct the level or the data.")
+    }
+    if (!is.null(text)) {
+      warning(sprintf("The declaration gives the assignment of '%s' to '%s' the level '%s', but %s",
+                      display_text(level$column), display_text(level$unit), level$level, text),
+              call. = FALSE)
+    }
+  }
+  invisible()
 }
 
 # The comparison forms of the columns that the declaration gives one of the
@@ -789,9 +916,9 @@ plan_sample_columns <- function(plan) {
 }
 
 # E7310 unless the run's declaration hash equals the plan's and its IR, with
-# each 'mean' centring as its rule, is the IR of a rung (documents.md,
-# Access log).
-plan_run_belongs <- function(plan, declaration, ir) {
+# each 'mean' centring as its rule, is the IR of a rung, and unless its
+# family is the plan's (documents.md, Access log).
+plan_run_belongs <- function(plan, declaration, ir, family) {
   declared <- if (!is.null(declaration)) canonical_hash(declaration, "hashable")
   if (!identical(declared, plan[["design"]][["declaration_hash"]])) {
     raise_issue("E7310", list(member = "declaration hash"))
@@ -802,6 +929,9 @@ plan_run_belongs <- function(plan, declaration, ir) {
   }, "")
   if (!hash %in% rungs) {
     raise_issue("E7310", list(member = "IR hash"))
+  }
+  if (!identical(family, plan[["design"]][["family"]][["name"]])) {
+    raise_issue("E7310", list(member = "family"))
   }
   invisible()
 }

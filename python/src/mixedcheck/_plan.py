@@ -16,17 +16,21 @@ from mixedcheck._audit import (
     audit,
     audit_arguments,
     audit_family_class,
+    check_declared_levels,
+    check_observation_unit,
     declared_columns_present,
+    declared_levels,
     ir_without_means,
+    observation_unit,
     outcome_blind_columns,
     response_measurement,
+    unit_of_rows,
 )
 from mixedcheck._checks import (
     TIERS,
     Run,
     Unavailable,
     agreement_fraction,
-    assignment_elements,
     declaration_inferred,
     declared_units,
     factor_keys,
@@ -289,7 +293,7 @@ def design_plan(
             - E7314 for a focal estimand whose term is not a fixed term.
             - E7316 for the unit of a randomised assignment that is not a
               grouping factor of the formula, other than the declared
-              observation unit.
+              observation unit when each row of the data is one member of it.
             - E7311 for a protected term that cannot enter rung 0.
             - E7312 when the declaration protects no random term.
             - E7317 when no random intercept is identified.
@@ -343,6 +347,8 @@ def design_plan(
         validate_declaration(declaration, minimal=True)
     table = run_data(data, declaration).table
     declared_columns_present(declaration, table.keys)
+    check_observation_unit(declaration, table)
+    check_declared_levels(declaration, table, plan=True)
     base = build_formula_ir(
         arguments.formula,
         declaration,
@@ -391,10 +397,10 @@ def design_plan(
     # The ceiling, its components and the protected set.
     ceiling = ceiling_state(base, within)
     ceiling_ir = rung_ir(ceiling, setting)
-    protected = protected_components(base, declaration, focal, within) if focal else None
+    protected = protected_components(base, declaration, focal, within, table) if focal else None
     # Rung 0 and the terms left out of it.
     restricted = identifiable_state(ceiling, setting)
-    check_protected_entered(protected, restricted.state, base, base_run)
+    check_protected_entered(protected, restricted.state, base, base_run, setting)
     if restricted.verdict is None:
         raise_issue("E7317")
     ladder = ladder_states(restricted.state, protected, setting)
@@ -643,31 +649,6 @@ def varying_within(run: Run, declaration: Any) -> dict[str, dict[str, bool]]:
     return found
 
 
-@dataclass
-class DeclaredLevel:
-    column: str
-    level: str
-    unit: str
-
-
-def declared_levels(declaration: Any) -> list[DeclaredLevel]:
-    """The declared levels of the assignments that do not count as absent, each
-    with the comparison form of its column and the name of its unit."""
-    if not isinstance(declaration, dict):
-        return []
-    assignment = declaration.get("assignment", [])
-    found = []
-    for element in assignment_elements(declaration):
-        i = next(k for k, a in enumerate(assignment) if a["column"] == element["column"])
-        level = assignment[i].get("level")
-        if level is None or declaration_inferred(
-            declaration, path_pointer("assignment", i, "level")
-        ):
-            continue
-        found.append(DeclaredLevel(comparison_form(element["column"]), level, element["unit"]))
-    return found
-
-
 # --- The ceiling and the protected set ---------------------------------------------
 
 
@@ -743,13 +724,14 @@ def protected_components(
     declaration: Any,
     focal: list[Focal],
     within: Mapping[str, Mapping[str, bool]],
+    table: ModelTable,
 ) -> list[Component]:
     """The protected components (02-decisions.md, Q3, and documents.md, The
     design section), in the order of the grouping factors of the IR: the random
     intercept of each factor that is a declared unit, then the slopes that
     focal estimands protect, in the order of the estimands."""
     units = declared_units(declaration)
-    randomised = randomisation_units(declaration)
+    randomised = randomisation_units(declaration, table)
     factor_columns: dict[str, list[str]] = {}
     for term in ir["random"]:
         factor_columns.setdefault(term["factor"], list(term["grouping"]))
@@ -831,17 +813,15 @@ class RandomisationUnit:
     index: int
 
 
-def randomisation_units(declaration: Any) -> list[RandomisationUnit]:
+def randomisation_units(declaration: Any, table: ModelTable) -> list[RandomisationUnit]:
     """The units of the randomised assignments that do not count as absent,
     each with the position of its first assignment, other than the declared
-    observation unit, of which each row is one member, so that it has no
+    observation unit when each row is one member of it, so that it has no
     random intercept."""
     if not isinstance(declaration, dict):
         return []
-    observation = declaration.get("observation", {}).get("unit")
-    if observation is not None and any(
-        declaration_inferred(declaration, p) for p in ("/observation", "/observation/unit")
-    ):
+    observation = observation_unit(declaration)
+    if observation is not None and not unit_of_rows(declaration, table, observation):
         observation = None
     units = declared_units(declaration)
     found: list[RandomisationUnit] = []
@@ -915,12 +895,32 @@ def identifiable_state(state: State, setting: Setting) -> Restricted:
 
 
 def check_protected_entered(
-    protected: list[Component] | None, state: State, base: Mapping[str, Any], base_run: Run
+    protected: list[Component] | None,
+    state: State,
+    base: Mapping[str, Any],
+    base_run: Run,
+    setting: Setting,
 ) -> None:
     """E7311 for the first protected component that rung 0 lacks. The reason
     names the first column of its fixed term that is 0 in every row of the
     design sample, as a declared category or a combination of levels without
-    rows gives, since the slope then fails for that column alone."""
+    rows gives, since the slope then fails for that column alone. Otherwise it
+    names the first grouping factor without whose random effects the design
+    would identify the component, as subject:cond is for a slope of cond by
+    subject."""
+
+    def beside(component: Component) -> str | None:
+        candidate = copy_state(state)
+        s = next(x for x in candidate if x.factor == component.factor)
+        s.intercept = True
+        if component.variables:
+            s.slopes.append(term_name_of(component.variables))
+            s.slope_variables.append(list(component.variables))
+        for other in [x for x in candidate if x.intercept and x is not s]:
+            rest = [x for x in candidate if x is not other]
+            if identifiability_verdict(rung_ir(rest, setting), setting) != "not_identified":
+                return other.factor
+        return None
 
     def empty_column(variables: list[str]) -> str | None:
         terms = [{v["variable"] for v in term["variables"]} for term in base["fixed"]["terms"]]
@@ -938,15 +938,24 @@ def check_protected_entered(
             present = any(set(v) == set(component.variables) for v in s.slope_variables)
         if not present:
             empty = empty_column(component.variables)
+            other = beside(component) if empty is None else None
+            reason = "the design does not identify it"
+            if empty is not None:
+                reason = (
+                    f"its column '{display_text(empty)}' is 0 in every row: drop the category that "
+                    "has no rows, or recode the combinations of levels that have rows as one factor"
+                )
+            elif other is not None:
+                reason = (
+                    "the design identifies it only without the random effects of "
+                    f"'{display_text(other)}'"
+                )
             raise_issue(
                 "E7311",
                 {
                     "term": term_name_of(component.variables) if component.variables else "1",
                     "factor": component.factor,
-                    "reason": "the design does not identify it"
-                    if empty is None
-                    else f"its column '{empty}' is 0 in every row: drop the category that has no "
-                    "rows, or recode the combinations of levels that have rows as one factor",
+                    "reason": reason,
                 },
             )
 
@@ -1175,16 +1184,20 @@ def ceiling_section(
     IR, its verdict, the random terms left out of rung 0 and, for each grouping
     factor, the counts that a shareable audit of the ceiling writes."""
     verdict = identifiability_verdict(ir, setting)
-    results = audit(
-        data,
-        rung_formula(state, setting),
-        setting.declaration,
-        family=arguments.family,
-        coding=setting.raw_coding,
-        weights=arguments.weights,
-        sample_columns=setting.sample_columns,
-        key=PLAN_KEY,
-    )
+    # The audit reads the same data and declaration, so its warnings are those
+    # that the plan has given.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        results = audit(
+            data,
+            rung_formula(state, setting),
+            setting.declaration,
+            family=arguments.family,
+            coding=setting.raw_coding,
+            weights=arguments.weights,
+            sample_columns=setting.sample_columns,
+            key=PLAN_KEY,
+        )
     findings = results.document["findings"]
 
     def find(check: str, scope: dict[str, str]) -> dict[str, Any]:

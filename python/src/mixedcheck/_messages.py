@@ -16,6 +16,9 @@ _PLACEHOLDER = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 # The double 10^15, from which a real renders in scientific notation.
 SCIENTIFIC_FROM = 1e15
 
+# The longest list of names that a message writes in full, in code points.
+MAX_NAMES_LENGTH = 2000
+
 
 def render_message(
     entry: Mapping[str, Any],
@@ -95,12 +98,24 @@ def render_message_argument(
 def names_text(x: Iterable[str]) -> str:
     """Names or labels, each in single quotation marks after display escaping,
     joined by ', ' except the last two, which are joined by ' and ', or
-    'none'."""
+    'none'. A list of more than 2,000 characters ends with the number of the
+    names that it leaves out, so that a message stays within the limit of the
+    results schema. The statistic holds every name."""
     quoted = ["'" + display_text(value, limit=None) + "'" for value in x]
     if not quoted:
         return "none"
     if len(quoted) == 1:
         return quoted[0]
+    shown = 0
+    length = -2
+    for text in quoted:
+        length += len(text) + 2
+        if length > MAX_NAMES_LENGTH:
+            break
+        shown += 1
+    shown = max(1, shown)
+    if shown < len(quoted):
+        return ", ".join(quoted[:shown]) + " and " + str(len(quoted) - shown) + " more"
     return ", ".join(quoted[:-1]) + " and " + quoted[-1]
 
 

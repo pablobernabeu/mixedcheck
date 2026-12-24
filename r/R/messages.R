@@ -76,6 +76,9 @@ render_message_argument <- function(arg, entry, scope, values) {
 
 # Names or labels, each in single quotation marks after display escaping,
 # joined by ', ' except the last two, which are joined by ' and ', or 'none'.
+# A list of more than 2,000 characters ends with the number of the names that
+# it leaves out, so that a message stays within the limit of the results
+# schema. The statistic holds every name.
 names_text <- function(x) {
   count <- length(x)
   if (!count) {
@@ -84,6 +87,11 @@ names_text <- function(x) {
   quoted <- paste0("'", vapply(x, display_text, "", limit = NA, USE.NAMES = FALSE), "'")
   if (count == 1L) {
     return(quoted)
+  }
+  shown <- max(1L, sum(cumsum(nchar(quoted, "chars") + 2) - 2 <= 2000))
+  if (shown < count) {
+    return(paste0(paste(quoted[seq_len(shown)], collapse = ", "), " and ",
+                  format_integer(count - shown), " more"))
   }
   paste0(paste(quoted[-count], collapse = ", "), " and ", quoted[count])
 }

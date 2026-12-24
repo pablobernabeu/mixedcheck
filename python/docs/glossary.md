@@ -273,7 +273,9 @@ The degrees of freedom between the levels of a
 its levels that remain after the fixed effects. The 24 participants of
 'Get started' leave 22 once the intercept and the age group, which are constant
 within participants, are taken out. An effect assigned to whole units, such as
-schools, rests on these degrees of freedom of the assigned unit. When none
+schools, rests on these degrees of freedom of the assigned unit. When the effect
+varies within a coarser factor, such as an arm assigned to classes within
+schools, it has fewer, because the comparison stays within the schools. When none
 remain, the variance of the factor's random intercept is not identified under
 restricted maximum likelihood. See
 [Building the plan](getting-started.md#building-the-plan) in 'Get started' and
@@ -356,8 +358,8 @@ can express. See [Engines](getting-started.md#engines) in 'Get started'.
 ## Error catalogue
 
 The error catalogue is the list of codes that both packages give for the same
-problem, each with its message, such as E7310 for an audit whose declaration or
-model its plan does not record. An error of mixedcheck is a
+problem, each with its message, such as E7310 for an audit whose declaration,
+model or family its plan does not record. An error of mixedcheck is a
 [`MixedcheckError`][mixedcheck.MixedcheckError] and a warning a
 [`MixedcheckWarning`][mixedcheck.MixedcheckWarning]. The attribute `issues` of
 either holds its issues, each with a code, a message and, where the code has
@@ -917,7 +919,7 @@ results of [`audit()`][mixedcheck.audit] shows the scope of each finding.
 
 A sensitivity analysis repeats an analysis under another reasonable choice,
 such as a simpler model, to show how far the results depend on that choice. For
-a plan with a [focal estimand](#focal-estimand),
+a plan with a [focal estimand](#focal-estimand) and two rungs or more,
 [`preregistration_text()`][mixedcheck.preregistration_text] states that the
 rung that the [stopping rule](#stopping-rule) selects will be reported with the
 protected rung and the adjacent rung as sensitivity analyses declared in

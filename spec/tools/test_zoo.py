@@ -67,6 +67,7 @@ CORPUS_ONLY: list[tuple[str, str, str | None, list[str]]] = [
     ("identifiability.residual_confounding", "bernoulli", None, ["identifiability-028"]),
     ("identifiability.residual_confounding", "coding_dependent", None, ["identifiability-027"]),
     ("identifiability.residual_confounding", "overdispersion", None, ["identifiability-029"]),
+    ("identifiability.residual_confounding", "shared_effects", None, ["identifiability-041"]),
     ("keys.duplicates", "missing_key", None, ["keys-004", "privacy-035"]),
     ("outcome.boundary_shares", "at_bounds", None, ["outcome-019", "outcome-024"]),
     ("outcome.boundary_shares", "!declaration_missing", None, ["outcome-020"]),

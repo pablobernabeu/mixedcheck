@@ -2239,7 +2239,7 @@
         "findings": [
           {
             "check": "identifiability.residual_confounding",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "item", "term": "1 | item"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -2256,7 +2256,7 @@
           },
           {
             "check": "identifiability.residual_confounding",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "1 | subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -2273,7 +2273,7 @@
           },
           {
             "check": "identifiability.residual_confounding",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject:item", "term": "1 | subject:item"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -2284,6 +2284,7 @@
               "correlated": {"kind": "boolean", "value": false},
               "intercept_alone": {"kind": "boolean", "value": true},
               "pattern_terms": {"kind": "names", "value": ["1 | subject:item"]},
+              "patterns": {"kind": "category", "value": "independent"},
               "replicated_cells": {"kind": "count", "value": 0, "count_class": "person"}
             },
             "support": {"rows": {"value": 6}, "contributors": {"basis": "grouping_factors", "distinct": {"value": 2}, "dominated": true}}
@@ -2292,7 +2293,7 @@
         "shareable": [
           {
             "check": "identifiability.residual_confounding",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "item", "term": "1 | item"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -2309,7 +2310,7 @@
           },
           {
             "check": "identifiability.residual_confounding",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "1 | subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -2326,7 +2327,7 @@
           },
           {
             "check": "identifiability.residual_confounding",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject:item", "term": "1 | subject:item"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -2337,6 +2338,7 @@
               "correlated": {"kind": "boolean", "value": false},
               "intercept_alone": {"kind": "boolean", "value": true},
               "pattern_terms": {"kind": "names", "value": ["1 | subject:item"]},
+              "patterns": {"kind": "category", "value": "independent"},
               "replicated_cells": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}}
             },
             "support": {"rows": {"value": null, "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count"}}, "contributors": {"basis": "grouping_factors", "distinct": {"value": null, "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count"}}, "dominated": true}}
@@ -3545,7 +3547,7 @@
           },
           {
             "check": "identifiability.residual_confounding",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "1 | subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3598,7 +3600,7 @@
           },
           {
             "check": "identifiability.residual_confounding",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {"factor": "subject", "term": "1 | subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4811,7 +4813,7 @@
         "findings": [
           {
             "check": "identifiability.gram_rank",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4885,7 +4887,7 @@
         "shareable": [
           {
             "check": "identifiability.gram_rank",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4974,7 +4976,7 @@
         "findings": [
           {
             "check": "identifiability.gram_rank",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5032,7 +5034,7 @@
         "shareable": [
           {
             "check": "identifiability.gram_rank",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5553,7 +5555,7 @@
         "findings": [
           {
             "check": "identifiability.gram_rank",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5572,7 +5574,7 @@
         "shareable": [
           {
             "check": "identifiability.gram_rank",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},

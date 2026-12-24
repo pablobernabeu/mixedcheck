@@ -205,6 +205,7 @@ test_that("a block counts as included only when the fixed part separates its lev
                    list("pair"))
   expect_identical(values(data, "y ~ arm + region * pair + (1 | school)", declared)$missing_blocks,
                    list())
+})
 
 test_that("a random term covers the unit when its columns span an intercept", {
   # Three classes of four rows, with z = 5 - x, so that x + z is constant, and

@@ -1,5 +1,5 @@
 id: identifiability.gram_rank
-version: 1
+version: 2
 title: Identifiability of the covariance parameters
 tier: T0
 summary: >-
@@ -12,7 +12,10 @@ summary: >-
   classes, the check uses the unprojected bases on the latent scale without the
   residual, which gives a necessary condition only, so the verdict is then
   necessary_condition_met rather than identified (02-decisions.md, Q3). The
-  space spanned by the eigenvectors of the vanishing eigenvalues names the
+  columns of each correlated term enter through a nearly orthogonal basis, on
+  which the rank does not depend, so that the verdict is the same for a
+  predictor far from 0, such as a calendar year, and for its centred version.
+  The space spanned by the eigenvectors of the vanishing eigenvalues names the
   parameters that the design confounds.
 reads: [formula, grouping_factors, predictors]
 fitted_model: false
@@ -42,25 +45,23 @@ statistics:
     suppress_with: [smallest_eigenvalue]
     definition: >-
       parameters minus the number of vanishing parameters minus the number of
-      eigenvalues of C at or below rank_tolerance. For the gaussian family
-      class, let X be the fixed-effects columns that the sequential rule keeps,
+      eigenvalues of C at or below rank_tolerance, for the covariance
+      parameters of the columns of Z. For the gaussian family class, let X be
+      the fixed-effects columns that the sequential rule keeps,
       P = I - X(X'X)^-1 X', Z the random-effects matrix of the IR on the design
-      sample with each column of a random term, in every level, divided by its
-      largest absolute value over the design sample unless it is 0 in every
-      row, D the residual basis, which is I without weights and diag(m/w) for
-      weights w with m the smallest weight, diag(1/w) divided by its largest
-      element, and W = Z'PZ. For other family classes, W = Z'Z, and the
-      residual and the weights are left out. The divisions keep the products
-      below from overflowing or underflowing, and they change M to SMS for a
-      diagonal matrix S with positive elements, which leaves C, the vanishing
-      test and the verdict unchanged. Each covariance parameter k has a
-      symmetric basis matrix A_k over the columns of Z: 1 at the diagonal
-      position of the column in every level of the term's factor for a
-      variance, and 1 at the two positions of the pair of columns in every
-      level for a covariance. The Gram matrix M has M_kl = tr(A_k W A_l W) for
-      covariance parameters, M_ks = tr(A_k Z'PDPZ) between a covariance
-      parameter and the residual, and M_ss = tr(PDPD), which is n - rank(X)
-      without weights, with n the number of rows of the design sample. With
+      sample with the columns of each random term replaced by its working
+      columns (registry.md, Terms), which leave the rank unchanged, D the
+      residual basis, which is I without weights and diag(m/w) for weights w
+      with m the smallest weight, diag(1/w) divided by its largest element, and
+      W = Z'PZ. For other family classes, W = Z'Z, and the residual and the
+      weights are left out. Each covariance parameter k has a symmetric basis
+      matrix A_k over the columns of Z: 1 at the diagonal position of the
+      column in every level of the term's factor for a variance, and 1 at the
+      two positions of the pair of columns in every level for a covariance. The
+      Gram matrix M has M_kl = tr(A_k W A_l W) for covariance parameters,
+      M_ks = tr(A_k Z'PDPZ) between a covariance parameter and the residual, and
+      M_ss = tr(PDPD), which is n - rank(X) without weights, with n the number
+      of rows of the design sample. With
       weights, let Q be an orthonormal basis of the span of X, H = QQ', d_r
       the diagonal elements of D, A the rows r with H_rr above 1/2 and B the
       others. M_ss, the sum of d_r d_s P_rs^2 over the pairs of rows, is the
@@ -75,10 +76,12 @@ statistics:
       weight is the smallest, as a row does that a factor of the fixed part
       isolates. For a level L of the factor of its term, A_kL is the part of
       A_k at the columns of Z in level L, so that A_k is the sum of the A_kL
-      over the levels. The level ratio of a covariance parameter k in L is
-      tr(A_kL W A_kL W) divided by tr(A_kL Z'Z A_kL Z'Z), the same element of
-      its unprojected basis in L, for each level where the latter is not 0,
-      and its cancellation ratio is M_kk divided by T_k, the sum of
+      over the levels. For w_cL and s_cL the diagonal elements of W and of Z'Z
+      at the column c in L, the level ratio of a covariance parameter k in L is
+      the smaller of w_cL / s_cL over its two columns, or that of its one column
+      for a variance, for each level where no s_cL is 0. This share of the sum
+      of squares that P keeps is 0 exactly when P takes the basis of k in L to
+      0. The cancellation ratio of k is M_kk divided by T_k, the sum of
       tr(A_kL W A_kL W) over the levels. A covariance parameter vanishes when
       no level gives it a level ratio, when its largest level ratio is at or
       below rank_tolerance, so that P takes its basis to 0 in every level, or
@@ -96,8 +99,8 @@ statistics:
       scaled to C_kl = M_kl / sqrt(M_kk M_ll). Its eigenvalues and
       eigenvectors are computed in one call of LAPACK's solver for symmetric
       matrices, through eigen(symmetric = TRUE) in R and numpy.linalg.eigh in
-      Python, which differ in rounding, and confounded_parameters takes its
-      eigenvectors from the same call.
+      Python, which differ in rounding, and vanishing_parameters and
+      confounded_parameters take their eigenvectors from the same call.
   verdict:
     kind: category
     values: [identified, necessary_condition_met, not_identified]
@@ -109,7 +112,8 @@ statistics:
     kind: real
     definition: >-
       The smallest eigenvalue of C, a scale-free index of how close the design
-      comes to confounding parameters. It is a heuristic, absent when C is
+      comes to confounding parameters, the same for a term 1 + x and for its
+      form 1 + (x - c) with a constant c. It is a heuristic, absent when C is
       empty, which the verdict does not read. Its rounding error, from the
       sums of W, grows with the rows of the design sample and is relative to
       the norm of C, at least 1, rather than to the eigenvalue
@@ -126,20 +130,45 @@ statistics:
   vanishing_parameters:
     kind: names
     definition: >-
-      The vanishing parameters, which the fixed effects absorb, named as the
-      IR names them (ir.md, Covariance parameters) in their IR order.
+      The covariance parameters of the IR that the fixed effects absorb, or
+      whose columns are 0, named as the IR names them (ir.md, Covariance
+      parameters) in their IR order, with an empty list when rank equals
+      parameters. A symmetric matrix N of the coefficients of a term's
+      parameters gives the matrix UNU' of those of the columns of Z, for U the
+      matrix of rank for the term, or I for a term with one column. For a
+      parameter k of the IR, let u_l be sqrt(M_ll) times the element of its
+      image at the parameter l of C, and v_1, ..., v_r an orthonormal basis of
+      the eigenvectors of C whose eigenvalues are at or below rank_tolerance.
+      k is absorbed when the norm of u minus its projection onto v_1, ..., v_r
+      is at most null_loading times the norm of u, so that P takes its basis to
+      0. For a term with one column, these are the vanishing parameters of
+      rank.
   confounded_parameters:
     kind: names
     definition: >-
-      The parameters k of C with sqrt(d_k) at least null_loading times the
-      largest sqrt(d_j), where d_k is the sum of v_ik squared over an
-      orthonormal basis v_1, ..., v_r of the eigenvectors of C whose
-      eigenvalues are at or below rank_tolerance, the diagonal of the
-      projector onto their span, named as the IR names them in their IR order.
-      The projector does not depend on the basis chosen, so that every
-      confounded parameter is named however the eigenvalues at rounding level
-      are ordered. The list is empty when no eigenvalue is at or below
-      rank_tolerance.
+      The other covariance parameters of the IR that have a coefficient other
+      than 0 in a linear combination of the bases of the parameters that is 0,
+      named as the IR names them in their IR order, with an empty list when
+      rank equals parameters. The matrices B = U^-1 N U^-1' give the
+      coefficients of the IR's parameters for those of the columns of Z, so
+      that the combinations are the images under B of the vanishing parameters
+      of rank and of the eigenvectors v_i of vanishing_parameters, each element
+      v_il divided by sqrt(M_ll). With d_l the sum of v_il squared over i, the
+      diagonal of the projector onto the span of the v_i, the elements at l
+      count as 0 when sqrt(d_l) is less than null_loading times the largest
+      sqrt(d_j). For b_kl the coefficient of k in the image of l and c_kl the
+      same coefficient with the absolute values of the elements of U^-1, k has
+      a coefficient other than 0 when |b_kl| exceeds rank_tolerance times c_kl
+      for a vanishing parameter l of rank, or when the root of the sum over i
+      of the squares of the sums over l of b_kl v_il / sqrt(M_ll) exceeds
+      rank_tolerance times the sum over l of c_kl sqrt(d_l) / sqrt(M_ll).
+      U^-1 is computed by back-substitution, in which a sum counts as 0 when it
+      is at most rank_tolerance times the sum of the absolute values of its
+      terms. These comparisons tell a coefficient that cancels from one that is
+      small in its units, as that of the residual is beside those of an
+      intercept and a slope of a predictor far from 0, and they do not depend
+      on the basis chosen, so that every confounded parameter is named however
+      the eigenvalues at rounding level are ordered.
 thresholds: {}
 parameters:
   rank_tolerance:
@@ -156,13 +185,13 @@ parameters:
       family class, p the number of kept columns of X, X_s those columns each
       divided by its largest absolute value, Q and R the factors of the QR
       decomposition of X_s, with its columns in the order of R, and
-      eta = ||Q'Q - I||_F + p (ceil(log2(n)) + 1) e + (||X_s - QR||_F +
-      (p + 2)(1 + sqrt(p)) e ||X_s||_F) / sigma, for sigma the smallest
-      singular value of R, each computed, with the elements of Q'Q summed
-      pairwise over the rows. eta bounds the 2-norm of QQ' minus the
-      projector onto the span of X, by Wedin's theorem, and grows with the
-      condition of X_s.
-      Otherwise p = eta = 0. For a level L of a random term, let n_L be its
+      eta = eta_1 + eta_2 for eta_1 = ||Q'Q - I||_F + p (ceil(log2(n)) + 1) e
+      and eta_2 = (||X_s - QR||_F + (p + 2)(1 + sqrt(p)) e ||X_s||_F) / sigma,
+      for sigma the smallest singular value of R, each computed, with the
+      elements of Q'Q summed pairwise over the rows. eta bounds the 2-norm of
+      QQ' minus the projector onto the span of X, by Wedin's theorem, and grows
+      with the condition of X_s.
+      Otherwise p = eta_1 = eta_2 = eta = 0. For a level L of a random term, let n_L be its
       rows, h_L the sum of the squares of the rows of Q in L, or 0, h the
       largest h_L over the levels of all random terms and alpha_L =
       e (n_L (1 + 2 sqrt(h_L h)) + (p + 2) h_L + 3) / 2. An element of W
@@ -182,8 +211,8 @@ parameters:
       a level L, let delta_L = 2 alpha_L + eta, omega_c the computed diagonal
       element of W of c in L, or 0 when it is negative, plus delta_L s_cL,
       and mu the sum over the blocks (x, y) of A_k of sqrt(omega_x s_yL).
-      tr(A_kL W A_kL W) lies within 3 delta_L mu^2, a level ratio r with
-      unprojected element u within delta_L (3 mu^2 / u + |r|), the largest
+      tr(A_kL W A_kL W) lies within 3 delta_L mu^2, a level ratio r within
+      g + 2 eta_2 sqrt(|r| + g) + eta_2^2 for g = 2 alpha_L + eta_1, the largest
       level ratio within the largest of these, and T_k within V_k, the sum of
       3 delta_L mu^2 over the levels plus e J times the sum of the absolute
       values of the elements. The cancellation ratio c
@@ -215,8 +244,10 @@ parameters:
     value: 0.000001
     definition: >-
       The share of the largest square root of a diagonal element of the
-      projector at or above which a parameter belongs to the confounded
-      set.
+      projector onto the eigenvectors of the vanishing eigenvalues below which
+      their elements at a parameter count as 0 (confounded_parameters), and the
+      share of the norm of the image of a parameter at or below which its part
+      outside their span does (vanishing_parameters).
     sources:
       - kind: convention
         citation: Set by this project for registry 0.1.0.

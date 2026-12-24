@@ -58,6 +58,6 @@ The helpers of R/zoo.R build the expectations:
 | zoo_count_class(), zoo_sample() | the class to which a by_unit count resolves and the support of the findings on one sample |
 | zoo_order() | the order of findings of documents.md (Findings) |
 
-zoo_gram_reference holds the values of smallest_eigenvalue that the design states to seven significant digits, and regenerate.R fails when the value that a definition writes differs from its reference by more than 5e-8, so that a change to zoo_gram() that would move an expectation shows as a failure rather than as a regenerated file.
+zoo_gram_reference holds the values of smallest_eigenvalue that a separate computation gives to seven significant digits, and regenerate.R fails when the value that a definition writes differs from its reference by more than 5e-8, so that a change to zoo_gram() that would move an expectation shows as a failure rather than as a regenerated file.
 
 The writers format no string with sprintf(), format(), formatC(), encodeString(), print() or cat(), which escape non-ASCII characters under the C locale. Strings are built from code points with intToUtf8(), records are joined with paste0() and written as bytes with writeBin(), and numbers are written by the integer arithmetic above, the reals of expected.json with 12 significant digits and those of the declarations with the 17 that give back the double.

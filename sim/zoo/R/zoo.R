@@ -472,8 +472,12 @@ zoo_range <- function(x) {
 # The Gram matrix of identifiability.gram_rank for a design without weights
 # (registry.md). X holds the fixed-effects columns,
 # terms the random terms in IR order, each a list with factor, the level of
-# each row, and columns, the matrix of the term's columns. Returns the number
-# of parameters, the vanishing ones and the smallest eigenvalue of C.
+# each row, and columns, the matrix of the term's columns, which an
+# orthogonal basis from qr() replaces when there are several, as the working
+# columns of registry.md do, with 0 for a column that depends on the others.
+# The means that these lose in the levels in the span of X change no value.
+# Returns the number of parameters, the vanishing ones and the smallest
+# eigenvalue of C.
 zoo_gram <- function(X, terms, gaussian = TRUE, tolerance = 1e-10) {
   X <- as.matrix(X)
   n <- nrow(X)
@@ -484,6 +488,11 @@ zoo_gram <- function(X, terms, gaussian = TRUE, tolerance = 1e-10) {
     columns <- as.matrix(term$columns)
     levels <- sort(unique(term$factor), method = "radix")
     q <- ncol(columns)
+    if (q > 1L) {
+      decomposition <- qr(columns)
+      columns <- qr.Q(decomposition)
+      columns[, seq_len(q) > decomposition$rank] <- 0
+    }
     position <- matrix(0L, q, length(levels))
     block <- matrix(0, n, q * length(levels))
     for (l in seq_along(levels)) {
@@ -517,6 +526,7 @@ zoo_gram <- function(X, terms, gaussian = TRUE, tolerance = 1e-10) {
     A
   }
   product <- function(A, B, V) sum((A %*% V) * t(B %*% V))
+  share <- function(l) if (W0[l, l] > 0) W[l, l] / W0[l, l] else NA
   K <- length(parameters)
   A <- lapply(parameters, function(p) basis(p$a, p$b))
   M <- matrix(0, K + gaussian, K + gaussian)
@@ -530,12 +540,12 @@ zoo_gram <- function(X, terms, gaussian = TRUE, tolerance = 1e-10) {
   vanishing <- logical(K + gaussian)
   for (k in seq_len(K)) {
     p <- parameters[[k]]
-    within <- vapply(seq_along(p$a), function(l) {
+    ratios <- vapply(seq_along(p$a), function(l) min(share(p$a[l]), share(p$b[l])), 0)
+    ratios <- ratios[!is.na(ratios)]
+    total <- sum(vapply(seq_along(p$a), function(l) {
       AL <- basis(p$a[l], p$b[l])
-      c(product(AL, AL, W), product(AL, AL, W0))
-    }, numeric(2))
-    ratios <- within[1L, within[2L, ] != 0] / within[2L, within[2L, ] != 0]
-    total <- sum(within[1L, ])
+      product(AL, AL, W)
+    }, 0))
     vanishing[k] <- length(ratios) == 0L || max(ratios) <= tolerance ||
       total <= 0 || M[k, k] / total <= tolerance
   }
@@ -548,23 +558,23 @@ zoo_gram <- function(X, terms, gaussian = TRUE, tolerance = 1e-10) {
        smallest_eigenvalue = if (length(values)) min(values) else NULL)
 }
 
-# The values of smallest_eigenvalue that section 4 of the design gives, to
-# seven significant digits, for the directories whose design states one.
-# regenerate.R --check compares the value that each present definition
+# The values of smallest_eigenvalue that a computation apart from this file
+# gives, to seven significant digits, for the directories whose design states
+# one. regenerate.R --check compares the value that each present definition
 # writes with its reference, so that a change to zoo_gram() that would move
 # an expectation shows as a failure here rather than as a regenerated file.
 zoo_gram_reference <- c(
   Z01 = 0.7854654, Z01N = 0.4167159, Z02 = 0.2755653, Z02N = 0.2870861, Z03 = 0.7854654,
-  Z04N = 0.08780482, Z05N = 0.06262614, Z06 = 0.6755572, Z06N = 0.1376835,
-  Z07N = 0.02085748, Z08 = 0.8877278, Z08N = 0.7156568, Z09 = 0.8877278,
+  Z04N = 0.08780482, Z05N = 0.5577293, Z06 = 0.6755572, Z06N = 0.1376835,
+  Z07N = 0.2098963, Z08 = 0.8877278, Z08N = 0.7156568, Z09 = 0.8877278,
   Z10 = 0.5322493, Z10N = 0.6889145, Z12 = 0.2928932, Z12N = 0.2928932,
   Z13 = 0.5499648, Z13N = 0.5507501, Z14 = 0.5268398, Z14N = 0.5232687,
   Z15 = 0.6666667, Z15N = 0.6837722, Z16 = 0.8015811, Z16N = 0.8015811,
-  Z17 = 0.06961268, Z17N = 0.06854609, Z18 = 0.3361072, Z18N = 0.3361072,
+  Z17 = 0.9980228, Z17N = 1, Z18 = 0.3361072, Z18N = 0.3361072,
   Z20 = 0.5310240, Z20N = 0.5370900, Z21 = 1, Z21N = 0.6094333, Z22 = 0.8130106,
   Z22N = 0.4295899, Z24 = 0.9254644, Z25 = 0.7346276, Z25N = 0.7346276, Z27 = 1,
-  Z27N = 1, Z28 = 0.2928932, Z29 = 0.007362356, Z29N = 0.007362356, Z30 = 0.04236970,
-  Z30N = 0.06144329
+  Z27N = 1, Z28 = 0.2928932, Z29 = 0.5128777, Z29N = 0.5128777, Z30 = 0.6309384,
+  Z30N = 0.5682122
 )
 
 # icc and within_share of structure.within_between for one numeric column,

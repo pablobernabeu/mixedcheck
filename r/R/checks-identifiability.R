@@ -23,9 +23,9 @@ audit_check_identifiability_gram_rank <- function(run, entry, elements) {
   tolerance <- json_number_values(parameters[["rank_tolerance"]][["value"]])
   null_loading <- json_number_values(parameters[["null_loading"]][["value"]])
   gaussian <- run$family_class == "gaussian"
-  scaled <- scaled_random_columns(run)
   q <- NULL
   eta <- 0
+  angle <- 0
   if (gaussian) {
     kept <- run$x[, run$x_kept, drop = FALSE]
     if (ncol(kept)) {
@@ -35,20 +35,23 @@ audit_check_identifiability_gram_rank <- function(run, entry, elements) {
       }
       decomposition <- qr(kept, LAPACK = TRUE)
       q <- qr.Q(decomposition)
-      eta <- projector_error(kept, decomposition, q)
+      error <- projector_error(kept, decomposition, q)
+      eta <- error$eta
+      angle <- error$angle
     }
   }
+  scaled <- scaled_random_columns(run, q, tolerance)
   zq <- if (is.null(q)) NULL else as.matrix(Matrix::crossprod(scaled$z, q))
   n <- nrow(scaled$z)
   p <- if (is.null(q)) 0L else ncol(q)
-  found <- gram_of_bases(scaled, zq, bases, level_margins(scaled, q), eta)
+  found <- gram_of_bases(scaled, zq, bases, level_margins(scaled, q), eta, angle)
   gram <- found$gram
   bound <- found$bound
   names <- bases$names
   largest <- found$largest
-  # A covariance parameter vanishes when its largest level ratio, or its
-  # cancellation ratio, is at or below the tolerance, or when no level
-  # holds a part of its unprojected basis.
+  # A parameter of the terms in the basis of scaled_random_columns() vanishes
+  # when its largest level ratio, or its cancellation ratio, is at or below
+  # the tolerance, or when no level holds a part of its unprojected basis.
   cancellation <- diag(gram) / found$level_sums
   vanishing <- is.na(largest) | largest <= tolerance | diag(gram) <= tolerance * found$level_sums
   held <- !is.na(largest)
@@ -69,23 +72,25 @@ audit_check_identifiability_gram_rank <- function(run, entry, elements) {
   total <- length(names)
   others <- which(!vanishing)
   eigenvalues <- numeric(0)
-  confounded <- character(0)
+  scale <- numeric(0)
+  vectors <- matrix(0, 0L, 0L)
   if (length(others)) {
     scale <- sqrt(diag(gram)[others])
     scaled_gram <- gram[others, others, drop = FALSE] / outer(scale, scale)
     decomposition <- eigen(scaled_gram, symmetric = TRUE)
     eigenvalues <- decomposition$values
-    null <- eigenvalues <= tolerance
-    if (any(null)) {
-      loadings <- sqrt(rowSums(decomposition$vectors[, null, drop = FALSE]^2))
-      confounded <- names[others][loadings >= null_loading * max(loadings)]
-    }
+    vectors <- decomposition$vectors
     values <- c(values, eigenvalues)
     bounds <- c(bounds, rep(eigenvalue_bound(gram[others, others, drop = FALSE],
                                              bound[others, others, drop = FALSE],
                                              scaled_gram, eigenvalues), length(eigenvalues)))
   }
-  rank <- total - sum(vanishing) - sum(eigenvalues <= tolerance)
+  null <- eigenvalues <= tolerance
+  rank <- total - sum(vanishing) - sum(null)
+  unidentified <- if (rank < total) {
+    unidentified_parameters(scaled, vanishing, scale, vectors[, null, drop = FALSE], tolerance,
+                            null_loading)
+  }
   verdict <- if (rank < total) {
     "not_identified"
   } else if (gaussian) {
@@ -97,8 +102,8 @@ audit_check_identifiability_gram_rank <- function(run, entry, elements) {
     parameters = total,
     rank = rank,
     verdict = verdict,
-    vanishing_parameters = names[vanishing],
-    confounded_parameters = confounded
+    vanishing_parameters = names[unidentified$vanishing],
+    confounded_parameters = names[unidentified$confounded]
   )
   if (length(eigenvalues)) {
     statistics$smallest_eigenvalue <- min(eigenvalues)
@@ -117,6 +122,8 @@ audit_check_identifiability_gram_rank <- function(run, entry, elements) {
 # ||X - QR||_F of the decomposition, with X in the order of the columns of
 # R, plus (p + 2)(1 + sqrt(p)) e ||X||_F for its computation and the
 # rounding of the scaling of X, divided by the smallest singular value of R.
+# This last part, which bounds the distance of the span of Q from that of X,
+# is also returned as angle.
 projector_error <- function(kept, decomposition, q) {
   e <- 2^-52
   n <- nrow(kept)
@@ -130,8 +137,8 @@ projector_error <- function(kept, decomposition, q) {
   }
   residual <- kept[, decomposition$pivot, drop = FALSE] - q %*% r
   smallest <- min(svd(r, nu = 0L, nv = 0L)$d)
-  sqrt(sum(departure^2)) + p * (ceiling(log2(n)) + 1) * e +
-    (sqrt(sum(residual^2)) + (p + 2) * (1 + sqrt(p)) * e * sqrt(sum(kept^2))) / smallest
+  angle <- (sqrt(sum(residual^2)) + (p + 2) * (1 + sqrt(p)) * e * sqrt(sum(kept^2))) / smallest
+  list(eta = sqrt(sum(departure^2)) + p * (ceiling(log2(n)) + 1) * e + angle, angle = angle)
 }
 
 # The sum of a vector by pairwise summation: the sums of its elements in
@@ -211,34 +218,209 @@ compared_values <- function(values, bounds) {
 # levels of a random term are split into chunks, 32 MB of doubles.
 gram_chunk_elements <- 2^22
 
-# Z with each column of a random term, in every level, divided by the
-# largest absolute value of that column over the design sample, or left as
-# it is when the column is 0 in every row, so that no product of its values
-# overflows or underflows. The bases of a term's parameters cover all its
-# levels alike, so the scaling multiplies the Gram matrix on both sides by a
-# positive diagonal matrix, which leaves C and the vanishing ratios
-# unchanged. Returns z, for each random term the positions in Z of each of
-# its columns in level order (positions), and the scaled values of its
-# columns in each row with the level of the row (terms).
-scaled_random_columns <- function(run) {
-  z <- run$z
-  divisor <- rep(1, ncol(z))
+# Z with the columns of each random term replaced, in every level, by others
+# that have the same rank, for q an orthonormal basis Q of the span of X or
+# NULL. Each column is divided by its largest absolute value over the design
+# sample, or left as it is when it is 0 in every row, so that no product of
+# its values overflows or underflows. The bases of a term's parameters cover
+# all its levels alike, so the scaling multiplies the Gram matrix on both
+# sides by a positive diagonal matrix, which leaves C and the vanishing ratios
+# unchanged. The columns of a term of several columns are then replaced by the
+# basis of term_basis(), on which the covariance matrices that a correlated
+# term can give do not depend. In a level whose indicator lies in the span of
+# X, each column then loses its mean over the level, which P takes to 0
+# (without_absorbed_means()), so that a slope whose predictor lies far from 0
+# does not lie close to the span. Returns z, for each random term the
+# positions in Z of each of its columns in level order (positions), the values
+# of these columns in each row with the level of the row (terms), and the
+# matrix U of term_basis(), the identity for a term of one column (turns).
+scaled_random_columns <- function(run, q, tolerance) {
   positions <- list()
   terms <- list()
+  turns <- list()
+  rows <- list()
+  columns <- list()
+  elements <- list()
   for (t in seq_along(run$ir$random)) {
-    columns <- which(run$z_columns$term == t)
-    q <- length(run$ir$random[[t]]$columns)
+    of_term <- which(run$z_columns$term == t)
+    width <- length(run$ir$random[[t]]$columns)
     found <- random_term_values(run, t)
     largest <- apply(abs(found$values), 2L, max)
     largest[largest == 0] <- 1
-    divisor[columns] <- rep(largest, length.out = length(columns))
-    positions[[t]] <- lapply(seq_len(q), function(c) columns[seq(c, length(columns), by = q)])
-    terms[[t]] <- list(values = found$values / rep(largest, each = nrow(found$values)),
-                       level = found$level, count = found$count)
+    values <- found$values / rep(largest, each = nrow(found$values))
+    turns[[t]] <- diag(width)
+    if (width > 1L) {
+      basis <- term_basis(values, tolerance)
+      values <- basis$values
+      turns[[t]] <- basis$turn
+    }
+    if (!is.null(q)) {
+      values <- without_absorbed_means(values, found$level, found$count, q, tolerance)
+    }
+    positions[[t]] <- lapply(seq_len(width), function(c) {
+      of_term[seq(c, length(of_term), by = width)]
+    })
+    terms[[t]] <- list(values = values, level = found$level, count = found$count)
+    for (c in seq_len(width)) {
+      held <- which(values[, c] != 0)
+      rows[[length(rows) + 1L]] <- held
+      columns[[length(columns) + 1L]] <- positions[[t]][[c]][found$level[held]]
+      elements[[length(elements) + 1L]] <- values[held, c]
+    }
   }
-  column <- rep(seq_len(ncol(z)), diff(z@p))
-  z@x <- z@x / divisor[column]
-  list(z = z, positions = positions, terms = terms)
+  z <- Matrix::sparseMatrix(i = unlist(rows), j = unlist(columns), x = unlist(elements),
+                            dims = dim(run$z))
+  list(z = z, positions = positions, terms = terms, turns = turns)
+}
+
+# The scaled columns V of a random term of several columns as V = RU, for the
+# basis R of the check (values) and an upper triangular matrix U with a
+# positive diagonal (turn). Each column that the sequential rule keeps within
+# the term gives its residual after projection onto the columns of R before
+# it, divided by its largest absolute value, and each column that it drops
+# gives 0. A coefficient of the projection counts as 0 when the part of the
+# column that it gives has at most tolerance times the norm of the column.
+# The columns of R are then nearly orthogonal, where those of an intercept
+# and a predictor far from 0, such as a calendar year, are nearly collinear.
+#
+# The coefficients are found with two passes of Gram-Schmidt, and the residual
+# is formed from them element by element, so that a column stays constant
+# wherever the columns of V are.
+term_basis <- function(values, tolerance) {
+  q <- ncol(values)
+  kept <- sequential_rule(values)
+  basis <- matrix(0, nrow(values), q)
+  turn <- diag(q)
+  squares <- numeric(q)
+  for (k in seq_len(q)) {
+    column <- values[, k]
+    before <- which(kept[seq_len(k - 1L)])
+    coefficients <- numeric(q)
+    residual <- column
+    for (pass in 1:2) {
+      for (j in before) {
+        step <- sum(basis[, j] * residual) / squares[j]
+        coefficients[j] <- coefficients[j] + step
+        residual <- residual - basis[, j] * step
+      }
+    }
+    small <- abs(coefficients) * sqrt(squares) <= tolerance * sqrt(sum(column^2))
+    coefficients[small] <- 0
+    turn[before, k] <- coefficients[before]
+    if (kept[k]) {
+      residual <- column
+      for (j in before) {
+        residual <- residual - basis[, j] * coefficients[j]
+      }
+      turn[k, k] <- max(abs(residual))
+      basis[, k] <- residual / turn[k, k]
+      squares[k] <- sum(basis[, k]^2)
+    }
+  }
+  list(values = basis, turn = turn)
+}
+
+# The columns of a random term, each with a largest absolute value of 1 or 0,
+# without their means over the levels whose indicator lies in the span of X,
+# which is when the share of its sum of squares that P keeps,
+# 1 - ||Q'1_L||^2 / n_L, is at most tolerance. P takes the indicator to 0, so
+# that PZ does not change. A column whose largest absolute value in such a
+# level is then at most the tolerance of the sequential rule is constant there
+# up to rounding and becomes 0.
+without_absorbed_means <- function(values, level, count, q, tolerance) {
+  sizes <- tabulate(level, count)
+  code <- factor(level, levels = seq_len(count))
+  sums <- rowsum(q, code, reorder = TRUE)
+  absorbed <- 1 - rowSums(sums^2) / sizes <= tolerance
+  if (!any(absorbed)) {
+    return(values)
+  }
+  inside <- absorbed[level]
+  for (c in seq_len(ncol(values))) {
+    means <- rowsum(values[, c], code, reorder = TRUE)[, 1L] / sizes
+    deviation <- values[, c] - means[level]
+    largest <- vapply(split(abs(deviation), code), max, 0)
+    deviation[largest[level] <= sequential_tolerance] <- 0
+    values[inside, c] <- deviation[inside]
+  }
+  values
+}
+
+# The parameters of the IR that vanish (vanishing) and those that the design
+# confounds (confounded), from the parameters in the basis of
+# scaled_random_columns(): those that vanish, the scale sqrt(M_kk) of the
+# others (scale) and the orthonormal eigenvectors of C of the eigenvalues that
+# count as 0 (null).
+#
+# A symmetric matrix N of the coefficients of a term's parameters gives the
+# matrix U N U' in that basis, for the matrix U of the term. A parameter
+# vanishes when its image lies in the span of the vanishing parameters and the
+# null eigenvectors, and another is confounded when it has a coefficient other
+# than 0 in the inverse image of one of these. A sum counts as 0 when it is at
+# most tolerance times the sum of the absolute values of its terms, so that a
+# coefficient that cancels is told from one that is small in its units, as
+# those of the residual are beside the intercept and the slope of a predictor
+# far from 0.
+unidentified_parameters <- function(scaled, vanishing, scale, null, tolerance, null_loading) {
+  total <- length(vanishing)
+  image <- diag(total)
+  inverse <- diag(total)
+  size <- diag(total)
+  start <- 0L
+  for (turn in scaled$turns) {
+    q <- ncol(turn)
+    x <- rep(seq_len(q), rev(seq_len(q)))
+    y <- unlist(lapply(seq_len(q), function(j) j:q))
+    own <- start + seq_along(x)
+    start <- start + length(x)
+    if (q == 1L) {
+      next
+    }
+    back <- inverse_of_triangle(turn, tolerance)
+    image[own, own] <- symmetric_map(turn, x, y)
+    inverse[own, own] <- symmetric_map(back, x, y)
+    size[own, own] <- symmetric_map(abs(back), x, y)
+  }
+  others <- which(!vanishing)
+  within <- scale * image[others, , drop = FALSE]
+  outside <- within - null %*% crossprod(null, within)
+  gone <- sqrt(colSums(outside^2)) <= null_loading * sqrt(colSums(within^2))
+  involved <- rowSums(abs(inverse[, vanishing, drop = FALSE]) >
+                        tolerance * size[, vanishing, drop = FALSE]) > 0
+  if (ncol(null)) {
+    loadings <- sqrt(rowSums(null^2))
+    held <- loadings >= null_loading * max(loadings)
+    from <- others[held]
+    summed <- inverse[, from, drop = FALSE] %*% (null[held, , drop = FALSE] / scale[held])
+    reference <- drop(size[, from, drop = FALSE] %*% (loadings[held] / scale[held]))
+    involved <- involved | sqrt(rowSums(summed^2)) > tolerance * reference
+  }
+  list(vanishing = gone, confounded = involved & !gone)
+}
+
+# The matrix of N -> U N U' on symmetric matrices N, which the pairs (x, y) of
+# positions with x at or before y index: the element of U N U' at each pair for
+# N with 1 at each pair and its mirror image and 0 elsewhere.
+symmetric_map <- function(u, x, y) {
+  u[x, x] * u[y, y] + rep(x != y, each = length(x)) * u[x, y] * u[y, x]
+}
+
+# The inverse of an upper triangular matrix by back-substitution, in which a
+# sum counts as 0 when it is at most tolerance times the sum of the absolute
+# values of its terms.
+inverse_of_triangle <- function(u, tolerance) {
+  inverse <- diag(1 / diag(u), nrow(u))
+  for (j in seq_len(ncol(u))) {
+    for (i in rev(seq_len(j - 1L))) {
+      after <- (i + 1L):j
+      products <- u[i, after] * inverse[after, j]
+      summed <- sum(products)
+      if (abs(summed) > tolerance * sum(abs(products))) {
+        inverse[i, j] <- -summed / u[i, i]
+      }
+    }
+  }
+  inverse
 }
 
 # The covariance parameters of the random terms in IR order (ir.md,
@@ -273,15 +455,15 @@ covariance_bases <- function(run) {
 
 # The Gram matrix M_kl = tr(A_k W A_l W) of the covariance parameters, with
 # W = Z'Z - (Z'Q)(Z'Q)' for zq = Z'Q, or W = Z'Z without zq, for Z scaled as
-# scaled_random_columns() scales it, for each parameter the largest ratio of
-# the element tr(A_kL W A_kL W) of its basis in a level L to the same element
-# of its unprojected basis, over the levels where the latter is not 0
-# (largest, NA without such a level), and the sum of the former over the
-# levels (level_sums), and, for each random term, the trace of each block of
-# W between two of its columns (traces). For blocks (x, y) of
-# A_k and (u, v) of A_l, the trace adds the sum over the levels L and L' of
-# W[y_L, u_L'] W[v_L', x_L], the sum of the elements of W[y, u] times those
-# of W[x, v]. For each random term t and each chunk of its levels, one
+# scaled_random_columns() scales it, for each parameter the largest over the
+# levels L of the smallest share w_cL / s_cL of its columns c in L, for the
+# diagonal elements w_cL of W and s_cL of Z'Z, over the levels where no s_cL
+# is 0 (largest, NA without such a level), the sum over the levels of the
+# elements tr(A_kL W A_kL W) of its basis in a level (level_sums), and, for
+# each random term, the trace of each block of W between two of its columns
+# (traces). For blocks (x, y) of A_k and (u, v) of A_l, the trace adds the
+# sum over the levels L and L' of W[y_L, u_L'] W[v_L', x_L], the sum of the
+# elements of W[y, u] times those of W[x, v]. For each random term t and each chunk of its levels, one
 # sparse product forms the rows of W at the chunk's columns of t and the
 # columns of t and of every term after it. For each such term s, the blocks
 # between a column of t and a column of s are then the columns of a matrix
@@ -296,14 +478,14 @@ covariance_bases <- function(run) {
 # The blocks of Z'Z within a term are diagonal, since each row lies in one
 # level.
 #
-# With the margins alpha_L of level_margins() and eta of projector_error(),
-# which bound the rounding error of the elements of W (identifiability.
-# gram_rank.yaml, rank_tolerance), it also returns the bounds on the
-# rounding errors of the elements of M (bound), of each largest level ratio
-# (largest_bound) and of each sum of the elements in the levels
+# With the margins alpha_L of level_margins() and eta and its part angle of
+# projector_error(), which bound the rounding error of the elements of W
+# (identifiability.gram_rank.yaml, rank_tolerance), it also returns the bounds
+# on the rounding errors of the elements of M (bound), of each largest level
+# ratio (largest_bound) and of each sum of the elements in the levels
 # (level_sums_bound), and the sums of the squares of the columns of the
 # terms in each level (level_norms) and over all levels (norms).
-gram_of_bases <- function(scaled, zq, bases, margins = NULL, eta = 0,
+gram_of_bases <- function(scaled, zq, bases, margins = NULL, eta = 0, angle = 0,
                           chunk = gram_chunk_elements) {
   positions <- scaled$positions
   terms <- scaled$terms
@@ -476,16 +658,20 @@ gram_of_bases <- function(scaled, zq, bases, margins = NULL, eta = 0,
   bound <- (bound + t(bound)) / 2
   dimnames(bound) <- NULL
   # For each parameter, the element tr(A_kL W A_kL W) of its basis in each
-  # level L, from the diagonals of the blocks of W, and the same element of
-  # its unprojected basis, from those of Z'Z: the sum over its blocks a and
-  # b of the products of the diagonals of the blocks (a$y, b$x) and
-  # (a$x, b$y), level by level. The former lies within 3 delta_L mu^2 of
-  # its computed value, for delta_L = 2 alpha_L + eta, which bounds the error
-  # of an element of W within L relative to the root of the product of the
-  # sums of squares of its columns, and mu the sum over the blocks (x, y) of
+  # level L, from the diagonals of the blocks of W: the sum over its blocks a
+  # and b of the products of the diagonals of the blocks (a$y, b$x) and
+  # (a$x, b$y), level by level. It lies within 3 delta_L mu^2 of its computed
+  # value, for delta_L = 2 alpha_L + eta, which bounds the error of an element
+  # of W within L relative to the root of the product of the sums of squares
+  # of its columns, and mu the sum over the blocks (x, y) of
   # sqrt(omega_x s_y), where s_c is the sum of the squares of column c in the
   # level and omega_c the computed diagonal element of W, or 0 when it is
-  # negative, plus delta_L s_c, which bounds the exact one.
+  # negative, plus delta_L s_c, which bounds the exact one. P takes the basis
+  # of k in L to 0 exactly when it takes one of its columns there to 0. The
+  # share r = w_c / s_c of a column lies within
+  # g + 2 angle sqrt(|r| + g) + angle^2 of its computed value, for
+  # g = 2 alpha_L + eta - angle, since the distance of the spans of Q and X
+  # changes the norm of P z_c by at most angle times that of z_c.
   level_element <- function(blocks, diagonal) {
     q <- widths[blocks[[1L]]$term]
     total <- 0
@@ -508,21 +694,25 @@ gram_of_bases <- function(scaled, zq, bases, margins = NULL, eta = 0,
     q <- widths[t]
     delta <- 2 * margins[[t]] + eta
     part <- level_element(blocks, projected[[t]])
-    unprojected <- level_element(blocks, diagonals[[t]])
+    share <- Inf
+    present <- TRUE
     mu <- 0
     for (a in blocks) {
       own <- diagonals[[t]][[(a$column_x - 1L) * q + a$column_x]]
-      omega <- pmax(projected[[t]][[(a$column_x - 1L) * q + a$column_x]], 0) + delta * own
+      kept <- projected[[t]][[(a$column_x - 1L) * q + a$column_x]]
+      omega <- pmax(kept, 0) + delta * own
       mu <- mu + sqrt(omega * diagonals[[t]][[(a$column_y - 1L) * q + a$column_y]])
+      share <- pmin(share, kept / own)
+      present <- present & own > 0
     }
     level_sums[k] <- sum(part)
     whole[k] <- sum(mu^2)
     level_sums_bound[k] <- 3 * sum(delta * mu^2) + 2^-52 * length(part) * sum(abs(part))
-    held <- unprojected > 0
-    if (any(held)) {
-      ratios <- part[held] / unprojected[held]
-      largest[k] <- max(ratios)
-      largest_bound[k] <- max(delta[held] * (3 * mu[held]^2 / unprojected[held] + abs(ratios)))
+    if (any(present)) {
+      largest[k] <- max(share[present])
+      first <- delta[present] - angle
+      spread <- 2 * angle * sqrt(abs(share[present]) + first) + angle^2
+      largest_bound[k] <- max(first + spread)
     }
   }
   bound <- bound + 2 * eta * sqrt(outer(whole, whole))
@@ -726,7 +916,8 @@ audit_check_identifiability_levels_vs_dimension <- function(run, entry, elements
 
 # identifiability.residual_confounding: the combinations of a level of a
 # random term's factor and a pattern of the columns of its pattern terms,
-# and those that hold two or more rows.
+# those that hold two or more rows and, when none does, whether the patterns
+# are linearly independent.
 audit_check_identifiability_residual_confounding <- function(run, entry, elements) {
   random <- run$ir$random
   predictors <- run$ir$predictors
@@ -767,10 +958,24 @@ audit_check_identifiability_residual_confounding <- function(run, entry, element
       intercept_alone = intercept_alone
     )
     none <- replicated == 0
+    if (none) {
+      distinct <- values[!duplicated(patterns), , drop = FALSE]
+      rank <- sum(sequential_rule(distinct))
+      statistics$patterns <- if (rank == nrow(distinct)) {
+        "independent"
+      } else if (rank == sum(rowSums(distinct != 0) > 0)) {
+        "zero_apart"
+      } else {
+        "dependent"
+      }
+    }
+    relation <- if (none) statistics$patterns else ""
+    latent <- family %in% c("gaussian", "other")
     check_element(statistics, rules = c(
-      none && family %in% c("gaussian", "other") && (correlated || intercept_alone),
+      none && latent && relation == "independent" && (correlated || intercept_alone),
+      none && (relation == "dependent" || (latent && correlated)),
       none && family == "bernoulli",
-      none && family %in% c("gaussian", "other"),
+      none && latent,
       none
     ), items = list(pattern_terms = codes))
   })

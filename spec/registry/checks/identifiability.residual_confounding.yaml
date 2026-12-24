@@ -1,5 +1,5 @@
 id: identifiability.residual_confounding
-version: 1
+version: 2
 title: Random effects confounded with the residual
 tier: T0
 summary: >-
@@ -7,14 +7,18 @@ summary: >-
   combination of a level of its grouping factor and a cell of its columns
   holds more than one row. With one row per combination, as with a
   subject-by-item intercept in a Latin-square design or one observation per
-  subject and condition, a Gaussian model cannot separate a random intercept
-  or a correlated block from the residual. Uncorrelated terms of one factor,
-  such as those that '||' writes, are judged together, and with one row per
-  combination they are identified only through the restriction their coding
-  imposes, if at all, which identifiability.gram_rank decides. For Bernoulli
-  outcomes the term acts as an observation-level effect, whose variance
-  ungrouped binary data do not identify, whereas for binomial outcomes with
-  trials and counts it is an overdispersion term (Harrison, 2014, 2015).
+  subject and condition, a Gaussian model cannot separate a random intercept,
+  or a correlated block that gives each cell a random effect of its own, from
+  the residual. Uncorrelated terms of one factor, such as those that '||'
+  writes, are judged together, and with one row per combination they are
+  identified only through the restriction their coding imposes, if at all,
+  which identifiability.gram_rank decides. For Bernoulli outcomes the term acts
+  as an observation-level effect, whose variance ungrouped binary data do not
+  identify, whereas for binomial outcomes with trials and counts it is an
+  overdispersion term (Harrison, 2014, 2015). None of this follows for random
+  effects whose cells share effects, as those of the main effects of two
+  factors do without the slope of their interaction, and then
+  identifiability.gram_rank alone decides.
 reads: [formula, grouping_factors, predictors]
 fitted_model: false
 sample: design
@@ -67,17 +71,38 @@ statistics:
     definition: >-
       Whether the term's one column is the intercept and pattern_terms holds
       the term alone.
+  patterns:
+    kind: category
+    values: [independent, zero_apart, dependent]
+    definition: >-
+      How the distinct patterns of the columns of the pattern terms in the
+      design sample relate as vectors, absent when replicated_cells is above 0.
+      independent when they are linearly independent, so that the random
+      effects of a level can give its cells any covariance matrix, that of
+      independent errors among them. zero_apart when one of them is 0 in every
+      column, so that its rows take no random effect of these terms, and the
+      others are linearly independent. dependent otherwise, when the cells of a
+      level share random effects. With the distinct patterns as the rows of a
+      matrix, they are linearly independent when the rank of its columns by the
+      sequential rule (registry.md, Terms) equals their number.
 thresholds: {}
 parameters: {}
 decision:
   rules:
     - finding: consequential
       condition: >-
-        replicated_cells is 0, the family class is gaussian or other, and
-        correlated or intercept_alone is true.
-      statistics: [replicated_cells, correlated, intercept_alone]
+        replicated_cells is 0, the family class is gaussian or other, patterns
+        is independent, and correlated or intercept_alone is true.
+      statistics: [replicated_cells, correlated, intercept_alone, patterns]
       thresholds: []
       message: confounded
+    - finding: consistent
+      condition: >-
+        replicated_cells is 0, and patterns is dependent, or the family class is
+        gaussian or other and correlated is true.
+      statistics: [replicated_cells, correlated, patterns]
+      thresholds: []
+      message: shared_effects
     - finding: consequential
       condition: replicated_cells is 0 and the family class is bernoulli.
       statistics: [replicated_cells]
@@ -105,6 +130,17 @@ messages:
       and not identified.
     args:
       factor: {source: scope, name: factor}
+      term: {source: scope, name: term}
+  shared_effects:
+    template: >-
+      Each combination of a level of '{factor}' and a cell of {terms} has one
+      row, but the random effects do not give each cell an effect of its own,
+      as when the slope of an interaction is left out. The single rows alone
+      therefore do not leave '{term}' unidentified, and
+      identifiability.gram_rank tests whether the design identifies it.
+    args:
+      factor: {source: scope, name: factor}
+      terms: {source: statistic, name: pattern_terms}
       term: {source: scope, name: term}
   bernoulli:
     template: >-

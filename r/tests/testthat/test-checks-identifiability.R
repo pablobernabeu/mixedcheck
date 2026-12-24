@@ -3,11 +3,11 @@
 # extreme magnitudes, with weights that differ by many orders of magnitude
 # and in chunks of levels, the proximity band of rank_tolerance and the
 # bounds on rounding errors that make a value near it, with fixed-effects
-# columns far from orthogonal and on confounded designs that stay clear, a
-# level of many rows beside a level of one row, the limits of max_z_columns
-# and max_parameters, the budget against the literal sequential rule, the
-# rank of each level and the smallest eigenvalue of 1e5 rows against the
-# value of the Python package.
+# columns far from orthogonal and on confounded designs that stay clear,
+# predictors far from 0 beside their centred versions, a level of many rows
+# beside a level of one row, the limits of max_z_columns and max_parameters,
+# the budget against the literal sequential rule, the rank of each level and
+# the smallest eigenvalue of 1e5 rows against the value of the Python package.
 
 identifiability_key <- paste(sprintf("%02x", 0:31), collapse = "")
 
@@ -17,8 +17,9 @@ identifiability_finding <- function(data, formula, check, ...) {
 }
 
 # The Gram matrix of identifiability.gram_rank by its definition, with P, D,
-# Z, the bases A_k and their parts A_kL in the levels as dense matrices, and
-# its rank and smallest eigenvalue as the entry decides them.
+# Z, whose columns in a term of several columns are made orthonormal by a QR
+# decomposition, the bases A_k and their parts A_kL in the levels as dense
+# matrices, and its rank and smallest eigenvalue as the entry decides them.
 gram_by_definition <- function(data, formula, weights = NULL, gaussian = TRUE) {
   ir <- formula_ir(formula, data = data, weights = weights)
   m <- design_matrices(ir, data)
@@ -27,6 +28,20 @@ gram_by_definition <- function(data, formula, weights = NULL, gaussian = TRUE) {
   n <- nrow(z)
   p <- diag(n) - x %*% solve(crossprod(x), t(x))
   d <- if (is.null(weights)) diag(n) else diag(1 / m$weights)
+  for (t in seq_along(ir$random)) {
+    q <- length(ir$random[[t]]$columns)
+    positions <- which(m$z_columns$term == t)
+    if (q > 1L) {
+      values <- vapply(seq_len(q), function(c) {
+        rowSums(z[, positions[seq(c, length(positions), by = q)], drop = FALSE])
+      }, numeric(n))
+      turn <- solve(qr.R(qr(values)))
+      for (start in seq(1L, length(positions), by = q)) {
+        level <- positions[seq(start, length.out = q)]
+        z[, level] <- z[, level] %*% turn
+      }
+    }
+  }
   w <- if (gaussian) t(z) %*% p %*% z else crossprod(z)
   w0 <- crossprod(z)
   trace <- function(a) sum(diag(a))
@@ -52,9 +67,12 @@ gram_by_definition <- function(data, formula, weights = NULL, gaussian = TRUE) {
   }))
   vanishing <- vapply(seq_along(parts), function(k) {
     projected <- vapply(parts[[k]], function(a) trace(a %*% w %*% a %*% w), 0)
-    unprojected <- vapply(parts[[k]], function(a) trace(a %*% w0 %*% a %*% w0), 0)
-    held <- unprojected > 0
-    !any(held) || max(projected[held] / unprojected[held]) <= 1e-10 ||
+    shares <- vapply(parts[[k]], function(a) {
+      own <- which(colSums(a != 0) > 0)
+      if (all(diag(w0)[own] > 0)) min(diag(w)[own] / diag(w0)[own]) else NA_real_
+    }, 0)
+    shares <- shares[!is.na(shares)]
+    !length(shares) || max(shares) <= 1e-10 ||
       gram[k, k] <= 1e-10 * sum(projected)
   }, NA)
   if (gaussian) {
@@ -124,27 +142,156 @@ test_that("identifiability.gram_rank is near_threshold for values in the band of
 })
 
 test_that("identifiability.gram_rank is near_threshold for a largest level ratio in the band", {
-  # The fixed part g * x holds x in every level, so that the column of x2 =
-  # x + eps * noise in a level keeps eps * noise, orthogonal to X, and its
-  # level ratio is (eps^2 * 4 / 30)^2 in each level.
+  # The fixed part g * x holds x and the intercept in every level, so that the
+  # column of x2 = x + eps * noise in a level loses its mean and keeps
+  # eps * noise, orthogonal to X, and its level ratio is
+  # 4 eps^2 / (5 + 4 eps^2) in each level.
   x <- rep(1:4, 3L)
   noise <- rep(c(1, -1, -1, 1), 3L)
   slope <- function(eps) {
     data <- data.frame(y = 1:12, x = x, x2 = x + eps * noise, g = rep(c("a", "b", "c"), each = 4L))
     identifiability_finding(data, "y ~ g * x + (0 + x2 | g)", "identifiability.gram_rank")
   }
-  found <- slope(5e-3)
+  found <- slope(5e-6)
   expect_identical(found$status$threshold_proximity$value, "near_threshold")
   expect_identical(found$statistics$vanishing_parameters$value, list("0 + x2 | g: var(x2)"))
-  found <- slope(1e-2)
+  found <- slope(2e-5)
   expect_identical(found$status$threshold_proximity$value, "near_threshold")
   expect_identical(found$statistics$verdict$value, "identified")
-  found <- slope(2e-2)
+  found <- slope(1e-4)
   expect_identical(found$status$threshold_proximity$value, "clear")
   expect_identical(found$statistics$verdict$value, "identified")
-  found <- slope(1e-3)
+  found <- slope(1e-6)
   expect_identical(found$status$threshold_proximity$value, "clear")
   expect_identical(found$statistics$verdict$value, "not_identified")
+})
+
+# Eight schools with some rows in each year, the year less 2016, a copy of
+# the school, and an indicator of half of the schools.
+school_years <- function(years, rows = 1L) {
+  data <- expand.grid(row = seq_len(rows), year = as.double(years), s = 0:7)
+  data$school <- paste0("s", data$s)
+  data$copy <- paste0("c", data$s)
+  data$centred <- data$year - 2016
+  data$urban <- as.integer(data$s %in% c(0, 3, 4, 6))
+  data$w <- rep_len(c(1, 2, 4), nrow(data))
+  data$y <- rep_len(c(1, 4, 2, 5, 3), nrow(data))
+  data$passed <- rep_len(c(0L, 1L, 1L, 0L, 1L), nrow(data))
+  data[c("school", "year", "centred", "copy", "urban", "w", "y", "passed")]
+}
+
+test_that("identifiability.gram_rank is the same for a calendar year and the centred year", {
+  # The year lies about 600 standard deviations from 0. Each formula has the
+  # same fixed-effects and random-effects spaces with either variable.
+  data <- school_years(2012:2021)
+  settings <- list(
+    list("y ~ {0} + (1 + {0} | school)"),
+    list("y ~ {0} + (1 + {0} | school)", weights = "w"),
+    list("passed ~ {0} + (1 + {0} | school)", family = "binomial"),
+    list("y ~ school + {0} + (0 + {0} | school)"),
+    list("y ~ school + {0} + (1 + {0} | school)"),
+    list("y ~ school * {0} + (1 + {0} | school)"),
+    list("y ~ {0} + (1 + {0} | school) + (1 | copy)"),
+    list("y ~ {0} + (1 + {0} | school) + (1 + {0} | copy)")
+  )
+  for (setting in settings) {
+    found <- lapply(c(year = "year", centred = "centred"), function(name) {
+      formula <- gsub("{0}", name, setting[[1L]], fixed = TRUE)
+      do.call(identifiability_finding,
+              c(list(data, formula, "identifiability.gram_rank"), setting[-1L]))$statistics
+    })
+    label <- paste(setting[[1L]], names(setting)[-1L])
+    expect_identical(found$year$rank$value, found$centred$rank$value, label = label)
+    expect_identical(found$year$verdict$value, found$centred$verdict$value, label = label)
+    expect_lte(abs(found$year$smallest_eigenvalue$value -
+                     found$centred$smallest_eigenvalue$value), 1e-9, label = label)
+    for (name in c("vanishing_parameters", "confounded_parameters")) {
+      expect_identical(as.character(unlist(found$year[[name]]$value)),
+                       gsub("centred", "year", as.character(unlist(found$centred[[name]]$value))),
+                       label = label)
+    }
+  }
+})
+
+test_that("identifiability.gram_rank identifies the slope of a calendar year", {
+  data <- school_years(2012:2021)
+  parameters <- c("y ~ year + (1 + year | school)" = 4,
+                  "y ~ school + year + (0 + year | school)" = 2)
+  for (formula in names(parameters)) {
+    found <- identifiability_finding(data, formula, "identifiability.gram_rank")
+    expect_identical(found$statistics$rank$value, parameters[[formula]])
+    expect_identical(found$statistics$parameters$value, parameters[[formula]])
+    expect_identical(found$statistics$verdict$value, "identified")
+    expect_identical(found$status$threshold_proximity$value, "clear")
+  }
+})
+
+test_that("identifiability.gram_rank keeps confounded parameters confounded with a calendar year", {
+  block <- paste0("1 + year | school: ",
+                  c("var((Intercept))", "cov((Intercept), year)", "var(year)"))
+  copy <- sub("school", "copy", block)
+  years <- 2012:2021
+  expect_unidentified <- function(data, formula, rank, vanishing, confounded) {
+    found <- identifiability_finding(data, formula, "identifiability.gram_rank")$statistics
+    expect_identical(found$verdict$value, "not_identified", label = formula)
+    expect_identical(found$rank$value, rank, label = formula)
+    expect_identical(as.character(unlist(found$vanishing_parameters$value)), vanishing,
+                     label = formula)
+    expect_identical(as.character(unlist(found$confounded_parameters$value)), confounded,
+                     label = formula)
+  }
+  none <- character()
+  # Two rows of two years give each school as many effects as rows.
+  expect_unidentified(school_years(2016:2017), "y ~ 1 + (1 + year | school)", 3, none,
+                      c(block, "residual"))
+  expect_unidentified(school_years(2016:2017), "y ~ school + (0 + year | school)", 1, none,
+                      c("0 + year | school: var(year)", "residual"))
+  # One row for each level.
+  expect_unidentified(school_years(2016), "y ~ 1 + (1 | school)", 1, none,
+                      c("1 | school: var((Intercept))", "residual"))
+  # Two factors with the same levels.
+  expect_unidentified(school_years(years), "y ~ year + (1 + year | school) + (1 | copy)", 4, none,
+                      c(block[1L], "1 | copy: var((Intercept))"))
+  expect_unidentified(school_years(years), "y ~ year + (1 + year | school) + (1 + year | copy)", 4,
+                      none, c(block, copy))
+  # A binary predictor that is constant within the levels.
+  expect_unidentified(school_years(years), "y ~ urban + (1 + urban | school)", 3, none,
+                      paste0("1 + urban | school: ", c("cov((Intercept), urban)", "var(urban)")))
+  # Fixed effects that absorb the slope as well.
+  expect_unidentified(school_years(years), "y ~ school * year + (1 + year | school)", 1, block, none)
+  expect_unidentified(school_years(years), "y ~ school + year + (1 + year | school)", 2,
+                      block[1:2], none)
+})
+
+test_that("a plan keeps the slope of a calendar year", {
+  plan <- design_plan(school_years(2012:2021, rows = 2L), "y ~ year + (1 | school)")
+  names <- vapply(plan$design$rungs[[1L]]$ir$random, function(term) term$name, "")
+  expect_identical(names, "1 + year | school")
+})
+
+test_that("the plan of two factors with one row per cell is not called confounded", {
+  data <- expand.grid(b = c("C", "D"), a = c("A", "B"), subject = sprintf("p%02d", 0:11),
+                      stringsAsFactors = FALSE)
+  data$y <- rep_len(c(1, 4, 2, 5, 3), nrow(data))
+  plan <- design_plan(data, "y ~ a * b + (1 | subject)")
+  names <- vapply(plan$design$rungs[[1L]]$ir$random, function(term) term$name, "")
+  expect_identical(names, "1 + a + b | subject")
+  formula <- "y ~ a * b + (1 + a + b | subject)"
+  rank <- identifiability_finding(data, formula, "identifiability.gram_rank")
+  expect_identical(rank$statistics$verdict$value, "identified")
+  check <- "identifiability.residual_confounding"
+  found <- identifiability_finding(data, formula, check)
+  expect_identical(found$status$finding$value, "consistent")
+  expect_identical(found$message$id, "shared_effects")
+  # Uncorrelated terms of the same columns share effects among the cells too,
+  # whereas the slope of the interaction gives each cell one of its own.
+  frozen <- list(contrast = "treatment", frozen = TRUE)
+  found <- identifiability_finding(data, "y ~ a * b + (1 + a + b || subject)", check,
+                                   coding = list(a = frozen, b = frozen))
+  expect_identical(found$message$id, "shared_effects")
+  expect_identical(found$statistics$patterns$value, "dependent")
+  found <- identifiability_finding(data, "y ~ a * b + (1 + a * b | subject)", check)
+  expect_identical(found$message$id, "confounded")
 })
 
 test_that("identifiability.gram_rank keeps a variance that a level of many rows would hide", {
@@ -176,7 +323,7 @@ gram_rank_run <- function(data, formula, weights = NULL) {
 test_that("identifiability.gram_rank bounds the rounding error of every value it compares", {
   # One level of n - 1 rows and one of one row beside the fixed part 1 + x,
   # with x = 1, -1, 1, ... and n even, give PZ of rank 1 and W = a vv' with
-  # a = 1 - 2 / n, so that every largest level ratio is a^2, every
+  # a = 1 - 2 / n, so that every largest level ratio is a, every
   # cancellation ratio is 2 and C has the eigenvalues 2 + s, 2 - s, 0 and 0
   # for s = sqrt(1 + 3 / (n - 2)). The elements of W cancel to within about
   # 2^-52 n^2 / 5, so that an eigenvalue of 0 is computed as about 2e-11,
@@ -197,7 +344,7 @@ test_that("identifiability.gram_rank bounds the rounding error of every value it
     compared <- element$proximity$rank_tolerance
     a <- 1 - 2 / n
     s <- sqrt(1 + 3 / (n - 2))
-    exact <- c(rep(a^2, 3L), rep(2, 3L), 2 + s, 2 - s, 0, 0)
+    exact <- c(rep(a, 3L), rep(2, 3L), 2 + s, 2 - s, 0, 0)
     expect_length(compared, length(exact))
     expect_true(all(abs(as.vector(compared) - exact) <= attr(compared, "bound")), label = n)
     if (n == 1e3) {
@@ -411,10 +558,9 @@ test_that("identifiability.gram_rank sums the Gram matrix over chunks of levels"
       model <- design_model(ir, table, analysis = FALSE)
       run <- new_run(NULL, table, ir, if (gaussian) "gaussian" else "other", "T0", model,
                      design_build(ir, model, table))
-      scaled <- scaled_random_columns(run)
-      zq <- if (gaussian) {
-        as.matrix(Matrix::crossprod(scaled$z, qr.Q(qr(run$x[, run$x_kept, drop = FALSE]))))
-      }
+      q <- if (gaussian) qr.Q(qr(run$x[, run$x_kept, drop = FALSE]))
+      scaled <- scaled_random_columns(run, q, 1e-10)
+      zq <- if (gaussian) as.matrix(Matrix::crossprod(scaled$z, q))
       bases <- covariance_bases(run)
       whole <- gram_of_bases(scaled, zq, bases)
       for (chunk in c(1, 7, 40)) {

@@ -1015,7 +1015,7 @@ An algorithm that is later reimplemented or corrected gets a new entry, and earl
 - Sources: the four registry entries, docs/spec/registry.md (Terms), docs/spec/ir.md (Samples and Sequential rule), docs/spec/declarations.md (assignment and variables) and docs/design/02-decisions.md (Q3 to Q5) of this project.
 - Code consulted: none.
 - AI assistance: Claude Code (Anthropic), under the maintainer's direction, wrote the entries, the code and the tests and ran the checks.
-- Verification: the findings of both packages are the same on 320 invented designs and agree there with a separate computation, by groups of rows for the scope of labels and by numpy's matrix_rank() for the span. On an invented trial, lme4 gives (0 + f | unit) and (1 + f | unit), and (0 + x + z | unit) with x + z constant and (1 + x | unit), the same REML criterion and standard error of the treatment to four decimal places.
+- Verification: the findings of both packages are the same on 320 invented designs and agree there with a separate computation, by groups of rows for the scope of labels and by numpy's matrix_rank() for the span. The findings on the scope of labels do so also on 110 invented designs with random assignments, roles and time columns. On an invented trial, lme4 gives (0 + f | unit) and (1 + f | unit), and (0 + x + z | unit) with x + z constant and (1 + x | unit), the same REML criterion and standard error of the treatment to four decimal places.
 
 ### 2026-12-24: single rows judged by the cells that one level holds in identifiability.residual_confounding
 

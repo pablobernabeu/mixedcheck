@@ -125,7 +125,12 @@ plan_key <- strrep("00", 32L)
 #' example. The binding's member `names` records each new name, under which
 #' the column is given to `brm()`. The brms formula leaves out the fixed-effects
 #' columns that depend on earlier ones, as a combination of levels without rows
-#' gives, which lme4 drops by itself.
+#' gives, which lme4 drops by itself. No rung is available to brms for a plan
+#' with weights of the family gaussian, gamma or inverse_gaussian, since the
+#' weights of brms multiply the log-likelihood of a row, as copies of the row
+#' do, and are not precision weights. None is available either for a response
+#' with trials or an event level outside the binomial family, which brms
+#' refuses.
 #'
 #' The plan records the time at which it was made. When the environment
 #' variable MIXEDCHECK_TIME is set, as for [audit()], the plan records that
@@ -1358,16 +1363,18 @@ brms_families <- c(gaussian = "gaussian", binomial = "binomial", poisson = "pois
 # bindings), with the version of brms: the function brm with the brms family
 # of the plan's family, the default priors of brms, since the plan records
 # none, NUTS, the sampler of Stan, with brms's default settings, the names
-# that the encoding renames and the brms formula of each rung. brms can
-# express every rung.
+# that the encoding renames and the brms formula of each rung. No rung is
+# available where brms fits another model than the plan or refuses the
+# response (brms_expressible()).
 brms_binding <- function(design, design_hash, version) {
   family <- design$family$name
+  expressible <- brms_expressible(family, design$rungs[[1L]]$ir)
   if (family == "binomial" && is.null(design$rungs[[1L]]$ir$response$trials)) {
     family <- "bernoulli"
   } else {
     family <- brms_families[[family]]
   }
-  renamed <- brms_names(design$rungs)
+  renamed <- if (expressible) brms_names(design$rungs)
   binding <- list(
     design_plan_hash = design_hash,
     language = "R",
@@ -1376,7 +1383,13 @@ brms_binding <- function(design, design_hash, version) {
     priors = "engine_defaults",
     optimisers = list(list(name = "NUTS", settings = empty_object())),
     rungs = lapply(design$rungs, function(rung) {
-      list(availability = list(value = "available"), encoding = brms_encoding(rung$ir, renamed))
+      if (!expressible) {
+        list(availability = list(value = "not_available", reason = "not_expressible",
+                                 detail = "brms"))
+      } else {
+        list(availability = list(value = "available"),
+             encoding = brms_encoding(rung$ir, renamed))
+      }
     })
   )
   binding[["function"]] <- "brm"
@@ -1384,6 +1397,20 @@ brms_binding <- function(design, design_hash, version) {
     binding$names <- as.list(renamed)
   }
   hashed_binding(binding)
+}
+
+# Whether brms fits the model of a plan. Its weights multiply the
+# log-likelihood of a row, as w copies of the row do. For the families with a
+# dispersion that the data estimate, this differs from the precision weights
+# of the IR (ir.md, Response, offsets and weights), under which the variance
+# of a row is divided by w. For the binomial, Poisson and other families, the
+# weights of lme4 multiply the log-likelihood too. brms takes trials, and an
+# event level, whose indicator is not a number, for a binomial response alone.
+brms_expressible <- function(family, ir) {
+  dispersion <- family %in% c("gaussian", "gamma", "inverse_gaussian")
+  binomial <- family == "binomial"
+  !(dispersion && !is.null(ir$weights)) &&
+    (binomial || (is.null(ir$response$trials) && is.null(ir$response$event_level)))
 }
 
 # The brms formula of an IR, written as lme4_encoding() writes it under the

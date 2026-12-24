@@ -183,7 +183,12 @@ renames every other name, writing the column \code{cond[b]} as \code{cond.b.}, f
 example. The binding's member \code{names} records each new name, under which
 the column is given to \code{brm()}. The brms formula leaves out the fixed-effects
 columns that depend on earlier ones, as a combination of levels without rows
-gives, which lme4 drops by itself.
+gives, which lme4 drops by itself. No rung is available to brms for a plan
+with weights of the family gaussian, gamma or inverse_gaussian, since the
+weights of brms multiply the log-likelihood of a row, as copies of the row
+do, and are not precision weights. None is available either for a response
+with trials or an event level outside the binomial family, which brms
+refuses.
 
 The plan records the time at which it was made. When the environment
 variable MIXEDCHECK_TIME is set, as for \code{\link[=audit]{audit()}}, the plan records that

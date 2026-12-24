@@ -49,6 +49,14 @@ Make it again if one of them applies to its formula, declaration or data.
   levels without rows gives. brms's default priors leave their coefficients
   undetermined and MixedLM stops at a singular matrix.
 
+* No rung is available to brms for a plan with weights of the family
+  'gaussian', 'gamma' or 'inverse_gaussian'. The encoding wrote
+  `weights(w)`, which brms reads as w copies of each row, while a plan
+  specifies precision weights, as lme4 takes them. The standard errors of
+  such a brms model were too small and depended on the scale of the weights.
+  None is available for trials or an event level outside the binomial family
+  either, which brms refuses.
+
 * A declared level of an assignment decides whether a predictor varies within
   a nested grouping factor such as `school:class`, as the protected set
   already matched units with factors.

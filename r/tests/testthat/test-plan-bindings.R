@@ -86,6 +86,34 @@ test_that("a binomial response is binomial with trials and bernoulli without", {
   expect_identical(given$binding$rungs[[1L]]$encoding, paste0("`k` | weights(`w`)", random))
 })
 
+test_that("no rung is available to brms where it would fit another model", {
+  data <- binding_data()
+  values <- function(...) {
+    binding <- brms_entry(bound_at_zero(data, ...))$binding
+    expect_null(binding$rungs[[1L]]$encoding)
+    expect_null(binding$names)
+    unique(lapply(binding$rungs, function(rung) rung$availability))
+  }
+  refused <- list(list(detail = "brms", reason = "not_expressible", value = "not_available"))
+  # Precision weights of a family with a dispersion.
+  for (family in c("gaussian", "gamma", "inverse_gaussian")) {
+    expect_identical(values("k ~ cond + (1 | subject)", weights = "w", family = family), refused,
+                     label = family)
+  }
+  # Trials and event levels outside the binomial family.
+  expect_identical(values("y ~ cond + (1 | subject)", trials_declaration(), family = "gaussian"),
+                   refused)
+  event <- declaration(variables = list(
+    acc = declare_variable("outcome", measurement = "binary", event_level = "yes")
+  ))
+  expect_identical(values("acc ~ cond + (1 | subject)", event, family = "gaussian"), refused)
+  # The weights of a count multiply its log-likelihood in lme4 and in brms.
+  count <- brms_entry(bound_at_zero(data, "k ~ cond + (1 | subject)", weights = "w",
+                                    family = "poisson"))
+  expect_identical(count$binding$rungs[[1L]]$encoding,
+                   "`k` | weights(`w`) ~ 1 + `cond.b.` + (1 + `cond.b.` | `subject`)")
+})
+
 test_that("the brms family follows the plan's family with its link", {
   plan <- bound_at_zero(binding_data(), "k ~ cond + (1 | subject)", family = "cumulative")
   entry <- brms_entry(plan)

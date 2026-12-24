@@ -692,7 +692,8 @@ def test_a_declared_level_decides_for_a_unit_written_with_a_slash() -> None:
         assignment=[declare_assignment("arm", "class", randomised=True, level="between_unit")],
     )
     for random in ("(1 | school) + (1 | class)", "(1 | school/class)"):
-        plan = design_plan(data, f"score ~ arm + {random}", declared)
+        with pytest.warns(UserWarning, match="'between_unit', but it varies within the members"):
+            plan = design_plan(data, f"score ~ arm + {random}", declared)
         assert [len(t["columns"]) for t in plan["ceiling"]["ir"]["random"]] == [2, 1], random
 
 

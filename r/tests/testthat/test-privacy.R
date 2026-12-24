@@ -1820,7 +1820,7 @@ test_that("only the rows of assignments that yield findings are samples", {
     finding_of(found$shareable, "assignment.design_df", column = "arm")
   }
   # 'dose' within units yields no finding, so its rows are not a sample.
-  expect_identical(written(units("within_unit"), "units"), 20)
+  expect_identical(written(suppressWarnings(units("within_unit")), "units"), 20)
   expect_identical(detail(units("between_unit"), "units"), "secondary")
 })
 

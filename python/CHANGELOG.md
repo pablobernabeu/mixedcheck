@@ -34,7 +34,7 @@ These changes make up 0.1.1, the first release, which has not yet been published
 
 ### Fixed
 
-These corrections were made in both packages after version 0.1.1 of the R package was released on CRAN.
+These corrections were made in both packages after version 0.1.1 of the R package was submitted to CRAN.
 
 - `design_plan()` refuses with E7320 a fixed part whose factors need indicators, such as `freq/prime`, `freq + freq:prime` or `0 + cond`. The plan codes every factor by its contrasts, which cannot stand in for the cell means of such a formula, so version 0.1.1 of the R package bound a model without the effect of `prime` at the first level of `freq`, or with a condition mean fixed at 0, and gave no warning. Write `freq * prime` and `cond`, which have the same fitted values.
 - `design_plan()` writes no available lme4 rung for a plan whose response has trials and whose family is not 'binomial'. Version 0.1.1 of the R package bound such a Gaussian plan to `lmer(cbind(y, n - y) ~ ...)`, which lme4 refuses.

@@ -87,7 +87,8 @@ def test_an_event_level_a_log_response_and_a_boolean_response_give_their_vectors
             "acc": {"role": "outcome", "measurement": "binary", "event_level": "correct"}
         },
     }
-    m = design_matrices(formula_ir("acc ~ x", declaration, data), data)
+    with pytest.warns(UserWarning, match="'acc' of 'data' holds 3 values"):
+        m = design_matrices(formula_ir("acc ~ x", declaration, data), data)
     assert m["response"].tolist() == [1.0, 0.0, 0.0]
     assert design_matrices(formula_ir("acc ~ x", data=data), data)["response"] is None
     m = design_matrices(formula_ir("log(rt) ~ x", data=data), data)

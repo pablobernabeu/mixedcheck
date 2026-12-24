@@ -662,7 +662,8 @@ test_that("a declared level decides for a unit written with '/' as for its own c
     assignment = list(declare_assignment("arm", "class", randomised = TRUE, level = "between_unit"))
   )
   ceiling <- function(random) {
-    plan <- plan_at_zero(data, paste("score ~ arm +", random), declared)
+    expect_warning(plan <- plan_at_zero(data, paste("score ~ arm +", random), declared),
+                   "'between_unit', but it varies within the members", fixed = TRUE)
     vapply(plan$ceiling$ir$random, function(term) length(term$columns), 0L)
   }
   expect_identical(ceiling("(1 | school) + (1 | class)"), c(2L, 1L))

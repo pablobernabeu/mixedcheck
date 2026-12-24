@@ -603,7 +603,8 @@ design_response <- function(ir, model, table, analysis) {
 # gives an ordinary error: values of another type than the event level, and
 # two or more distinct values among which the event level is not. A sample
 # with one value that is not the event may hold no events, so it gives a
-# warning.
+# warning, as do three or more values, whose non-events may include the code
+# of a missing answer.
 event_indicator <- function(values, type, response) {
   event <- response$event_level
   if (!length(values)) {
@@ -638,6 +639,12 @@ event_indicator <- function(values, type, response) {
     warning(sprintf(paste0("No row of the column '%s' of 'data' holds the declared event level '%s', ",
                            "so every row counts as a non-event."),
                     display_text(response$variable), label), call. = FALSE)
+  } else if (others > 2L) {
+    warning(sprintf(paste0("The column '%s' of 'data' holds %d values, although its declared ",
+                           "measurement is 'binary', and every value other than the event level ",
+                           "'%s' counts as a non-event. If one of them is a code for a missing ",
+                           "answer, set it to missing."),
+                    display_text(response$variable), others, label), call. = FALSE)
   }
   as.double(hit)
 }

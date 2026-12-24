@@ -93,3 +93,17 @@ test_that("a draft finds crossed units", {
   expect_identical(draft$crossings, list(list(units = list("subject", "item"))))
   expect_identical(unlist(draft$observation$key), c("subject", "item"))
 })
+
+test_that("a draft never nests units in a circle", {
+  # Each pair of columns shares rows of its own only, and each column nests in
+  # the next there.
+  i <- 0:11
+  data <- rbind(
+    data.frame(tutor = paste0("t", i), room = paste0("r", i %% 6), team = NA),
+    data.frame(tutor = NA, room = paste0("r", i), team = paste0("m", i %% 6)),
+    data.frame(tutor = paste0("t", i %% 6), room = NA, team = paste0("m", i))
+  )
+  data$y <- NA_real_
+  draft <- draft_design(data, "y ~ 1 + (1 | tutor) + (1 | room) + (1 | team)")
+  expect_identical(lapply(draft$units, function(u) u$nested_in), list("room", "team", NULL))
+})

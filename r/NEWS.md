@@ -1,3 +1,152 @@
+# mixedcheck (development version)
+
+The corrections below can change a plan or an audit made with version 0.1.1.
+Make it again if one of them applies to its formula, declaration or data.
+
+## Planning before the outcome
+
+* `design_plan()` refuses with E7320 a fixed part whose factors need
+  indicators, such as `freq/prime`, `freq + freq:prime` or `0 + cond`. The
+  plan codes every factor by its contrasts, which cannot stand in for the cell
+  means of such a formula, so version 0.1.1 bound a model without the effect
+  of `prime` at the first level of `freq`, or with a condition mean fixed at
+  0, and gave no warning. Write `freq * prime` and `cond`, which have the same
+  fitted values.
+
+* `design_plan()` writes no available lme4 rung for a plan whose response has
+  trials and whose family is not 'binomial'. Version 0.1.1 bound such a
+  Gaussian plan to `lmer(cbind(y, n - y) ~ ...)`, which lme4 refuses.
+
+* A focal estimand of another declared outcome no longer protects a random
+  effect of the plan. When every focal estimand concerns another outcome, the
+  plan is exploratory and a warning says so.
+
+* The random slopes that the formula writes no longer reach the plan through
+  the variables that they alone hold. Version 0.1.1 dropped rows in which such
+  a variable was missing, and could refuse a coding argument.
+
+* `design_plan()` no longer lets a declared unit of observation excuse the
+  plan from a random intercept of the unit that was randomised when some
+  members of the unit have several rows. A plan for `rt ~ cond + (1 | item)`
+  whose declaration gave the subject as the unit of observation left the
+  subjects out without a word. It now gives E7316, and both `audit()` and
+  `design_plan()` warn of such a unit.
+
+* `design_plan()` warns when the data contradict the declared level of an
+  assignment. A plan that follows a wrong level 'between_unit' has no random
+  slope of the predictor. `audit()` also warns of a level 'within_unit' whose
+  column has one value for each member, which left the checks of the
+  assignment out.
+
+* The brms binding (R) and the MixedLM binding (Python) leave out the
+  fixed-effects columns that depend on earlier ones, as a combination of
+  levels without rows gives. brms's default priors leave their coefficients
+  undetermined and MixedLM stops at a singular matrix.
+
+* A declared level of an assignment decides whether a predictor varies within
+  a nested grouping factor such as `school:class`, as the protected set
+  already matched units with factors.
+
+* A plan can be made for `log(rt)`, or for a response with trials, while the
+  column of the outcome is still empty.
+
+* `preregistration_text()` and `describe_plan()` state the centring of numeric
+  predictors and the sample columns, and the first also names the column of
+  trials and the modelled event. No printed formula writes these, so that
+  plans of different models had the same text. Under version 0.1.1, a centred
+  and an uncentred predictor gave one text, although the models differ from
+  the first rung without correlations on.
+
+* The error E7311 names what keeps a protected random effect out of rung 0: a
+  column of its term that is 0 in every row, or another grouping factor, such
+  as `subject:cond` for a slope of `cond` by `subject`.
+
+* `describe_plan()` no longer says that the degrees of freedom between
+  classes, or between combinations of subjects and conditions, limit a
+  predictor that varies within the schools or the subjects. It says that the
+  predictor has fewer. It also counts independent combinations of
+  fixed-effects columns, and gives as the reason for a random effect left out
+  of rung 0 that the design cannot tell it apart from the other parts of the
+  model.
+
+* The line of a step to complex random intercepts names the predictor whose
+  slope is replaced, and the text of a plan with one rung no longer promises
+  the adjacent rung as a sensitivity analysis.
+
+* `design_plan()` accepts the terminal state 'cluster_robust_cr2' for the
+  family 'gaussian' alone (E7321), since it rests on methods for linear mixed
+  models. The texts of such a plan name the grouping factor on which the
+  standard errors are clustered.
+
+* The data frame that `plot_plan(which = "ladder")` returns no longer repeats
+  the rows of a grouping factor such as `rater:scene` that the formula writes
+  beside `rater`.
+
+## Auditing a design
+
+* `audit()` and `design_matrices()` no longer count every row as a non-event
+  when the declared event level has another type than the column or occurs in
+  no row. The first case is an error, as is the second when the column has two
+  or more other values, and one other value gives a warning.
+
+* A number beyond 9007199254740991 in the label of a unit, a grouping factor
+  or an observation is an error. Such identifiers, as made from the date and
+  time of a session, were merged with their neighbours, so that two
+  participants could count as one. Read them as strings.
+
+* A NaN or an infinity in a numeric column of `sample_columns` gives E6073, as
+  it does in the columns of the formula, where version 0.1.1 kept the row.
+
+* `audit()` refuses a count outcome that is held as text, as 'NA' among the
+  numbers of a file makes it, and warns for the other outcomes measured as
+  numbers. It reported no zeros in such a count and left the other outcomes
+  undescribed without a word.
+
+* At outcome access 'T1' and 'T2', `audit()` warns when a binary outcome with
+  a declared event level holds three or more values, since a code for a
+  missing answer counts as a non-event. It also warns of a count that is
+  negative or not whole and of a score outside its declared bounds, such as 99
+  for an absent pupil.
+
+* `audit()` and `design_plan()` refuse with E5011 a data frame that lacks a
+  field of the declaration's table block. The missing values and categories of
+  a field whose column had been renamed, as `read.csv()` renames 'pre score',
+  went unused, so that a code such as 999 entered the model as a score. Remove
+  the fields of columns that you have dropped.
+
+* A value that a file could not hold under the declared type 'integer', 'date'
+  or 'datetime', such as 2.5 or '2026-02-30', is an error in a data frame too.
+
+* A column of a data frame that is a one-column matrix, as `scale()` returns,
+  is read as a numeric vector. Its values beyond the first were lost.
+
+* `audit()` with a plan takes the family of the plan, and refuses another one
+  with E7310. A run of a logistic plan without the argument `family` was
+  recorded as planned while its checks and results named the Gaussian family.
+
+* `read_table()`, `audit()` and `design_plan()` warn when a column of a file
+  without a declared type holds two texts of one number, such as the labels
+  '3.1' and '3.10', which are read as one label.
+
+* The reader of CSV files warns when a number equals a declared missing value
+  that is written in another way, such as '-99.0' beside '-99', since it
+  compares the missing values as text.
+
+* `draft_design()` no longer nests three units in a circle when missing cells
+  let each pair of their columns be compared on different rows only.
+
+* `write_results()` and `validate_results()` accept the results of a formula
+  written over several lines, whose line breaks are recorded as spaces, and of
+  a design with hundreds of names in one finding, whose message ends with the
+  number of names left out.
+
+* `validate_results()` reports with E1321 a declaration that is not the one of
+  the run.
+
+* The help pages say that shareable results write the names of columns and the
+  levels of predictors as they are, and what the levels 'between_unit' and
+  'within_unit' of an assignment mean.
+
 # mixedcheck 0.1.1
 
 First release. mixedcheck audits the design of a study before a

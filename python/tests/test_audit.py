@@ -26,9 +26,12 @@ from mixedcheck import (
     canonical_bytes,
     commitment_key_id,
     declaration,
+    declare_assignment,
+    declare_estimand,
     declare_observation,
     declare_unit,
     declare_variable,
+    design_plan,
     keyed_commitment,
     new_commitment_key,
     read_json_strict,
@@ -1106,3 +1109,158 @@ def test_an_outcome_measured_as_numbers_must_be_a_column_of_numbers() -> None:
         assert isinstance(run("bounded_score", "T1", bounds=[0, 2]), Results)
     assert isinstance(run("count", "T0"), Results)
     assert isinstance(run("ordinal", "T1"), Results)
+
+
+def score_audit(values: list[Any], variable: Any, tier: str = "T1", **members: Any) -> Results:
+    """The audit of an outcome with these values, repeated for each of four
+    children."""
+    data = pd.DataFrame(
+        {
+            "child": [c for c in "abcd" for _ in values],
+            "score": [v for _ in range(4) for v in values],
+        }
+    )
+    declared = declaration(
+        units=[declare_unit("child", ["child"], role="participant")], variables={"score": variable}
+    )
+    reason = None if tier == "T0" else "a test"
+    return audit(
+        data, "score ~ 1 + (1 | child)", declared, outcome_access=tier, reason=reason, **members
+    )
+
+
+def test_a_binary_outcome_with_a_third_value_gives_a_warning(recwarn: Any) -> None:
+    binary = declare_variable("outcome", measurement="binary", event_level=1)
+    score_audit([0, 1, 1, 9], binary, tier="T0")
+    score_audit([0, 1, 1, 0], binary)
+    assert len(recwarn) == 0
+    with pytest.warns(
+        UserWarning,
+        match="'score' of 'data' holds 3 values, .* 'binary', and every value other than the event"
+        " level '1' counts as a non-event",
+    ):
+        score_audit([0, 1, 1, 9], binary)
+
+
+def test_counts_and_scores_outside_their_range_give_a_warning(recwarn: Any) -> None:
+    count = declare_variable("outcome", measurement="count")
+    score = declare_variable("outcome", measurement="bounded_score", bounds=[0, 30])
+    score_audit([0, 3, 2, -9], count, tier="T0")
+    score_audit([0, 3, 2, 9], count)
+    score_audit([0, 30, 12.5, 7], score)
+    assert len(recwarn) == 0
+    for values in ([0, 3, 2, -9], [0, 3, 2.5, 1]):
+        with pytest.warns(
+            UserWarning, match="'score' of 'data' holds numbers that are negative or not whole"
+        ):
+            score_audit(values, count)
+    with pytest.warns(
+        UserWarning, match="'score' of 'data' holds scores outside its declared bounds, 0 and 30"
+    ):
+        score_audit([0, 30, 12, 99], score)
+
+
+def test_a_field_that_the_data_frame_lacks_is_refused() -> None:
+    fields = [{"name": name, "type": "number"} for name in ("y", "x", "pre score", "trial")]
+    fields.append({"name": "subject"})
+    declared = {"vocabulary": "0.1.0", "table": {"fields": fields}}
+    data = audit_data()
+    data["pre.score"] = 1.0
+    issue = audit_issue(data=data, declaration=declared)
+    assert issue is not None and issue["code"] == "E5011"
+    assert issue["pointer"] == "/table/fields/2/name"
+
+
+def test_a_declared_type_holds_for_a_data_frame_as_for_a_file() -> None:
+    data = pd.DataFrame(
+        {"who": ["a", "b", "c", "d"] * 3, "steps": [1.0, 2.0, 3.0] * 4, "day": ["2026-02-28"] * 12}
+    )
+    data["y"] = np.arange(12.0)
+
+    def run(**changes: Any) -> Results:
+        changed = data.copy()
+        for name, value in changes.items():
+            changed.loc[5, name] = value
+        fields = [
+            {"name": "who", "type": "string"},
+            {"name": "steps", "type": "integer", "missingValues": ["-0.5"]},
+            {"name": "day", "type": "date", "missingValues": ["none"]},
+            {"name": "y", "type": "number"},
+        ]
+        declared = {"vocabulary": "0.1.0", "table": {"fields": fields}}
+        return audit(changed, "y ~ steps + (1 | who)", declared)
+
+    assert isinstance(run(), Results)
+    assert isinstance(run(steps=-0.5, day="none"), Results)
+    for name, value, kind in (
+        ("steps", 2.5, "integer"),
+        ("steps", 2.0**60, "integer"),
+        ("day", "2026-02-30", "date"),
+        ("day", "28/02/2026", "date"),
+    ):
+        with pytest.raises(ValueError, match=f"'{name}' .* declares the type '{kind}'"):
+            run(**{name: value})
+
+
+def assignment_data() -> pd.DataFrame:
+    """Twelve subjects who each read six items in both conditions, with a
+    group and a list of their own."""
+    rows = [
+        (f"s{s:02d}", f"i{i}", "ab"[(s + i) % 2], "xy"[s % 2])
+        for s in range(1, 13)
+        for i in range(1, 7)
+    ]
+    data = pd.DataFrame(rows, columns=["subject", "item", "cond", "group"])
+    data["rt"] = np.arange(len(data), dtype=float)
+    return data
+
+
+def test_declared_levels_that_the_data_contradict_give_a_warning(recwarn: Any) -> None:
+    data = assignment_data()
+
+    def declared(column: str, level: str) -> Any:
+        return declaration(
+            units=[declare_unit("subject", ["subject"], role="participant")],
+            assignment=[declare_assignment(column, "subject", randomised=True, level=level)],
+            observation=declare_observation(key=["subject", "item"]),
+            variables={column: declare_variable("assigned")},
+        )
+
+    formula = "rt ~ {} + (1 | subject) + (1 | item)"
+    for column, level in (("cond", "within_unit"), ("group", "between_unit")):
+        audit(data, formula.format(column), declared(column, level))
+        design_plan(data, formula.format(column), declared(column, level))
+    # The audit reports this contradiction as a finding.
+    audit(data, formula.format("cond"), declared("cond", "between_unit"))
+    assert len(recwarn) == 0
+    for call in (audit, design_plan):
+        with pytest.warns(UserWarning, match="'within_unit', but each member has one value"):
+            call(data, formula.format("group"), declared("group", "within_unit"))
+    with pytest.warns(UserWarning, match="'between_unit', but it varies within the members"):
+        design_plan(data, formula.format("cond"), declared("cond", "between_unit"))
+
+
+def test_an_observation_unit_with_several_rows_gives_a_warning_and_no_exemption() -> None:
+    data = assignment_data()
+
+    def declared(unit: str | None) -> Any:
+        return declaration(
+            units=[declare_unit("subject", ["subject"], role="participant")],
+            assignment=[declare_assignment("cond", "subject", randomised=True)],
+            observation=declare_observation(key=["subject", "item"], unit=unit),
+            variables={
+                "rt": declare_variable("outcome", measurement="continuous"),
+                "cond": declare_variable("assigned"),
+            },
+            estimands=[declare_estimand("effect", "cond", kind="total_effect")],
+        )
+
+    formula = "rt ~ cond + (1 | item)"
+    with pytest.warns(UserWarning, match="'subject' as the unit of observation"):
+        assert isinstance(audit(data, formula, declared("subject")), Results)
+    with (
+        pytest.warns(UserWarning, match="'subject' as the unit of observation"),
+        pytest.raises(MixedcheckError) as raised,
+    ):
+        design_plan(data, formula, declared("subject"))
+    assert raised.value.issues[0]["code"] == "E7316"

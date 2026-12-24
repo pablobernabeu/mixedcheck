@@ -744,7 +744,9 @@ def event_indicator(values: Array, kind: str, response: Mapping[str, Any]) -> Ar
     every row a non-event although the declaration says otherwise, and each
     gives a ValueError: values of another type than the event level, and two or
     more distinct values among which the event level is not. A sample with one
-    value that is not the event may hold no events, so it gives a warning."""
+    value that is not the event may hold no events, so it gives a warning, as
+    do three or more values, whose non-events may include the code of a missing
+    answer."""
     import numpy as np
 
     event = response["event_level"]
@@ -778,6 +780,14 @@ def event_indicator(values: Array, kind: str, response: Mapping[str, Any]) -> Ar
         warnings.warn(
             f"No row of the column '{name}' of 'data' holds the declared event level '{label}', "
             "so every row counts as a non-event.",
+            stacklevel=4,
+        )
+    elif others > 2:
+        warnings.warn(
+            f"The column '{name}' of 'data' holds {others} values, although its declared "
+            f"measurement is 'binary', and every value other than the event level '{label}' "
+            "counts as a non-event. If one of them is a code for a missing answer, set it to "
+            "missing.",
             stacklevel=4,
         )
     return hit.astype(np.float64)

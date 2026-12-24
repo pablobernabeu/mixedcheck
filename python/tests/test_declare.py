@@ -129,3 +129,18 @@ def test_draft_finds_crossed_units() -> None:
     draft = draft_design(data, "y ~ 1 + (1 | subject) + (1 | item)")
     assert draft["crossings"] == [{"units": ["subject", "item"]}]
     assert draft["observation"]["key"] == ["subject", "item"]
+
+
+def test_a_draft_never_nests_units_in_a_circle() -> None:
+    """Each pair of columns shares rows of its own only, and each column nests
+    in the next there."""
+    rows = []
+    for i in range(12):
+        rows.append((f"t{i}", f"r{i % 6}", None))
+        rows.append((None, f"r{i}", f"m{i % 6}"))
+        rows.append((f"t{i % 6}", None, f"m{i}"))
+    data = pd.DataFrame(rows, columns=["tutor", "room", "team"])
+    data["y"] = None
+    draft = draft_design(data, "y ~ 1 + (1 | tutor) + (1 | room) + (1 | team)")
+    parents = {unit["name"]: unit.get("nested_in") for unit in draft["units"]}
+    assert parents == {"tutor": "room", "room": "team", "team": None}

@@ -181,8 +181,12 @@ declare_observation <- function(key = NULL, unit = NULL, time_column = NULL, tim
 #' @rdname declaration
 #' @param column The assigned column.
 #' @param randomised Whether the assignment was randomised.
-#' @param level `NULL`, 'between_unit' or 'within_unit'. Without it, the
-#'   level is inferred from the data.
+#' @param level `NULL`, 'between_unit' or 'within_unit'. It is 'between_unit'
+#'   when every member of the unit has one value of the column, and
+#'   'within_unit' when the column varies within the members, as in a crossover
+#'   design. Classes randomised within schools have the unit class, the level
+#'   'between_unit' and the block school. Without it, the level is inferred
+#'   from the data.
 #' @param blocks `NULL` or the declared units within whose members the
 #'   assignment was made.
 #' @export
@@ -384,10 +388,21 @@ draft_design <- function(data, formula, coding = NULL) {
   label_count <- function(a) length(unique(stats::na.omit(column_codes(run, a))))
   units <- list()
   parent_of <- rep(NA_integer_, length(columns))
+  ancestors <- function(i) {
+    found <- integer(0)
+    while (!is.na(parent_of[i]) && !parent_of[i] %in% found) {
+      i <- parent_of[i]
+      found <- c(found, i)
+    }
+    found
+  }
   for (i in seq_along(columns)) {
     unit <- list(name = names[i], columns = list(columns[i]))
+    # Pairs of columns are compared on the rows that hold both, so with
+    # missing cells a column could nest in one that nests in it.
     candidates <- which(vapply(seq_along(columns), function(j) {
-      j != i && within(columns[i], columns[j]) && !within(columns[j], columns[i])
+      j != i && !i %in% ancestors(j) &&
+        within(columns[i], columns[j]) && !within(columns[j], columns[i])
     }, NA))
     if (length(candidates)) {
       counts <- vapply(candidates, function(j) label_count(columns[j]), 0L)
@@ -396,14 +411,6 @@ draft_design <- function(data, formula, coding = NULL) {
       unit$id_scope <- "global"
     }
     units[[i]] <- unit
-  }
-  ancestors <- function(i) {
-    found <- integer(0)
-    while (!is.na(parent_of[i]) && !parent_of[i] %in% found) {
-      i <- parent_of[i]
-      found <- c(found, i)
-    }
-    found
   }
   crossings <- list()
   for (i in seq_along(columns)) {

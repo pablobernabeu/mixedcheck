@@ -264,8 +264,12 @@ def declare_assignment(
         column: The assigned column.
         unit: The declared unit whose members were assigned.
         randomised: Whether the assignment was randomised.
-        level: ``None``, 'between_unit' or 'within_unit'. Without it, the level
-            is inferred from the data.
+        level: ``None``, 'between_unit' or 'within_unit'. It is 'between_unit'
+            when every member of the unit has one value of the column, and
+            'within_unit' when the column varies within the members, as in a
+            crossover design. Classes randomised within schools have the unit
+            class, the level 'between_unit' and the block school. Without it,
+            the level is inferred from the data.
         blocks: ``None`` or the declared units within whose members the
             assignment was made.
 
@@ -540,19 +544,6 @@ def draft_design(
 
     units: list[dict[str, Any]] = []
     parent_of: list[int | None] = [None] * len(columns)
-    for i, column in enumerate(columns):
-        unit: dict[str, Any] = {"name": names[i], "columns": [column]}
-        candidates = [
-            j
-            for j in range(len(columns))
-            if j != i and within(column, columns[j]) and not within(columns[j], column)
-        ]
-        if candidates:
-            counts = [label_count(columns[j]) for j in candidates]
-            parent_of[i] = candidates[counts.index(max(counts))]
-            unit["nested_in"] = names[candidates[counts.index(max(counts))]]
-            unit["id_scope"] = "global"
-        units.append(unit)
 
     def ancestors(i: int) -> list[int]:
         found: list[int] = []
@@ -562,6 +553,24 @@ def draft_design(
             parent = parent_of[parent]
         return found
 
+    for i, column in enumerate(columns):
+        unit: dict[str, Any] = {"name": names[i], "columns": [column]}
+        # Pairs of columns are compared on the rows that hold both, so with
+        # missing cells a column could nest in one that nests in it.
+        candidates = [
+            j
+            for j in range(len(columns))
+            if j != i
+            and i not in ancestors(j)
+            and within(column, columns[j])
+            and not within(columns[j], column)
+        ]
+        if candidates:
+            counts = [label_count(columns[j]) for j in candidates]
+            parent_of[i] = candidates[counts.index(max(counts))]
+            unit["nested_in"] = names[candidates[counts.index(max(counts))]]
+            unit["id_scope"] = "global"
+        units.append(unit)
     crossings = []
     for i in range(len(columns)):
         for j in range(i + 1, len(columns)):

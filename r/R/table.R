@@ -25,7 +25,8 @@
 #' primary key and each unique key of the block are checked. A field without a
 #' type is read as text. Without a table block, every column has the missing
 #' value `""` and the type number, boolean or string, inferred from its values
-#' in that order. R's `write.csv()` writes a missing value as 'NA' unless told
+#' in that order. Labels that look like numbers thus become numbers, so that
+#' '3.1' and '3.10' are one label, which a warning says. R's `write.csv()` writes a missing value as 'NA' unless told
 #' otherwise, and without a table block the reader takes 'NA' as text. A numeric
 #' column with a missing value then becomes a column of strings and enters a
 #' model as a categorical predictor. Write such files with
@@ -185,6 +186,11 @@ parse_table_bytes <- function(bytes, table = NULL) {
   # Stage 4: keys.
   if (!is.null(table)) {
     check_table_keys(table, columns, csv, header$names)
+  }
+  if (is.null(table)) {
+    warn_merged_numbers(header$names, columns)
+  } else {
+    warn_respelt_missing(header$names, columns)
   }
   values <- lapply(columns, function(column) column$values)
   types <- vapply(columns, function(column) column$type, "")
@@ -477,7 +483,25 @@ read_column <- function(raw, field, table_missing_values) {
     return(list(values = values, type = type, missing = missing,
                 error = present[failing[1L]], code = code[failing[1L]]))
   }
-  list(values = values, type = type, missing = missing)
+  list(values = values, type = type, missing = missing,
+       respelt = if (type %in% c("integer", "number")) {
+         respelt_missing(text, converted, field[["missingValues"]] %||% table_missing_values)
+       })
+}
+
+# The first value of a column of numbers that equals a missing value as a
+# number and differs from it as text, such as '-99.0' beside the missing value
+# '-99', with that missing value, or NULL. The reader compares raw values
+# (tables.md, Missing values), so that it reads the code as a number.
+respelt_missing <- function(text, values, items) {
+  for (item in vapply(items %||% list(), list_item_value, "")) {
+    number <- missing_number_values(item)
+    first <- if (length(number)) match(number, values) else NA
+    if (!is.na(first)) {
+      return(c(text[first], item))
+    }
+  }
+  NULL
 }
 
 # Whether each date in the form YYYY-MM-DD at the start of a value names a
@@ -525,7 +549,53 @@ infer_column <- function(raw) {
       type <- "boolean"
     }
   }
-  read_column(raw, list(type = type), NULL)
+  column <- read_column(raw, list(type = type), NULL)
+  if (type == "number") {
+    column$merged <- merged_numbers(text, column$values[!missing])
+  }
+  column
+}
+
+# The first two distinct texts of a column that are one number, such as '3.1'
+# and '3.10', in the order of the file, or NULL. Zeros do not count, since
+# rounding writes both '0.00' and '-0.00'.
+merged_numbers <- function(text, values) {
+  first <- !duplicated(text) & is.finite(values) & values != 0
+  text <- text[first]
+  values <- values[first]
+  second <- which(duplicated(values))[1L]
+  if (is.na(second)) NULL else c(text[match(values[second], values)], text[second])
+}
+
+# A warning for a column of numbers without a declared type in which labels
+# may have become one, since numbers are compared by value.
+warn_merged_numbers <- function(names, columns) {
+  for (j in seq_along(columns)) {
+    merged <- columns[[j]]$merged
+    if (!is.null(merged)) {
+      warning(sprintf(paste0("The column '%s' of the file holds '%s' and '%s', which are read as ",
+                             "the same number. If they are labels, give the column the type ",
+                             "'string' in the table block of a declaration."),
+                      display_text(names[j]), merged[1L], merged[2L]), call. = FALSE)
+    }
+  }
+  invisible()
+}
+
+# A warning for a column in which the code of a missing value is read as a
+# number because the file spells it in another way.
+warn_respelt_missing <- function(names, columns) {
+  for (j in seq_along(columns)) {
+    respelt <- columns[[j]]$respelt
+    if (!is.null(respelt)) {
+      warning(sprintf(paste0("The column '%s' of the file holds '%s', which is read as a number, ",
+                             "although it equals the declared missing value '%s'. Add '%s' to the ",
+                             "missing values of the column if it stands for one."),
+                      display_text(names[j]), respelt[1L], display_text(respelt[2L]), respelt[1L]),
+              call. = FALSE)
+    }
+  }
+  invisible()
 }
 
 # The values by which the keys compare records: strings, dates and dates and

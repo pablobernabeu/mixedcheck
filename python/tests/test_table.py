@@ -317,3 +317,43 @@ def test_reading_is_fast(tmp_path):
     assert frame.shape == (10_000, 12)
     assert frame["v"].iloc[9] == "x, 9"
     assert elapsed < 10
+
+
+def test_two_texts_of_one_number_give_a_warning(tmp_path, recwarn):
+    path = write(tmp_path, b"section,x,y\n3.1,0.00,1\n3.10,-0.00,2\n3.2,NaN,3\n3.20,nan,4\n")
+    message = (
+        "The column 'section' of the file holds '3.1' and '3.10', which are read as the same"
+        " number. If they are labels, give the column the type 'string'"
+    )
+    frame = read_table(path)
+    assert [str(w.message).startswith(message) for w in recwarn] == [True]
+    assert frame["section"].tolist() == [3.1, 3.1, 3.2, 3.2]
+    recwarn.clear()
+    names = {"section": "string", "x": "number", "y": "number"}
+    declared = {
+        "vocabulary": "0.1.0",
+        "table": {"fields": [{"name": name, "type": kind} for name, kind in names.items()]},
+    }
+    assert read_table(path, declared)["section"].tolist() == ["3.1", "3.10", "3.2", "3.20"]
+    assert len(recwarn) == 0
+
+
+def test_a_missing_value_written_as_another_number_gives_a_warning(tmp_path, recwarn):
+    path = write(tmp_path, b"pre,y\n10.0,1\n-99.0,2\n,3\n-99,4\n")
+
+    def declared(*codes):
+        return table_block(
+            {"name": "pre", "type": "number", "missingValues": ["", *codes]},
+            {"name": "y", "type": "number"},
+        )
+
+    frame = read_table(path, declared("-99"))
+    assert [str(w.message) for w in recwarn] == [
+        "The column 'pre' of the file holds '-99.0', which is read as a number, although it equals"
+        " the declared missing value '-99'. Add '-99.0' to the missing values of the column if it"
+        " stands for one."
+    ]
+    assert frame["pre"].tolist()[:2] == [10.0, -99.0]
+    recwarn.clear()
+    assert read_table(path, declared("-99", "-99.0"))["pre"].isna().sum() == 3
+    assert len(recwarn) == 0

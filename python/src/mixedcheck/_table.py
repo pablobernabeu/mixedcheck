@@ -16,11 +16,12 @@ from __future__ import annotations
 import math
 import os
 import re
+import warnings
 from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, NoReturn
 
 from mixedcheck._declaration import list_item_value, validate_declaration
-from mixedcheck._errors import raise_issue
+from mixedcheck._errors import display_text, raise_issue
 from mixedcheck._json_read import read_input_bytes
 from mixedcheck._numbers import MAX_INTEGER
 from mixedcheck._schema import calendar_day_exists, is_column_name
@@ -104,7 +105,8 @@ def read_table(file: str | os.PathLike[str], declaration: Any = None) -> pandas.
     primary key and each unique key of the block are checked. A field without
     a type is read as text. Without a table block, every column has the
     missing value '' and the type number, boolean or string, inferred from its
-    values in that order.
+    values in that order. Labels that look like numbers thus become numbers,
+    so that '3.1' and '3.10' are one label, which a warning says.
 
     Args:
         file: The path of the CSV file, as a str or a path-like object.
@@ -217,7 +219,15 @@ class _Field:
             missing = table["missingValues"]
         else:
             missing = [""]
-        self.missing = frozenset(comparison_form(list_item_value(item)) for item in missing)
+        codes = [list_item_value(item) for item in missing]
+        self.missing = frozenset(comparison_form(code) for code in codes)
+        # The missing values that are numbers, by their number.
+        self.missing_numbers: list[tuple[float, str]] = []
+        if self.type in ("integer", "number"):
+            for code in codes:
+                number = _number(code)
+                if number is not _BAD_TYPE:
+                    self.missing_numbers.append((float(number), code))
         self.categories: frozenset[Any] | None = None
         if "categories" in field:
             values = [list_item_value(item) for item in field["categories"]]
@@ -331,6 +341,11 @@ _CONVERTERS: dict[str, Callable[[str], Any]] = {
     "date": _date,
     "datetime": _datetime,
 }
+
+
+def value_has_form(value: str, type_name: str) -> bool:
+    """Whether a string has the lexical form of a field type."""
+    return _CONVERTERS[type_name](value) is not _BAD_TYPE
 
 
 def _read_column(raw: Sequence[str], read: Callable[[str], Any]) -> tuple[list[Any], int]:
@@ -548,6 +563,16 @@ class _Reader:
                 arguments = {"value": text, "column": names[column], "type": _TYPE_NAMES[kind]}
                 self.fail("E5006", index, arguments)
             self.fail("E5007", index, {"value": text, "column": names[column]})
+        for name, raw, values, spec in zip(names, raw_columns, columns, specs, strict=True):
+            respelt = _respelt_missing(raw, values, spec)
+            if respelt is not None:
+                warnings.warn(
+                    f"The column '{display_text(name)}' of the file holds '{respelt[0]}', which is "
+                    "read as a number, although it equals the declared missing value "
+                    f"'{display_text(respelt[1])}'. Add '{respelt[0]}' to the missing values of "
+                    "the column if it stands for one.",
+                    stacklevel=2,
+                )
         return columns
 
     def inferred_columns(
@@ -585,6 +610,15 @@ class _Reader:
                 "type": _TYPE_NAMES["number"],
             }
             self.fail("E5006", self.field_start(starts[row], column), arguments)
+        for name, kind, raw, values in zip(names, types, raw_columns, columns, strict=True):
+            merged = _merged_numbers(raw, values) if kind == "number" else None
+            if merged is not None:
+                warnings.warn(
+                    f"The column '{display_text(name)}' of the file holds '{merged[0]}' and "
+                    f"'{merged[1]}', which are read as the same number. If they are labels, give "
+                    "the column the type 'string' in the table block of a declaration.",
+                    stacklevel=2,
+                )
         return columns, types
 
     def check_keys(
@@ -651,6 +685,37 @@ def _read_inferred_number(raw: str) -> Any:
     if raw == "":
         return None
     return _number(raw)
+
+
+def _merged_numbers(raw: Sequence[str], values: Sequence[Any]) -> tuple[str, str] | None:
+    """The first two distinct texts of a column that are one number, such as
+    '3.1' and '3.10', in the order of the file, or None. Zeros do not count,
+    since rounding writes both '0.00' and '-0.00'."""
+    held: dict[float, str] = {}
+    for text, value in dict(zip(raw, values, strict=True)).items():
+        if value is None or value == 0 or not math.isfinite(value):
+            continue
+        if held.setdefault(value, text) != text:
+            return held[value], text
+    return None
+
+
+def _respelt_missing(
+    raw: Sequence[str], values: Sequence[Any], spec: _Field
+) -> tuple[str, str] | None:
+    """The first value of a column of numbers that equals a missing value as a
+    number and differs from it as text, such as '-99.0' beside the missing
+    value '-99', with that missing value, or None. The reader compares raw
+    values (tables.md, Missing values), so that it reads the code as a
+    number."""
+    if not spec.missing_numbers:
+        return None
+    held = {text: value for text, value in zip(raw, values, strict=True) if value is not None}
+    for number, code in spec.missing_numbers:
+        for text, value in held.items():
+            if value == number or (value != value and number != number):
+                return text, code
+    return None
 
 
 def _key_rows(

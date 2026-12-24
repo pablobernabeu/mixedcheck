@@ -139,7 +139,9 @@ design_build <- function(ir, model, table) {
       Filter(function(key) table$types[model$column(key)] == "number", term$grouping)
     })),
     vapply(model$offsets, function(o) o$variable, ""),
-    model$weights
+    model$weights,
+    Filter(function(key) table$types[model$column(key)] == "number",
+           as.character(unlist(ir$sample_columns)))
   ))
   for (key in sort_identifiers(checked)) {
     if (any(!is.finite(table$values[[model$column(key)]][design]))) {
@@ -301,7 +303,8 @@ design_model <- function(ir, table, analysis = TRUE) {
     column(key)
   }
   for (key in c(vapply(offsets, function(o) o$variable, ""), weights, ir$response$trials)) {
-    if (table$types[column(key)] != "number") {
+    if (table$types[column(key)] != "number" &&
+        !(identical(key, ir$response$trials) && all(table$missing[[column(key)]]))) {
       stop(sprintf("The column '%s' of 'data' does not hold numbers.", display_text(key)),
            call. = FALSE)
     }
@@ -485,6 +488,25 @@ design_z <- function(ir, model, table, rows, values) {
   list(matrix = matrix, columns = columns)
 }
 
+# The error for a column of numbers that labels the levels of a grouping
+# factor, a unit or an observation, in the rows given or all, and holds a
+# number beyond 9007199254740991 in magnitude (ir.md, Z). Double precision
+# cannot tell such integers from their neighbours, so that two persons could
+# share a label.
+check_labels <- function(table, key, j, rows = NULL) {
+  if (table$types[j] != "number") {
+    return(invisible())
+  }
+  values <- table$values[[j]]
+  values <- if (is.null(rows)) values[!table$missing[[j]]] else values[rows]
+  if (any(is.finite(values) & abs(values) > 9007199254740991)) {
+    stop(sprintf(paste0("The column '%s' of 'data' holds labels beyond 9007199254740991, which ",
+                        "numbers of double precision cannot tell apart. Read or give the column ",
+                        "as strings."), display_text(key)), call. = FALSE)
+  }
+  invisible()
+}
+
 # The levels of a grouping factor in the rows of a sample (ir.md, Z): the
 # distinct combinations of the values of its variables, ordered by the first
 # variable, then the second, numbers by value, strings by code point after
@@ -497,6 +519,7 @@ grouping_levels <- function(table, keys, rows, column) {
   labels <- list()
   for (key in keys) {
     j <- column(key)
+    check_labels(table, key, j, rows)
     v <- table$values[[j]][rows]
     if (table$types[j] == "string") {
       v <- comparison_form(v)
@@ -557,13 +580,7 @@ design_response <- function(ir, model, table, analysis) {
     }
   }
   if (!is.null(response$event_level)) {
-    event <- response$event_level
-    hit <- if (is.character(event)) {
-      table$types[j] == "string" & comparison_form(v) == comparison_form(event)
-    } else {
-      table$types[j] == "number" & v == event
-    }
-    return(list(response = as.double(hit), trials = trials))
+    return(list(response = event_indicator(v, table$types[j], response), trials = trials))
   }
   if (table$types[j] == "boolean") {
     return(list(response = as.double(v), trials = trials))
@@ -578,6 +595,51 @@ design_response <- function(ir, model, table, analysis) {
     v <- log(v)
   }
   list(response = v, trials = trials)
+}
+
+# The indicator of the event for the values of a response with a declared
+# event level (ir.md, Response, offsets and weights). Two cases would make
+# every row a non-event although the declaration says otherwise, and each
+# gives an ordinary error: values of another type than the event level, and
+# two or more distinct values among which the event level is not. A sample
+# with one value that is not the event may hold no events, so it gives a
+# warning.
+event_indicator <- function(values, type, response) {
+  event <- response$event_level
+  if (!length(values)) {
+    return(numeric(0))
+  }
+  wanted <- if (is.character(event)) "string" else "number"
+  label <- display_text(if (is.character(event)) event else format_integer(event))
+  if (type != wanted) {
+    held <- c(string = "strings", number = "numbers", boolean = "logical values")
+    stop(sprintf(paste0("The column '%s' of 'data' holds %s, and its declared event level %s is a ",
+                        "%s, so no row would count as an event. %s"),
+                 display_text(response$variable), held[[type]],
+                 if (is.character(event)) paste0("'", label, "'") else label, wanted,
+                 if (type == "boolean") {
+                   "Leave the event level out, since TRUE is then the event."
+                 } else {
+                   "Give the event level in the type of the column."
+                 }), call. = FALSE)
+  }
+  if (is.character(event)) {
+    values <- comparison_form(values)
+    event <- comparison_form(event)
+  }
+  hit <- values == event
+  others <- length(unique(values))
+  if (!any(hit) && others > 1L) {
+    stop(sprintf(paste0("No row of the column '%s' of 'data' holds the declared event level '%s', ",
+                        "and the column holds %d other values. Check the spelling of the event level."),
+                 display_text(response$variable), label, others), call. = FALSE)
+  }
+  if (!any(hit)) {
+    warning(sprintf(paste0("No row of the column '%s' of 'data' holds the declared event level '%s', ",
+                           "so every row counts as a non-event."),
+                    display_text(response$variable), label), call. = FALSE)
+  }
+  as.double(hit)
 }
 
 # --- The sequential rule ----------------------------------------------------------

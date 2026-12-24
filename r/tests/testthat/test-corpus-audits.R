@@ -242,7 +242,15 @@ run_audit_corpus_case <- function(case) {
       solver(formulation, ...)
     })
   }
-  expect_audit_findings(run_audit_case(case, "internal"), expected[["findings"]], case, case$id)
+  # audits-outcome-023 declares a score that its data hold as strings, for
+  # which audit() warns that no check describes it.
+  result <- withCallingHandlers(run_audit_case(case, "internal"), warning = function(w) {
+    if (case$id == "audits-outcome-023" &&
+        grepl("so no check describes its values", conditionMessage(w), fixed = TRUE)) {
+      invokeRestart("muffleWarning")
+    }
+  })
+  expect_audit_findings(result, expected[["findings"]], case, case$id)
   if (case$id != "audits-outcome-042") {
     expect_false("primal" %in% formulations, label = paste(case$id, "solves a program itself"))
   }

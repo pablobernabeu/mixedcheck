@@ -25,6 +25,10 @@ from mixedcheck import (
     audit,
     canonical_bytes,
     commitment_key_id,
+    declaration,
+    declare_observation,
+    declare_unit,
+    declare_variable,
     keyed_commitment,
     new_commitment_key,
     read_json_strict,
@@ -1063,3 +1067,42 @@ def test_exact_group_sums_round_each_sum_once() -> None:
         0.0,
         0.0,
     ]
+
+
+def test_labels_that_are_not_exact_numbers_are_refused_wherever_they_are_declared() -> None:
+    data = pd.DataFrame(
+        {
+            "session": [20241224093015001 + i for i in range(12)],
+            "subject": ["s1", "s2", "s3"] * 4,
+            "y": range(12),
+        }
+    )
+    declared = declaration(
+        units=[declare_unit("subject", ["subject"], role="participant")],
+        observation=declare_observation(key=["session"]),
+    )
+    with pytest.raises(ValueError, match="The column 'session' of 'data' holds labels beyond"):
+        audit(data, "y ~ 1 + (1 | subject)", declared)
+    data["session"] = data["session"].astype(str)
+    assert isinstance(audit(data, "y ~ 1 + (1 | subject)", declared), Results)
+
+
+def test_an_outcome_measured_as_numbers_must_be_a_column_of_numbers() -> None:
+    data = pd.DataFrame({"subject": ["s1", "s2", "s3"] * 4, "errors": ["0", "2", "NA", "1"] * 3})
+
+    def run(measurement: str, tier: str, **members: Any) -> Results:
+        declared = declaration(
+            units=[declare_unit("subject", ["subject"], role="participant")],
+            variables={"errors": declare_variable("outcome", measurement=measurement, **members)},
+        )
+        reason = None if tier == "T0" else "a test"
+        return audit(
+            data, "errors ~ 1 + (1 | subject)", declared, outcome_access=tier, reason=reason
+        )
+
+    with pytest.raises(ValueError, match="its declared measurement 'count' needs numbers"):
+        run("count", "T1")
+    with pytest.warns(UserWarning, match="so no check describes its values. Text such as 'NA'"):
+        assert isinstance(run("bounded_score", "T1", bounds=[0, 2]), Results)
+    assert isinstance(run("count", "T0"), Results)
+    assert isinstance(run("ordinal", "T1"), Results)

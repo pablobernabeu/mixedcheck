@@ -250,6 +250,7 @@ audit <- function(data, formula, declaration = NULL, family = NULL, coding = NUL
   table <- data$table
   # Step 4: the columns that the declaration names.
   declared_columns_present(declaration, table)
+  check_declared_labels(declaration, table)
   # Step 5: the IR, and a response for an access to the outcome.
   ir <- build_formula_ir(arguments$formula, declaration, table, arguments$coding,
                          arguments$weights, arguments$sample_columns)
@@ -277,6 +278,7 @@ audit <- function(data, formula, declaration = NULL, family = NULL, coding = NUL
     if (!length(analysis)) {
       raise_issue("E7007", list(sample = "analysis"))
     }
+    check_measured_as_numbers(ir, declaration, table)
     vectors <- design_response(ir, model, table, analysis)
     run$analysis <- analysis
     run$response <- vectors$response
@@ -595,6 +597,42 @@ declared_columns_present <- function(declaration, table) {
     }
   }
   invisible()
+}
+
+# The labels of the declared units and of the observation key, as
+# check_labels() requires them, whether or not the formula reads them.
+check_declared_labels <- function(declaration, table) {
+  columns <- c(unlist(lapply(declared_units(declaration), function(unit) unit[["columns"]])),
+               observation_key_columns(declaration))
+  for (key in unique(comparison_form(as.character(columns)))) {
+    check_labels(table, key, match(key, table$keys))
+  }
+  invisible()
+}
+
+# The message for a response whose declared measurement needs numbers while
+# its column holds something else (declarations.md, variables), as text such
+# as 'NA' among the numbers of a file makes it do. A count is refused, since
+# outcome.zero_shares would report no zeros. For the other measurements, no
+# check describes the values, so that a warning says why none does.
+check_measured_as_numbers <- function(ir, declaration, table) {
+  measurement <- declared_measurement(ir, declaration)
+  numeric <- c("continuous", "count", "bounded_score", "positive_duration")
+  type <- table$types[match(ir$response$variable, table$keys)]
+  if (is.null(measurement) || !measurement %in% numeric || type == "number") {
+    return(invisible())
+  }
+  held <- c(string = "strings", boolean = "logical values")
+  text <- sprintf(paste0("The column '%s' of 'data' holds %s, and its declared measurement '%s' ",
+                         "needs numbers%s.%s"),
+                  display_text(ir$response$variable), held[[type]], measurement,
+                  if (measurement == "count") "" else ", so no check describes its values",
+                  if (type == "string") paste(" Text such as 'NA' among the numbers of a file",
+                                              "turns the whole column into strings.") else "")
+  if (measurement == "count") {
+    stop(text, call. = FALSE)
+  }
+  warning(text, call. = FALSE)
 }
 
 # The comparison forms of the columns that the declaration gives one of the

@@ -684,3 +684,34 @@ test_that("check functions that break the machinery's contract are internal erro
   expect_match(tryCatch(assemble_finding(run, entry, scope, check_element(
     list(floor_share = 0.5))), error = conditionMessage), "not a valid ratio")
 })
+
+test_that("labels that are not exact numbers are refused wherever they are declared", {
+  data <- data.frame(session = 20241224093015000 + 1:12 * 8, subject = rep(c("s1", "s2", "s3"), 4L),
+                     y = 1:12)
+  declared <- declaration(
+    units = list(declare_unit("subject", "subject", role = "participant")),
+    observation = declare_observation(key = "session")
+  )
+  expect_error(audit(data, "y ~ 1 + (1 | subject)", declared),
+               "The column 'session' of 'data' holds labels beyond", fixed = TRUE)
+  data$session <- format(data$session, digits = 17)
+  expect_s3_class(audit(data, "y ~ 1 + (1 | subject)", declared), "mixedcheck_results")
+})
+
+test_that("an outcome measured as numbers must be a column of numbers", {
+  data <- data.frame(subject = rep(c("s1", "s2", "s3"), each = 4L), errors = c("0", "2", "NA", "1"))
+  run <- function(measurement, tier, ...) {
+    declared <- declaration(
+      units = list(declare_unit("subject", "subject", role = "participant")),
+      variables = list(errors = declare_variable("outcome", measurement = measurement, ...))
+    )
+    audit(data, "errors ~ 1 + (1 | subject)", declared, outcome_access = tier,
+          reason = if (tier != "T0") "a test")
+  }
+  expect_error(run("count", "T1"), "its declared measurement 'count' needs numbers", fixed = TRUE)
+  expect_warning(score <- run("bounded_score", "T1", bounds = c(0, 2)),
+                 "needs numbers, so no check describes its values. Text such as 'NA'", fixed = TRUE)
+  expect_s3_class(score, "mixedcheck_results")
+  expect_s3_class(run("count", "T0"), "mixedcheck_results")
+  expect_s3_class(run("ordinal", "T1"), "mixedcheck_results")
+})

@@ -161,7 +161,10 @@ and the family that \code{\link[=design_plan]{design_plan()}} records in a plan.
 \item{bounds}{\code{NULL} or the lowest and highest possible values.}
 
 \item{event_level}{\code{NULL} or the value of a binary outcome that counts as
-the event.}
+the event. It has the type of the column: a string for a column of strings
+or a factor, and a number for a column of numbers. A logical column needs
+none, since \code{TRUE} is its event. Every other value counts as a non-event,
+so code answers that are missing, such as time-outs, as missing values.}
 
 \item{trials}{\code{NULL} or the column of the number of trials.}
 

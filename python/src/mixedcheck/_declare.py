@@ -321,7 +321,11 @@ def declare_variable(
         derived_from: ``None`` or the columns the column was computed from.
         bounds: ``None`` or the lowest and highest possible values.
         event_level: ``None`` or the value of a binary outcome that counts as the
-            event.
+            event. It has the type of the column: a string for a column of
+            strings, and a number for a column of numbers. A boolean column
+            needs none, since true is its event. Every other value counts as
+            a non-event, so code answers that are missing, such as time-outs,
+            as missing values.
         trials: ``None`` or the column of the number of trials.
         exposure_column: ``None`` or the column of the exposure.
         exposure_scale: ``None``, 'raw' or 'log'.

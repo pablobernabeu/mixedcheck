@@ -264,6 +264,10 @@ model_column <- function(x, name, field) {
   if (is.factor(x)) {
     x <- levels(x)[x]
   }
+  # A matrix of one column, which scale() returns, is the vector it holds.
+  if (is.matrix(x) && ncol(x) == 1L && !is.object(x)) {
+    x <- as.vector(x)
+  }
   if (typeof(x) == "logical" && !is.object(x) && is.null(dim(x))) {
     type <- "boolean"
     attributes(x) <- NULL
@@ -795,6 +799,9 @@ formula_context <- function(model, declaration, table, coding, weights, sample_c
     type <- if (!is.null(field)) field[["type"]] %||% "string" else
       switch(table$types[j], number = "number", boolean = "boolean", "string")
     info <- list(key = key, j = j, levels = NULL, source = NULL)
+    # Without a declared field, a column whose values are all missing has no
+    # type of its own, so an outcome not yet collected can stand for numbers.
+    info$untyped <- is.null(field) && have_data && all(table$missing[[j]])
     if (!is.null(field[["categories"]])) {
       info$kind <- "categorical"
       info$levels <- lapply(field[["categories"]], list_item_value)
@@ -859,7 +866,8 @@ formula_context <- function(model, declaration, table, coding, weights, sample_c
   double_seen <- integer(0)
   for (u in uses) {
     kind <- kind_of(u$key)
-    if (u$use != "grouping" && !kind %in% allowed[[u$use]]) {
+    if (u$use != "grouping" && !kind %in% allowed[[u$use]] &&
+        !(u$use == "log_response" && column(u$key)$untyped)) {
       add("E6052", u$offset, list(column = u$value, kind = kind, use = use_names[[u$use]]))
     }
     if (u$use == "predictor" && u$key %in% persons) {
@@ -885,7 +893,8 @@ formula_context <- function(model, declaration, table, coding, weights, sample_c
   }
   trials <- declared[["trials"]]
   exposure <- declared[["exposure"]]
-  if (!is.null(trials) && !numeric_column(trials)) {
+  if (!is.null(trials) && !numeric_column(trials) &&
+      !isTRUE(column(comparison_form(trials))$untyped)) {
     raise_issue("E6065", list(column = trials, member = "trials"))
   }
   if (!is.null(exposure) && !numeric_column(exposure[["column"]])) {

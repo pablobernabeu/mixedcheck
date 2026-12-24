@@ -67,7 +67,12 @@ def run_audit(case: dict[str, Any], privacy: str) -> dict[str, Any]:
     """Run a case with MIXEDCHECK_TIME set to 0, by the caller, and return
     {'value': results} or {'issues': ...} for a MixedcheckError."""
     try:
-        return {"value": mixedcheck.audit(**audit_case_arguments(case, privacy))}
+        with warnings.catch_warnings():
+            if case.get("id") == "audits-outcome-023":
+                # Its data hold a declared score as strings, for which audit()
+                # warns that no check describes it.
+                warnings.filterwarnings("ignore", message=".*so no check describes its values")
+            return {"value": mixedcheck.audit(**audit_case_arguments(case, privacy))}
     except mixedcheck.MixedcheckError as err:
         return {"issues": err.issues}
 

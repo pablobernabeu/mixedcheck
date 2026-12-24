@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import platform
 import unicodedata
+import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -33,9 +34,16 @@ from mixedcheck._commitments import (
     run_data,
 )
 from mixedcheck._declaration import path_pointer, validate_declaration
-from mixedcheck._design import analysis_rows, design_build, design_model, design_response
-from mixedcheck._errors import MixedcheckError, raise_issue
+from mixedcheck._design import (
+    analysis_rows,
+    check_labels,
+    design_build,
+    design_model,
+    design_response,
+)
+from mixedcheck._errors import MixedcheckError, display_text, raise_issue
 from mixedcheck._formula_ir import (
+    ModelTable,
     _check_coding_argument,
     build_formula_ir,
     coding_input,
@@ -359,6 +367,7 @@ def audit(
     table = data_read.table
     # Step 4: the columns that the declaration names.
     declared_columns_present(declaration, table.keys)
+    check_declared_labels(declaration, table)
     # Step 5: the IR, and a response for an access to the outcome.
     ir = build_formula_ir(
         arguments.formula,
@@ -388,6 +397,7 @@ def audit(
         analysis = analysis_rows(ir, table, model.design, model.column)
         if len(analysis) == 0:
             raise_issue("E7007", {"sample": "analysis"})
+        check_measured_as_numbers(ir, declaration, table)
         response, trials = design_response(ir, model, table, analysis)
         run.analysis = analysis
         run.response = response
@@ -662,6 +672,45 @@ def declared_columns_present(declaration: Any, keys: Sequence[str]) -> None:
     for name, pointer in declared_column_places(declaration):
         if comparison_form(name) not in present:
             raise_issue("E5011", {"column": name}, pointer=pointer)
+
+
+def check_declared_labels(declaration: Any, table: ModelTable) -> None:
+    """The labels of the declared units and of the observation key, as
+    check_labels() requires them, whether or not the formula reads them."""
+    columns = [c for unit in declared_units(declaration).values() for c in unit["columns"]]
+    columns += observation_key_columns(declaration)
+    for key in dict.fromkeys(comparison_form(c) for c in columns):
+        check_labels(table, key, table.keys.index(key))
+
+
+def check_measured_as_numbers(ir: Mapping[str, Any], declaration: Any, table: ModelTable) -> None:
+    """The message for a response whose declared measurement needs numbers while
+    its column holds something else (declarations.md, variables), as text such
+    as 'NA' among the numbers of a file makes it do. A count is refused with a
+    ValueError, since outcome.zero_shares would report no zeros. For the other
+    measurements, no check describes the values, so that a warning says why
+    none does."""
+    measurement = response_measurement(ir, declaration)
+    if measurement not in ("continuous", "count", "bounded_score", "positive_duration"):
+        return
+    name = ir["response"]["variable"]
+    kind = table.types[table.keys.index(name)]
+    if kind == "number":
+        return
+    held = {"string": "strings", "boolean": "booleans"}[kind]
+    advice = (
+        " Text such as 'NA' among the numbers of a file turns the whole column into strings."
+        if kind == "string"
+        else ""
+    )
+    effect = "" if measurement == "count" else ", so no check describes its values"
+    text = (
+        f"The column '{display_text(name)}' of 'data' holds {held}, and its declared measurement "
+        f"'{measurement}' needs numbers{effect}.{advice}"
+    )
+    if measurement == "count":
+        raise ValueError(text)
+    warnings.warn(text, stacklevel=3)
 
 
 def outcome_blind_columns(ir: dict[str, Any], declaration: Any) -> None:

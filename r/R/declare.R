@@ -211,7 +211,10 @@ declare_assignment <- function(column, unit, randomised, level = NULL, blocks = 
 #' @param derived_from `NULL` or the columns the column was computed from.
 #' @param bounds `NULL` or the lowest and highest possible values.
 #' @param event_level `NULL` or the value of a binary outcome that counts as
-#'   the event.
+#'   the event. It has the type of the column: a string for a column of strings
+#'   or a factor, and a number for a column of numbers. A logical column needs
+#'   none, since `TRUE` is its event. Every other value counts as a non-event,
+#'   so code answers that are missing, such as time-outs, as missing values.
 #' @param trials `NULL` or the column of the number of trials.
 #' @param exposure_column,exposure_scale `NULL` or the column and scale, 'raw'
 #'   or 'log', of the exposure, the members of `exposure`.

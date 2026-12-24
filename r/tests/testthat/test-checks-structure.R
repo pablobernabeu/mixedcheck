@@ -179,7 +179,7 @@ test_that("statements about schools leave the evidence on reused class labels", 
   data$region <- paste0("region", data$school %% 3)
   data$arm <- ifelse((data$school + match(data$class, unique(data$class))) %% 2 == 0, "old", "new")
   data$school <- sprintf("s%02d", data$school)
-  data$y <- seq_len(nrow(data))
+  data$pupil <- data$y <- seq_len(nrow(data))
   units <- list(list(name = "school", columns = list("school")),
                 list(name = "class", columns = list("class")))
   entry <- list(column = "arm", unit = "class", randomised = TRUE)
@@ -193,7 +193,7 @@ test_that("statements about schools leave the evidence on reused class labels", 
          assignment = list(list(column = "arm", unit = "school", randomised = TRUE,
                                 level = "within_unit"))),
     list(vocabulary = "0.1.0", units = units, observation = list(
-      unit = "class", time = list(column = "arm", kind = "occasion", within = "school")
+      key = list("pupil"), time = list(column = "arm", kind = "occasion", within = "school")
     ))
   )
   for (declaration in declarations) {

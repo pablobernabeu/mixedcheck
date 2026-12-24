@@ -241,6 +241,7 @@ def test_statements_about_schools_leave_the_evidence_on_reused_class_labels() ->
     ]
     data = pd.DataFrame(rows, columns=["school", "class", "region", "arm"])
     data["y"] = np.arange(1.0, len(data) + 1)
+    data["pupil"] = np.arange(1, len(data) + 1)
     entry = {"column": "arm", "unit": "class", "randomised": True}
     stated: list[dict[str, Any]] = [
         {},
@@ -250,7 +251,7 @@ def test_statements_about_schools_leave_the_evidence_on_reused_class_labels() ->
         {"assignment": [{**entry, "unit": "school", "level": "within_unit"}]},
         {
             "observation": {
-                "unit": "class",
+                "key": ["pupil"],
                 "time": {"column": "arm", "kind": "occasion", "within": "school"},
             }
         },

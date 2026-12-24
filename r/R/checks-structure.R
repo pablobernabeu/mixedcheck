@@ -141,7 +141,9 @@ declared_relation <- function(declaration, first, second) {
 # structure.id_scope_evidence: for a crossed pair that the declaration does
 # not relate and the IR does not combine, the attributes that are constant
 # within most combinations of the two columns, in each direction, and how
-# many shared labels of the labels column change them.
+# many shared labels of the labels column change them. A direction is
+# reported as changing only beside an attribute that stays constant in the
+# other one.
 audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
   incidence <- run$results[["structure.label_incidence"]]
   agreement <- agreement_fraction(entry)
@@ -157,8 +159,10 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
     second <- element$second
     pair <- column_pair_rows(run, first, second)
     candidates <- setdiff(pool, c(first, second))
-    forward <- scope_direction(run, pair$first, pair$second, pair$rows, candidates, agreement)
-    backward <- scope_direction(run, pair$second, pair$first, pair$rows, candidates, agreement)
+    forward <- scope_direction(run, pair$first, pair$second, pair$rows, candidates, agreement,
+                               varying = stated_within(run, first))
+    backward <- scope_direction(run, pair$second, pair$first, pair$rows, candidates, agreement,
+                                varying = stated_within(run, second))
     has_forward <- length(forward$attributes) > 0L
     has_backward <- length(backward$attributes) > 0L
     reverse <- if (has_forward != has_backward) {
@@ -166,6 +170,8 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
     } else {
       has_forward && backward$changing > 0 && forward$changing == 0
     }
+    tied <- (has_forward || has_backward) &&
+      (!has_forward || forward$changing > 0) && (!has_backward || backward$changing > 0)
     reported <- if (reverse) backward else forward
     statistics <- list(
       labels_column = if (reverse) second else first,
@@ -173,7 +179,7 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
       levels = if (reverse) found$values$levels_second else found$values$levels_first,
       shared_labels = reported$shared,
       attributes = reported$attributes,
-      tied = has_forward && has_backward && forward$changing > 0 && backward$changing > 0
+      tied = tied
     )
     if (length(reported$attributes)) {
       statistics$changing_labels <- reported$changing
@@ -193,13 +199,38 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
   })
 }
 
+# The columns that the model or the declaration states to vary within the
+# units of a labels column: the variables of the random terms whose grouping
+# factor includes it, and the columns with the role assigned or an entry in
+# the assignment block, other than those that an entry assigns between the
+# levels of a unit whose only label column is the labels column.
+stated_within <- function(run, labels_column) {
+  slopes <- lapply(run$ir$random, function(term) {
+    if (labels_column %in% unlist(term$grouping)) {
+      lapply(term$terms, function(t) vapply(t$variables, function(v) v$variable, ""))
+    }
+  })
+  declaration <- run$declaration
+  entries <- assignment_elements(declaration)
+  assigned <- vapply(entries, function(a) a$column, "")
+  between <- vapply(entries, function(a) {
+    identical(assignment_member(declaration, a$column, "level"), "between_unit") &&
+      identical(unit_label_columns(declaration, a$unit), labels_column)
+  }, NA)
+  c(unlist(slopes),
+    setdiff(comparison_form(c(role_columns(declaration, "assigned"), assigned)),
+            comparison_form(assigned[between])))
+}
+
 # One direction of structure.id_scope_evidence, with labels and context the
 # codes of the two columns in the given rows: the shared labels, the
 # candidate attributes in code-point order and the smallest number of shared
 # labels that change one of them, with the first attribute that gives it.
 # Attribute values are compared by value, with missing values equal to each
-# other.
-scope_direction <- function(run, labels, context, rows, candidates, agreement) {
+# other. varying names the columns that are stated to vary within the units of
+# the labels column, which are candidates only when no shared label changes
+# them.
+scope_direction <- function(run, labels, context, rows, candidates, agreement, varying) {
   combination <- pair_codes(labels, context)
   combination <- match(combination, unique(combination))
   distinct <- !duplicated(combination)
@@ -215,8 +246,11 @@ scope_direction <- function(run, labels, context, rows, candidates, agreement) {
     }
     constant <- sum(!varies(combination))
     if (constant * 10^agreement$d >= agreement$m * n && any(varies(context))) {
-      attributes <- c(attributes, key)
-      counts <- c(counts, sum(varies(labels) & shared))
+      changing <- sum(varies(labels) & shared)
+      if (changing == 0 || !key %in% varying) {
+        attributes <- c(attributes, key)
+        counts <- c(counts, changing)
+      }
     }
   }
   found <- list(shared = sum(shared), attributes = attributes)

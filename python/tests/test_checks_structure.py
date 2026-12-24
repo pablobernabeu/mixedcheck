@@ -122,6 +122,86 @@ def test_id_scope_evidence_keeps_an_attribute_constant_within_99_percent() -> No
     assert found["status"]["finding"]["value"] == "detectable_inconsequential"
 
 
+def test_a_condition_stated_to_vary_within_the_units_is_no_evidence_on_their_labels() -> None:
+    # 24 subjects crossed with 16 items, a condition in a Latin square, an item
+    # attribute and a subject attribute. By construction, each label is one unit.
+    pairs = [(s, i) for s in range(1, 25) for i in range(1, 17)]
+    data = pd.DataFrame(
+        {
+            "item": [f"i{i:02d}" for _, i in pairs],
+            "subject": [f"s{s:02d}" for s, _ in pairs],
+            "cond": ["related" if (s + i) % 2 == 0 else "unrelated" for s, i in pairs],
+            "freq": [float(i * 7 % 17) for _, i in pairs],
+            "age": [float(20 + s * 7 % 13) for s, _ in pairs],
+            "y": np.arange(1.0, 385.0),
+        }
+    )
+
+    def outcome(formula: str, declaration: dict[str, Any] | None = None) -> tuple[str, str, str]:
+        found = structure_findings(
+            data, formula, "structure.id_scope_evidence", declaration=declaration
+        )[0]
+        values = statistic_values(found)
+        assert "Declare the scope of the labels" in found["message"]["text"]
+        return found["message"]["id"], values["labels_column"][0], values["changing_attribute"][0]
+
+    # A random slope by the labels column states the variation, also as one
+    # variable of an interaction or in a grouping factor that includes the column.
+    assert outcome("y ~ cond + freq + (1 + cond | subject) + (1 | item)") == (
+        "no_change",
+        "item",
+        "freq",
+    )
+    assert outcome("y ~ cond + age + (1 | subject) + (1 + cond | item)") == (
+        "no_change",
+        "subject",
+        "age",
+    )
+    assert outcome("y ~ cond + freq + (1 + cond:freq | subject) + (1 | item)") == (
+        "no_change",
+        "item",
+        "freq",
+    )
+    # A slope by the other column states nothing about the units of this one.
+    assert outcome("y ~ cond + freq + (1 | subject) + (1 + cond | item)") == (
+        "reuse_likely",
+        "subject",
+        "cond",
+    )
+    assert outcome("y ~ cond + age + (1 + cond | subject) + (1 | item)") == (
+        "reuse_likely",
+        "item",
+        "cond",
+    )
+    # Without an attribute that stays constant, nothing shows the direction.
+    assert outcome("y ~ cond + (1 + cond | subject) + (1 | item)") == ("tied", "item", "cond")
+    assert outcome("y ~ cond + (1 | subject) + (1 + cond | item)") == ("tied", "subject", "cond")
+    # The role assigned states it in both directions, unless it is inferred.
+    role: dict[str, Any] = {"vocabulary": "0.1.0", "variables": {"cond": {"role": "assigned"}}}
+    formula = "y ~ cond + freq + (1 | subject) + (1 | item)"
+    assert outcome(formula, role) == ("no_change", "item", "freq")
+    assert outcome("y ~ cond + age + (1 | subject) + (1 | item)", role) == (
+        "no_change",
+        "subject",
+        "age",
+    )
+    role["provenance"] = {"inferred": ["/variables/cond/role"]}
+    assert outcome(formula, role) == ("reuse_likely", "subject", "cond")
+
+    # So does an entry of the assignment block, unless it declares the level
+    # between_unit for the unit of the labels.
+    def assigned(**members: Any) -> dict[str, Any]:
+        return {
+            "vocabulary": "0.1.0",
+            "units": [{"name": "person", "columns": ["subject"]}],
+            "assignment": [{"column": "cond", "unit": "person", "randomised": True, **members}],
+        }
+
+    assert outcome(formula, assigned()) == ("no_change", "item", "freq")
+    assert outcome(formula, assigned(level="within_unit")) == ("no_change", "item", "freq")
+    assert outcome(formula, assigned(level="between_unit")) == ("reuse_likely", "subject", "cond")
+
+
 def test_the_checks_of_a_pair_of_columns_read_the_rows_in_which_both_are_present() -> None:
     # Four classes crossed with two schools, a class-level attribute a and a
     # 17th row of c1 without a school, in which a is 9. Over the rows of the

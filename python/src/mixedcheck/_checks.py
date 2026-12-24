@@ -634,6 +634,17 @@ def assignment_elements(declaration: Any) -> list[dict[str, str]]:
     return found
 
 
+def assignment_member(declaration: Any, column: str, member: str) -> Any:
+    """A member of the entry of the assignment block for a column, which the
+    block lists once (declarations.md, E2004), or None when the entry lacks it
+    or /provenance/inferred lists it."""
+    assignment = declaration["assignment"]
+    i = next(i for i, entry in enumerate(assignment) if entry["column"] == column)
+    if declaration_inferred(declaration, path_pointer("assignment", i, member)):
+        return None
+    return assignment[i].get(member)
+
+
 def compared_key_columns(run: Run) -> list[str]:
     """The columns that keys.duplicates compares, and among which
     structure.id_scope_evidence looks for attributes: those that the IR reads and

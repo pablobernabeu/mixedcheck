@@ -583,6 +583,80 @@ def test_printing_an_audit_shows_its_banner_and_findings() -> None:
     assert repr(audit_at_zero()) == "\n".join(lines)
 
 
+def test_printing_shows_the_rows_of_the_analysis_sample_in_internal_mode_at_t1_and_t2() -> None:
+    # Two outcomes are missing, so the analysis sample has 6 of the 8 rows.
+    data = pd.DataFrame(
+        {
+            "y": pd.array([None, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, None], dtype="Float64"),
+            "k": [0.0, 1.0, 2.0, 1.0, 0.0, 1.0, 2.0, 1.0],
+            "n": pd.array([2.0, 2.0, 2.0, 0.0, 2.0, 2.0, None, 2.0], dtype="Float64"),
+            "x": [1.0, 2.0, 3.0, 5.0, 1.0, 4.0, 2.0, 3.0],
+            "subject": ["s1"] * 4 + ["s2"] * 4,
+        }
+    )
+    rows = (
+        "Rows of the design sample: 8. Rows of the analysis sample, without those that lack an "
+        "outcome or any trials: 6."
+    )
+    formula = "y ~ x + (1 | subject)"
+    access: dict[str, Any] = {"outcome_access": "T1", "reason": "a test"}
+    assert audit_at_zero(data, formula, **access).lines()[1] == rows
+    # The check of the raw table says at every tier that it does not read the
+    # outcome, and the other runs print no such line.
+    blind = audit_at_zero(data, formula).lines()
+    assert not any(line.startswith("Rows of the design sample") for line in blind)
+    assert (
+        "sample.raw_vs_analysis: consistent. Every row of the table is complete in the columns "
+        "that the model reads, apart from the outcome and any trials column, which this check "
+        "does not read (8 in all)."
+    ) in blind
+    shareable = audit_at_zero(data, formula, privacy="shareable", **access).lines()
+    assert not any(line.startswith("Rows of the design sample") for line in shareable)
+    # A row with 0 trials and one without a number of trials leave the sample.
+    declaration = {
+        "vocabulary": "0.1.0",
+        "variables": {"k": {"role": "outcome", "measurement": "binomial", "trials": "n"}},
+    }
+    results = audit_at_zero(data, "k ~ x + (1 | subject)", declaration=declaration, **access)
+    assert results.lines()[1] == rows
+
+
+def test_keys_duplicates_does_not_call_repeated_measurements_copies_of_a_row() -> None:
+    # Four subjects read three items in two sessions, and the key lacks the
+    # session. No two rows are equal, unlike in the table imported twice.
+    once = pd.DataFrame(
+        {
+            "item": ["i1", "i2", "i3"] * 4,
+            "subject": [s for s in ("s1", "s2", "s3", "s4") for _ in range(3)],
+            "x": [1.0, 2.0, 3.0] * 4,
+        }
+    )
+    sessions = pd.concat([once.assign(session=1.0), once.assign(session=2.0)], ignore_index=True)
+    sessions["y"] = [float(i) for i in range(1, 25)]
+    copies = pd.concat([once.assign(session=1.0)] * 2, ignore_index=True)
+    copies["y"] = [float(i) for i in range(1, 13)] * 2
+    assert int(sessions.duplicated().sum()) == 0
+    assert int(copies.duplicated().sum()) == 12
+
+    def message(data: pd.DataFrame, **members: Any) -> dict[str, Any]:
+        declaration = {
+            "vocabulary": "0.1.0",
+            "observation": {"key": ["subject", "item"]},
+            **members,
+        }
+        results = audit_at_zero(data, declaration=declaration)
+        findings = results.document["findings"]
+        return next(f for f in findings if f["check"] == "keys.duplicates")["message"]
+
+    found = message(sessions)
+    assert "Either rows were imported twice, or the key lacks a column" in found["text"]
+    # The check cannot tell the two tables apart, so its text fits both.
+    assert message(copies) == found
+    # A session among the declared variables is compared.
+    declared = message(sessions, variables={"session": {"role": "block"}})
+    assert declared["id"] == "conflicting"
+
+
 def test_documents_do_not_depend_on_the_representation_of_the_data() -> None:
     data = audit_data()
     expected = canonical_bytes(audit_at_zero(data=data).document)

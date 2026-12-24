@@ -62,9 +62,9 @@ def test_audit_corpus_shareable(case: dict[str, Any]) -> None:
     )
 
 
-def test_the_audit_corpus_holds_310_cases_in_nine_files() -> None:
-    assert len(CASES) == 310
-    assert len({case["id"] for case in CASES}) == 310
+def test_the_audit_corpus_holds_317_cases_in_nine_files() -> None:
+    assert len(CASES) == 317
+    assert len({case["id"] for case in CASES}) == 317
 
 
 def message_finding(

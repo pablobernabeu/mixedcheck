@@ -88,6 +88,66 @@ test_that("structure.id_scope_evidence keeps an attribute constant within 99% of
   expect_identical(found$status$finding$value, "detectable_inconsequential")
 })
 
+test_that("a condition stated to vary within the units is no evidence on their labels", {
+  # 24 subjects crossed with 16 items, a condition in a Latin square, an item
+  # attribute and a subject attribute. By construction, each label is one unit.
+  data <- expand.grid(item = sprintf("i%02d", 1:16), subject = sprintf("s%02d", 1:24),
+                      stringsAsFactors = FALSE)
+  subject <- match(data$subject, unique(data$subject))
+  item <- match(data$item, unique(data$item))
+  data$cond <- ifelse((subject + item) %% 2 == 0, "related", "unrelated")
+  data$freq <- (item * 7) %% 17
+  data$age <- 20 + (subject * 7) %% 13
+  data$y <- seq_len(nrow(data))
+  outcome <- function(formula, declaration = NULL) {
+    found <- structure_findings(data, formula, "structure.id_scope_evidence",
+                                declaration = declaration)[[1L]]
+    values <- statistic_values(found)
+    expect_match(found$message$text, "Declare the scope of the labels", fixed = TRUE)
+    c(found$message$id, values$labels_column[[1L]], values$changing_attribute[[1L]])
+  }
+  # A random slope by the labels column states the variation, also as one
+  # variable of an interaction or in a grouping factor that includes the column.
+  expect_identical(outcome("y ~ cond + freq + (1 + cond | subject) + (1 | item)"),
+                   c("no_change", "item", "freq"))
+  expect_identical(outcome("y ~ cond + age + (1 | subject) + (1 + cond | item)"),
+                   c("no_change", "subject", "age"))
+  expect_identical(outcome("y ~ cond + freq + (1 + cond:freq | subject) + (1 | item)"),
+                   c("no_change", "item", "freq"))
+  # A slope by the other column states nothing about the units of this one.
+  expect_identical(outcome("y ~ cond + freq + (1 | subject) + (1 + cond | item)"),
+                   c("reuse_likely", "subject", "cond"))
+  expect_identical(outcome("y ~ cond + age + (1 + cond | subject) + (1 | item)"),
+                   c("reuse_likely", "item", "cond"))
+  # Without an attribute that stays constant, nothing shows the direction.
+  expect_identical(outcome("y ~ cond + (1 + cond | subject) + (1 | item)"),
+                   c("tied", "item", "cond"))
+  expect_identical(outcome("y ~ cond + (1 | subject) + (1 + cond | item)"),
+                   c("tied", "subject", "cond"))
+  # The role assigned states it in both directions, unless it is inferred.
+  role <- list(vocabulary = "0.1.0", variables = list(cond = list(role = "assigned")))
+  expect_identical(outcome("y ~ cond + freq + (1 | subject) + (1 | item)", role),
+                   c("no_change", "item", "freq"))
+  expect_identical(outcome("y ~ cond + age + (1 | subject) + (1 | item)", role),
+                   c("no_change", "subject", "age"))
+  role$provenance <- list(inferred = list("/variables/cond/role"))
+  expect_identical(outcome("y ~ cond + freq + (1 | subject) + (1 | item)", role),
+                   c("reuse_likely", "subject", "cond"))
+  # So does an entry of the assignment block, unless it declares the level
+  # between_unit for the unit of the labels.
+  assigned <- function(...) {
+    list(vocabulary = "0.1.0",
+         units = list(list(name = "person", columns = list("subject"))),
+         assignment = list(list(column = "cond", unit = "person", randomised = TRUE, ...)))
+  }
+  formula <- "y ~ cond + freq + (1 | subject) + (1 | item)"
+  expect_identical(outcome(formula, assigned()), c("no_change", "item", "freq"))
+  expect_identical(outcome(formula, assigned(level = "within_unit")),
+                   c("no_change", "item", "freq"))
+  expect_identical(outcome(formula, assigned(level = "between_unit")),
+                   c("reuse_likely", "subject", "cond"))
+})
+
 test_that("the checks of a pair of columns read the rows in which both are present", {
   # Four classes crossed with two schools, a class-level attribute a and a
   # 17th row of c1 without a school, in which a is 9. Over the rows of the

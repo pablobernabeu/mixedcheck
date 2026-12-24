@@ -301,7 +301,7 @@ class CoercionTestCase(unittest.TestCase):
 
     def test_types_come_from_the_schema(self) -> None:
         entry = self.coerce(self.raw)
-        self.assertEqual(entry["version"], 1)
+        self.assertEqual(entry["version"], 2)
         self.assertIs(entry["fitted_model"], False)
         # A decimal string stays a string, and a threshold value is one.
         self.assertEqual(entry["thresholds"]["any_change"]["value"], "1")

@@ -274,3 +274,41 @@ def test_a_block_counts_as_included_only_when_the_fixed_part_separates_its_level
     declared["units"][0]["columns"] = ["region", "pair"]
     assert values("y ~ arm + region + pair + (1 | school)")[1] == ["pair"]
     assert values("y ~ arm + region * pair + (1 | school)")[1] == []
+
+
+def test_a_random_term_covers_the_unit_when_its_columns_span_an_intercept() -> None:
+    # Three classes of four rows, with z = 5 - x, so that x + z is constant, and
+    # w constant except in a row whose arm is missing.
+    data = pd.DataFrame(
+        {
+            "y": np.arange(1.0, 13.0),
+            "arm": pd.Series([None] + ["T"] * 3 + ["C"] * 4 + ["T"] * 4, dtype=object),
+            "class": np.repeat(["c1", "c2", "c3"], 4),
+            "cue": ["a", "b", "c", "a"] * 3,
+            "x": [1.0, 2.0, 3.0, 5.0] * 3,
+        }
+    )
+    data["z"] = 5 - data["x"]
+    data["w"] = [7.0] + [2.0] * 11
+
+    def coverage(random: str) -> tuple[str, str]:
+        found = assignment_findings(
+            data,
+            f"y ~ {random}",
+            class_declaration(level="between_unit"),
+            "assignment.unit_in_random_part",
+        )[0]
+        return assignment_values(found)["coverage"], found["status"]["finding"]["value"]
+
+    for random in (
+        "(1 | class)",
+        "(1 + cue | class)",
+        "(0 + cue | class)",
+        "(0 + x + z | class)",
+        "(0 + w | class)",
+        "(0 + x + cue | class)",
+    ):
+        assert coverage(random) == ("present", "consistent"), random
+    # Independent random effects of x and z do not add up to an intercept.
+    for random in ("(0 + x | class)", "(0 + x + z || class)", "(0 + cue | arm)"):
+        assert coverage(random) == ("absent", "consequential"), random

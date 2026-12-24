@@ -31,6 +31,31 @@ results_banner <- function(document) {
   }
 }
 
+# The line of an internal document of a run at T1 or T2 that sets the rows of
+# the analysis sample beside those of the design sample, from the support of
+# its first finding on the analysis sample and rows_kept of
+# sample.raw_vs_analysis, or NULL. The rows of a shareable document follow the
+# privacy filter, so it has no such line.
+samples_line <- function(document) {
+  if (!identical(document[["privacy"]][["mode"]], "internal")) {
+    return(NULL)
+  }
+  design <- NULL
+  analysis <- NULL
+  for (finding in document[["findings"]]) {
+    if (identical(finding[["check"]], "sample.raw_vs_analysis")) {
+      design <- finding[["statistics"]][["rows_kept"]][["value"]]
+    } else if (is.null(analysis) && isTRUE(finding[["tier"]] %in% c("T1", "T2"))) {
+      analysis <- finding[["support"]][["rows"]][["value"]]
+    }
+  }
+  if (is.null(design) || is.null(analysis)) {
+    return(NULL)
+  }
+  sprintf(paste0("Rows of the design sample: %.0f. Rows of the analysis sample, without those ",
+                 "that lack an outcome or any trials: %.0f."), design, analysis)
+}
+
 # One line for a finding: its check, the parts of its scope in ascending
 # order of name, and its finding status and message, or its availability.
 finding_line <- function(finding) {
@@ -61,7 +86,7 @@ print.mixedcheck_results <- function(x, ...) {
   document <- x[["document"]]
   findings <- document[["findings"]]
   lines <- if (length(findings)) vapply(findings, finding_line, "") else "No findings."
-  cat(results_banner(document), lines, sep = "\n")
+  cat(results_banner(document), samples_line(document), lines, sep = "\n")
   invisible(x)
 }
 
@@ -83,7 +108,9 @@ print.mixedcheck_results <- function(x, ...) {
 #' A results object is a list of class 'mixedcheck_results' with the elements
 #' `document`, the results document in the form that [read_json_strict()]
 #' returns, and `sidecar`, the sidecar without `results_hash`. Printing it
-#' shows the banner of its privacy mode and one line for each finding.
+#' shows the banner of its privacy mode, for an internal document of a run at T1
+#' or T2 with a finding on the analysis sample the rows of the design sample
+#' and of the analysis sample, and one line for each finding.
 #'
 #' @param results A results object, as [audit()] returns it.
 #' @param path The path of the results document, as a character string.

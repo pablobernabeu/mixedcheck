@@ -3,14 +3,17 @@ version: 2
 title: Randomisation unit in the random part
 tier: T0
 summary: >-
-  For a variable randomised between units, checks that a random intercept of
-  the model is on a grouping factor that matches the randomisation unit.
-  Leaving the randomised level out of the random part understates the
-  uncertainty of the treatment effect, and a higher level alone did not make
-  up for it in a review simulation with 4 schools, 6 classes each and
-  randomisation by class, where a model with a school intercept only rejected
-  a true null in 31.7% of 300 replicates at a nominal 5%, against 1.3% when
-  class was included (01-design-review.md).
+  For a variable randomised between units, checks that a random term on a
+  grouping factor that matches the randomisation unit has an intercept, as a
+  term of its own or in the span of its columns. The indicator columns of
+  (0 + f | unit) add up to 1, so that this term is another form of
+  (1 + f | unit) and accounts for the unit in the same way. Leaving the
+  randomised level out of the random part understates the uncertainty of the
+  treatment effect, and a higher level alone did not make up for it in a
+  review simulation with 4 schools, 6 classes each and randomisation by class,
+  where a model with a school intercept only rejected a true null in 31.7% of
+  300 replicates at a nominal 5%, against 1.3% when class was included
+  (01-design-review.md).
 reads: [declaration, formula, grouping_factors]
 fitted_model: false
 sample: design
@@ -38,9 +41,13 @@ statistics:
     kind: category
     values: [present, absent]
     definition: >-
-      present when a grouping factor of the IR that has a random term with an
-      intercept divides the rows of the assignment into the same groups as the
-      levels of the unit, and absent otherwise.
+      present when a grouping factor of the IR divides the rows of the
+      assignment into the same groups as the levels of the unit and one of its
+      random terms spans an intercept there, and absent otherwise. A random
+      term spans an intercept when it has one or when, on the rows of the
+      assignment, the sequential rule drops a column of ones placed after the
+      columns of the term. Each random term is judged alone, since the random
+      effects of different terms are independent.
   coarser_factors:
     kind: names
     definition: >-
@@ -92,18 +99,18 @@ messages:
   unit_missing:
     template: >-
       '{column}' was randomised by '{unit}', at a level between units that is
-      {level}, but no random intercept of the model is on a grouping factor
-      that matches the {units} of '{unit}'. Grouping factors at higher levels,
-      which do not account for the dependence between rows of one '{unit}':
-      {coarser}. Add a random intercept for '{unit}', analyse '{unit}' means
-      or use cluster-robust inference at that level.
+      {level}, but no random term on a grouping factor that matches the {units}
+      of '{unit}' has an intercept or equivalent columns. Grouping factors at
+      higher levels, which do not account for the dependence between rows of one
+      '{unit}': {coarser}. Add a random intercept for '{unit}', analyse '{unit}'
+      means or use cluster-robust inference at that level.
     fallback: >-
       '{column}' was randomised by '{unit}', at a level between units that is
-      {level}, but no random intercept of the model is on a grouping factor
-      that matches the levels of '{unit}'. Grouping factors at higher levels,
-      which do not account for the dependence between rows of one '{unit}':
-      {coarser}. Add a random intercept for '{unit}', analyse '{unit}' means
-      or use cluster-robust inference at that level.
+      {level}, but no random term on a grouping factor that matches the levels
+      of '{unit}' has an intercept or equivalent columns. Grouping factors at
+      higher levels, which do not account for the dependence between rows of one
+      '{unit}': {coarser}. Add a random intercept for '{unit}', analyse '{unit}'
+      means or use cluster-robust inference at that level.
     args:
       column: {source: scope, name: column}
       unit: {source: scope, name: unit}
@@ -113,17 +120,18 @@ messages:
   unit_missing_alone:
     template: >-
       '{column}' was randomised by '{unit}', at a level between units that is
-      {level}, but no random intercept of the model is on a grouping factor
-      that matches the {units} of '{unit}', so the model ignores the
-      dependence between rows of one '{unit}'. Add a random intercept for
-      '{unit}', analyse '{unit}' means or use cluster-robust inference at that
-      level.
+      {level}, but no random term on a grouping factor that matches the {units}
+      of '{unit}' has an intercept or equivalent columns, so the model ignores
+      the dependence that an intercept gives the rows of one '{unit}'. Add a
+      random intercept for '{unit}', analyse '{unit}' means or use
+      cluster-robust inference at that level.
     fallback: >-
       '{column}' was randomised by '{unit}', at a level between units that is
-      {level}, but no random intercept of the model is on a grouping factor
-      that matches the levels of '{unit}', so the model ignores the dependence
-      between rows of one '{unit}'. Add a random intercept for '{unit}',
-      analyse '{unit}' means or use cluster-robust inference at that level.
+      {level}, but no random term on a grouping factor that matches the levels
+      of '{unit}' has an intercept or equivalent columns, so the model ignores
+      the dependence that an intercept gives the rows of one '{unit}'. Add a
+      random intercept for '{unit}', analyse '{unit}' means or use
+      cluster-robust inference at that level.
     args:
       column: {source: scope, name: column}
       unit: {source: scope, name: unit}
@@ -131,9 +139,9 @@ messages:
       level: {source: statistic, name: level_source}
   unit_present:
     template: >-
-      A random intercept of the model is on a grouping factor that matches
-      '{unit}', the unit by which '{column}' was randomised, at a level between
-      units that is {level}.
+      A random term on a grouping factor that matches '{unit}', the unit by
+      which '{column}' was randomised, at a level between units that is {level},
+      has an intercept or equivalent columns.
     args:
       unit: {source: scope, name: unit}
       column: {source: scope, name: column}

@@ -205,4 +205,31 @@ test_that("a block counts as included only when the fixed part separates its lev
                    list("pair"))
   expect_identical(values(data, "y ~ arm + region * pair + (1 | school)", declared)$missing_blocks,
                    list())
+
+test_that("a random term covers the unit when its columns span an intercept", {
+  # Three classes of four rows, with z = 5 - x, so that x + z is constant, and
+  # w constant except in a row whose arm is missing.
+  data <- data.frame(
+    y = 1:12,
+    arm = c(NA, rep("T", 3), rep("C", 4), rep("T", 4)),
+    class = rep(c("c1", "c2", "c3"), each = 4),
+    cue = rep(c("a", "b", "c", "a"), 3),
+    x = rep(c(1, 2, 3, 5), 3)
+  )
+  data$z <- 5 - data$x
+  data$w <- c(7, rep(2, 11))
+  coverage <- function(random) {
+    found <- assignment_findings(data, paste("y ~", random),
+                                 class_declaration(level = "between_unit"),
+                                 "assignment.unit_in_random_part")[[1L]]
+    c(assignment_values(found)$coverage, found$status$finding$value)
+  }
+  for (random in c("(1 | class)", "(1 + cue | class)", "(0 + cue | class)", "(0 + x + z | class)",
+                   "(0 + w | class)", "(0 + x + cue | class)")) {
+    expect_identical(coverage(random), c("present", "consistent"), label = random)
+  }
+  # Independent random effects of x and z do not add up to an intercept.
+  for (random in c("(0 + x | class)", "(0 + x + z || class)", "(0 + cue | arm)")) {
+    expect_identical(coverage(random), c("absent", "consequential"), label = random)
+  }
 })

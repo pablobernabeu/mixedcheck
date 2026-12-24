@@ -9,12 +9,7 @@
 # the parameter agreement, and the entry of the assignment block.
 assignment_rows <- function(run, entry, element) {
   declaration <- run$declaration
-  assignment <- declaration[["assignment"]]
-  i <- match(element$column, vapply(assignment, function(a) a[["column"]], ""))
-  present <- function(member) {
-    if (declaration_inferred(declaration, path_pointer("assignment", i - 1L, member))) NULL
-    else assignment[[i]][[member]]
-  }
+  present <- function(member) assignment_member(declaration, element$column, member)
   labels <- unit_label_columns(declaration, element$unit)
   column <- comparison_form(element$column)
   rows <- run$design[!is.na(value_codes(run, c(labels, column), run$design))]
@@ -31,6 +26,17 @@ assignment_rows <- function(run, entry, element) {
   list(rows = rows, unit = unit, count = max(c(unit, 0L)), assigned = assigned,
        level = level, source = source, randomised = isTRUE(present("randomised")),
        blocks = as.character(unlist(present("blocks"))))
+}
+
+# A member of the entry of the assignment block for a column, which the block
+# lists once (declarations.md, E2004), or NULL when the entry lacks it or
+# /provenance/inferred lists it.
+assignment_member <- function(declaration, column, member) {
+  assignment <- declaration[["assignment"]]
+  i <- match(column, vapply(assignment, function(a) a[["column"]], ""))
+  if (!declaration_inferred(declaration, path_pointer("assignment", i - 1L, member))) {
+    assignment[[i]][[member]]
+  }
 }
 
 # Whether the assignment checks apply to an assignment: its level is
@@ -65,10 +71,10 @@ audit_check_assignment_constant_within_unit <- function(run, entry, elements) {
   })
 }
 
-# assignment.unit_in_random_part: whether a grouping factor with a random
-# intercept divides the rows of the assignment into the levels of the unit,
-# and the grouping factors each of whose levels contains whole levels of the
-# unit.
+# assignment.unit_in_random_part: whether a grouping factor divides the rows
+# of the assignment into the levels of the unit and has a random term that
+# spans an intercept there, and the grouping factors each of whose levels
+# contains whole levels of the unit.
 audit_check_assignment_unit_in_random_part <- function(run, entry, elements) {
   if (assignment_block_missing(run)) {
     return(check_unavailable("declaration_missing"))
@@ -85,7 +91,7 @@ audit_check_assignment_unit_in_random_part <- function(run, entry, elements) {
       code <- factor_levels(run, factor)$code[positions]
       pairs <- sum(!duplicated(pair_codes(found$unit, code)))
       if (pairs == found$count && pairs == length(unique(code))) {
-        if (factor_has_intercept(run, factor)) {
+        if (factor_spans_intercept(run, factor, positions)) {
           coverage <- "present"
         }
       } else if (pairs == found$count) {
@@ -97,6 +103,23 @@ audit_check_assignment_unit_in_random_part <- function(run, entry, elements) {
                   rules = c(coverage == "absent" && length(coarser) > 0L, coverage == "absent"),
                   rows = found$rows)
   })
+}
+
+# Whether a random term of a grouping factor spans an intercept in the given
+# rows of the design sample: it has one, or the sequential rule drops a column
+# of ones placed after the columns of the term.
+factor_spans_intercept <- function(run, factor, positions) {
+  random <- run$ir$random
+  for (t in which(vapply(random, function(term) identical(term$factor, factor), NA))) {
+    if (random_term_has_intercept(random[[t]])) {
+      return(TRUE)
+    }
+    values <- random_term_values(run, t)$values[positions, , drop = FALSE]
+    if (!sequential_rule(cbind(values, 1))[ncol(values) + 1L]) {
+      return(TRUE)
+    }
+  }
+  FALSE
 }
 
 # assignment.design_df: the degrees of freedom between the levels of the unit

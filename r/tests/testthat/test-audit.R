@@ -435,6 +435,60 @@ test_that("printing an audit shows its banner and findings", {
   expect_true("keys.duplicates: not available (declaration_missing: /observation/key)." %in% lines)
 })
 
+test_that("printing shows the rows of the analysis sample in internal mode at T1 and T2", {
+  # Two outcomes are missing, so the analysis sample has 6 of the 8 rows.
+  data <- data.frame(y = c(NA, 2:7, NA), k = c(0, 1, 2, 1, 0, 1, 2, 1),
+                     n = c(2, 2, 2, 0, 2, 2, NA, 2), x = c(1, 2, 3, 5, 1, 4, 2, 3),
+                     subject = rep(c("s1", "s2"), each = 4))
+  printed <- function(...) capture.output(print(audit_at_zero(data, ...)))
+  rows <- function(n) paste("Rows of the design sample: 8. Rows of the analysis sample, without",
+                            sprintf("those that lack an outcome or any trials: %d.", n))
+  formula <- "y ~ x + (1 | subject)"
+  expect_identical(printed(formula, outcome_access = "T1", reason = "a test")[2L], rows(6L))
+  # The check of the raw table says at every tier that it does not read the
+  # outcome, and the other runs print no such line.
+  blind <- printed(formula)
+  expect_false(any(startsWith(blind, "Rows of the design sample")))
+  expect_true(paste("sample.raw_vs_analysis: consistent. Every row of the table is complete in the",
+                    "columns that the model reads, apart from the outcome and any trials column,",
+                    "which this check does not read (8 in all).") %in% blind)
+  shareable <- printed(formula, privacy = "shareable", outcome_access = "T1", reason = "a test")
+  expect_false(any(startsWith(shareable, "Rows of the design sample")))
+  # A row with 0 trials and one without a number of trials leave the sample.
+  declaration <- list(vocabulary = "0.1.0", variables = list(
+    k = list(role = "outcome", measurement = "binomial", trials = "n")))
+  expect_identical(printed("k ~ x + (1 | subject)", declaration = declaration,
+                           outcome_access = "T1", reason = "a test")[2L], rows(6L))
+})
+
+test_that("keys.duplicates does not call repeated measurements copies of a row", {
+  # Four subjects read three items in two sessions, and the key lacks the
+  # session. No two rows are equal, unlike in the table imported twice.
+  once <- expand.grid(item = c("i1", "i2", "i3"), subject = c("s1", "s2", "s3", "s4"),
+                      stringsAsFactors = FALSE)
+  once$x <- rep(1:3, 4)
+  sessions <- rbind(cbind(once, session = 1), cbind(once, session = 2))
+  sessions$y <- seq_len(24)
+  copies <- cbind(rbind(once, once), session = 1, y = rep(1:12, 2))
+  expect_false(anyDuplicated(sessions) > 0L)
+  expect_identical(sum(duplicated(copies)), 12L)
+  message <- function(data, ...) {
+    declaration <- list(vocabulary = "0.1.0", observation = list(key = list("subject", "item")),
+                        ...)
+    findings <- audit_at_zero(data, "y ~ x + (1 | subject)",
+                              declaration = declaration)$document$findings
+    Filter(function(f) f$check == "keys.duplicates", findings)[[1L]]$message
+  }
+  found <- message(sessions)
+  expect_match(found$text, "Either rows were imported twice, or the key lacks a column",
+               fixed = TRUE)
+  # The check cannot tell the two tables apart, so its text fits both.
+  expect_identical(message(copies), found)
+  # A session among the declared variables is compared.
+  declared <- message(sessions, variables = list(session = list(role = "block")))
+  expect_identical(declared$id, "conflicting")
+})
+
 test_that("messages render every kind of argument as registry.md describes", {
   expect_identical(real_text(0.125, 2L), "0.12")
   expect_identical(real_text(0.375, 2L), "0.38")
@@ -466,13 +520,19 @@ test_that("messages render every kind of argument as registry.md describes", {
   entry <- registry_entry("keys.duplicates")
   values <- list(key_columns = "id", identical_keys = 1, duplicate_rows = 1)
   expect_identical(render_message(entry, "double_import", list(), values), paste(
-    "Values of the observation key 'id' shared by identical rows: 1, with 1 row in all,",
-    "which suggests rows imported twice. Remove the copies at the source."
+    "Values of the observation key 'id' shared by rows that are equal in every column compared:",
+    "1, with 1 row in all. Outcomes, and columns that are neither in the model nor among the",
+    "declared variables, were not compared. Either rows were imported twice, or the key lacks a",
+    "column, such as a session, a block or a trial number. Compare the whole rows before",
+    "removing any."
   ))
   # A statistic that is not written gives the fallback.
   expect_identical(render_message(entry, "double_import", list(), values, written = "key_columns"),
-                   paste("Some values of the observation key 'id' are shared by identical rows,",
-                         "which suggests rows imported twice. Remove the copies at the source."))
+                   paste("Some values of the observation key 'id' are shared by rows that are equal",
+                         "in every column compared. Outcomes, and columns that are neither in the",
+                         "model nor among the declared variables, were not compared. Either rows",
+                         "were imported twice, or the key lacks a column, such as a session, a",
+                         "block or a trial number. Compare the whole rows before removing any."))
   entry <- registry_entry("outcome.boundary_shares")
   values <- list(rows = 40, at_floor = 1, at_ceiling = 23, floor_share = 1 / 40,
                  ceiling_share = 23 / 40)

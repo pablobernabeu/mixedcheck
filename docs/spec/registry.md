@@ -289,7 +289,7 @@ Registry 0.1.0 holds the audits that M2 implements (03-execution-plan.md, M2): t
 | `design.rank_deficiency` | T0 | model | Rank deficiency of the fixed effects |
 | `design.collinearity` | T0 | fixed_term | Collinearity of a fixed term |
 | `design.scale_disparity` | T0 | model | Scales of the fixed-effects columns |
-| `sample.raw_vs_analysis` | T0 | model | Differences between the raw data and the analysis sample |
+| `sample.raw_vs_analysis` | T0 | model | Differences between the raw data and the design sample |
 | `labels.unicode_forms` | T0 | column | Labels that differ only in Unicode form |
 | `keys.duplicates` | T0 | model | Duplicates of the declared observation key |
 | `assignment.constant_within_unit` | T0 | assignment | Assignment constant within its unit |
@@ -313,7 +313,7 @@ The T0 audits listed in 03-execution-plan.md (M2) map to these entries.
 | the level-specific df budget, J ≤ q and confounding with the residual | identifiability.df_budget, identifiability.levels_vs_dimension, identifiability.residual_confounding |
 | rank deficiency and empty cells under the sequential aliasing rule | design.rank_deficiency |
 | term-level GVIF and scale disparity | design.collinearity, design.scale_disparity |
-| differences between the raw data and the analysis sample | sample.raw_vs_analysis |
+| differences between the raw data and the analysis sample | sample.raw_vs_analysis, which as a T0 check compares the raw data with the design sample, while the support of the T1 and T2 findings counts the rows of the analysis sample |
 | labels that differ only in Unicode form | labels.unicode_forms |
 | duplicates against the declared observation key | keys.duplicates |
 

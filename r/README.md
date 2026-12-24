@@ -97,7 +97,7 @@ for (finding in results$document$findings) {
 
 ``` text
 assignment.unit_in_random_part
-'arm' was randomised by 'class', at a level between units that is declared, but no random intercept of the model is on a grouping factor that matches the 24 levels of 'class'. Grouping factors at higher levels, which do not account for the dependence between rows of one 'class': 'school'. Add a random intercept for 'class', analyse 'class' means or use cluster-robust inference at that level.
+'arm' was randomised by 'class', at a level between units that is declared, but no random term on a grouping factor that matches the 24 levels of 'class' has an intercept or equivalent columns. Grouping factors at higher levels, which do not account for the dependence between rows of one 'class': 'school'. Add a random intercept for 'class', analyse 'class' means or use cluster-robust inference at that level.
 ```
 
 ## Learn more

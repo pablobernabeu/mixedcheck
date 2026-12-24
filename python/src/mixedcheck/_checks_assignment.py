@@ -11,21 +11,21 @@ from mixedcheck._checks import (
     Unavailable,
     agreement_fraction,
     assignment_elements,
+    assignment_member,
     check_element,
     check_unavailable,
-    declaration_inferred,
     declared_units,
-    factor_has_intercept,
     factor_levels,
     first_codes,
     pair_codes,
     pooled_constancy,
+    random_term_has_intercept,
+    random_term_values,
     tabulate,
     unit_label_columns,
     value_codes,
     within_level_rank,
 )
-from mixedcheck._declaration import path_pointer
 from mixedcheck._design import sequential_rule
 from mixedcheck._unicode import comparison_form
 
@@ -61,13 +61,9 @@ def assignment_rows(run: Run, entry: dict[str, Any], element: dict[str, str]) ->
     """The assignment of a scope element, whose column the assignment block
     lists once (declarations.md, E2004)."""
     declaration = run.declaration
-    assignment = declaration["assignment"]
-    i = next(i for i, a in enumerate(assignment) if a["column"] == element["column"])
 
     def present(member: str) -> Any:
-        if declaration_inferred(declaration, path_pointer("assignment", i, member)):
-            return None
-        return assignment[i].get(member)
+        return assignment_member(declaration, element["column"], member)
 
     labels = unit_label_columns(declaration, element["unit"])
     column = comparison_form(element["column"])
@@ -132,10 +128,10 @@ def check_assignment_constant_within_unit(
 def check_assignment_unit_in_random_part(
     run: Run, entry: dict[str, Any], elements: list[dict[str, str]]
 ) -> list[CheckElement | None] | Unavailable:
-    """assignment.unit_in_random_part: whether a grouping factor with a random
-    intercept divides the rows of the assignment into the levels of the unit,
-    and the grouping factors each of whose levels contains whole levels of the
-    unit."""
+    """assignment.unit_in_random_part: whether a grouping factor divides the rows
+    of the assignment into the levels of the unit and has a random term that
+    spans an intercept there, and the grouping factors each of whose levels
+    contains whole levels of the unit."""
     import numpy as np
 
     if assignment_block_missing(run):
@@ -153,7 +149,7 @@ def check_assignment_unit_in_random_part(
             code = factor_levels(run, factor).code[positions]
             pairs = len(np.unique(pair_codes(found.unit, code)))
             if pairs == found.count and pairs == len(np.unique(code)):
-                if factor_has_intercept(run, factor):
+                if factor_spans_intercept(run, factor, positions):
                     coverage = "present"
             elif pairs == found.count:
                 coarser.append(factor)
@@ -168,6 +164,24 @@ def check_assignment_unit_in_random_part(
             check_element(statistics, rules=[absent and len(coarser) > 0, absent], rows=found.rows)
         )
     return found_elements
+
+
+def factor_spans_intercept(run: Run, factor: str, positions: Array) -> bool:
+    """Whether a random term of a grouping factor spans an intercept in the given
+    rows of the design sample: it has one, or the sequential rule drops a column
+    of ones placed after the columns of the term."""
+    import numpy as np
+
+    for t, term in enumerate(run.ir["random"]):
+        if term["factor"] != factor:
+            continue
+        if random_term_has_intercept(term):
+            return True
+        values = random_term_values(run, t).values[positions, :]
+        ones = np.ones((len(positions), 1))
+        if not sequential_rule(np.asfortranarray(np.hstack([values, ones])))[-1]:
+            return True
+    return False
 
 
 def check_assignment_design_df(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, TypeAlias
 
@@ -11,6 +11,8 @@ from mixedcheck._checks import (
     CheckElement,
     Run,
     agreement_fraction,
+    assignment_elements,
+    assignment_member,
     check_element,
     column_codes,
     compared_key_columns,
@@ -24,10 +26,12 @@ from mixedcheck._checks import (
     pair_codes,
     pooled_constancy,
     random_term_values,
+    role_columns,
     row_patterns,
     scope_finding,
     tabulate,
     threshold_holds,
+    unit_label_columns,
     unit_parent,
     value_codes,
 )
@@ -254,6 +258,31 @@ class ScopeDirection:
     attribute: str = ""
 
 
+def stated_within(run: Run, labels_column: str) -> set[str]:
+    """The columns that the model or the declaration states to vary within the
+    units of a labels column: the variables of the random terms whose grouping
+    factor includes it, and the columns with the role assigned or an entry in
+    the assignment block, other than those that an entry assigns between the
+    levels of a unit whose only label column is the labels column."""
+    slopes = {
+        variable["variable"]
+        for random in run.ir["random"]
+        if labels_column in random["grouping"]
+        for term in random["terms"]
+        for variable in term["variables"]
+    }
+    declaration = run.declaration
+    entries = assignment_elements(declaration)
+    assigned = role_columns(declaration, ("assigned",)) + [entry["column"] for entry in entries]
+    between = {
+        comparison_form(entry["column"])
+        for entry in entries
+        if assignment_member(declaration, entry["column"], "level") == "between_unit"
+        and unit_label_columns(declaration, entry["unit"]) == [labels_column]
+    }
+    return slopes | ({comparison_form(column) for column in assigned} - between)
+
+
 def scope_direction(
     run: Run,
     labels: Array,
@@ -261,13 +290,16 @@ def scope_direction(
     rows: Array,
     candidates: Sequence[str],
     agreement: tuple[int, int],
+    varying: Collection[str],
 ) -> ScopeDirection:
     """One direction of structure.id_scope_evidence, with labels and context the
     codes of the two columns in the given rows: the shared labels, the
     candidate attributes in code-point order and the smallest number of shared
     labels that change one of them, with the first attribute that gives it.
     Attribute values are compared by value, with missing values equal to each
-    other."""
+    other. varying names the columns that are stated to vary within the units of
+    the labels column, which are candidates only when no shared label changes
+    them."""
     m, d = agreement
     combination = pair_codes(labels, context)
     distinct = first_occurrences(combination)
@@ -286,8 +318,10 @@ def scope_direction(
 
         constant = int((~varies(combination, n)).sum())
         if constant * 10**d >= m * n and bool(varies(context, context_count).any()):
-            attributes.append(key)
-            counts.append(int((varies(labels, label_count) & shared).sum()))
+            changing = int((varies(labels, label_count) & shared).sum())
+            if changing == 0 or key not in varying:
+                attributes.append(key)
+                counts.append(changing)
     found = ScopeDirection(int(shared.sum()), attributes)
     if attributes:
         found.changing = min(counts)
@@ -301,7 +335,9 @@ def check_structure_id_scope_evidence(
     """structure.id_scope_evidence: for a crossed pair that the declaration does
     not relate and the IR does not combine, the attributes that are constant
     within most combinations of the two columns, in each direction, and how
-    many shared labels of the labels column change them."""
+    many shared labels of the labels column change them. A direction is reported
+    as changing only beside an attribute that stays constant in the other
+    one."""
     incidence = run.results["structure.label_incidence"]
     agreement = agreement_fraction(entry)
     pool = compared_key_columns(run)
@@ -320,8 +356,24 @@ def check_structure_id_scope_evidence(
         second = element["second"]
         pair = column_pair_rows(run, first, second)
         candidates = [key for key in pool if key not in (first, second)]
-        forward = scope_direction(run, pair.first, pair.second, pair.rows, candidates, agreement)
-        backward = scope_direction(run, pair.second, pair.first, pair.rows, candidates, agreement)
+        forward = scope_direction(
+            run,
+            pair.first,
+            pair.second,
+            pair.rows,
+            candidates,
+            agreement,
+            varying=stated_within(run, first),
+        )
+        backward = scope_direction(
+            run,
+            pair.second,
+            pair.first,
+            pair.rows,
+            candidates,
+            agreement,
+            varying=stated_within(run, second),
+        )
         has_forward = bool(forward.attributes)
         has_backward = bool(backward.attributes)
         if has_forward != has_backward:
@@ -329,7 +381,11 @@ def check_structure_id_scope_evidence(
         else:
             reverse = has_forward and backward.changing > 0 and forward.changing == 0
         reported = backward if reverse else forward
-        tied = has_forward and has_backward and forward.changing > 0 and backward.changing > 0
+        tied = (
+            (has_forward or has_backward)
+            and (not has_forward or forward.changing > 0)
+            and (not has_backward or backward.changing > 0)
+        )
         statistics: dict[str, Any] = {
             "labels_column": [second if reverse else first],
             "context_column": [first if reverse else second],

@@ -465,18 +465,17 @@ describe_groups <- function(reading) {
     }, NA)
     effects <- vapply(reading$terms[constant], reading_ir_term_text, "", reading = reading)
     coarser <- intersect(vapply(factors[smaller], function(g) g$factor, ""), held)
-    # For each of these terms, the other factors of rung 0 within whose groups
-    # it varies and which may hold the groups of this one, as a factor with
-    # the same number of groups or more does not.
-    around <- if (length(effects) && !length(coarser)) {
-      lapply(reading$terms[constant], function(term) {
-        found <- Filter(function(g) {
-          g$factor != f$factor && g$factor %in% held &&
-            !(is.numeric(g$levels) && is.numeric(f$levels) && g$levels >= f$levels) &&
-            !reading_constant_within(reading, g$factor, term)
-        }, factors)
-        vapply(found, function(g) reading_group(reading, g$factor), "")
-      })
+    # The other factors of rung 0 that may hold the groups of this one, as a
+    # factor with the same number of groups or more does not.
+    wider <- Filter(function(g) {
+      g$factor != f$factor && g$factor %in% held &&
+        !(is.numeric(g$levels) && is.numeric(f$levels) && g$levels >= f$levels)
+    }, factors)
+    around <- if (length(wider)) {
+      groups <- vapply(wider, function(g) reading_group(reading, g$factor), "")
+      paste0(" If these groups lie within those of ", join_alternatives(groups), ", ",
+             if (length(effects) == 1L) "it has" else "they have",
+             " fewer degrees of freedom than these.")
     }
     blocks[[length(blocks) + 1L]] <- plan_paragraph(c(
       paste0("For ", reading_group(reading, f$factor), ", ",
@@ -504,36 +503,16 @@ describe_groups <- function(reading) {
       } else if (length(effects) == 1L) {
         paste0("The effect of a predictor that does not vary within these groups, such as ",
                effects, ", can be estimated only from the differences between the groups, so ",
-               "these degrees of freedom limit its precision.", describe_around(effects, around))
+               "these degrees of freedom limit its precision.", around)
       } else if (length(effects)) {
         paste0("The effects of predictors that do not vary within these groups, such as ",
                plan_join(effects), ", can be estimated only from the differences between the ",
                "groups, so these degrees of freedom limit their precision.",
-               describe_around(effects, around))
+               around)
       }
     ))
   }
   blocks
-}
-
-# The sentences for the factors of rung 0 that may hold the groups of another
-# one, given for each effect the groups within which it varies: one sentence
-# for each set of effects with the same groups, in the order of the effects,
-# and nothing for an effect without any. The sentence names its effects when
-# it is not about all of them.
-describe_around <- function(effects, around) {
-  sentences <- vapply(unique(around[lengths(around) > 0L]), function(groups) {
-    those <- effects[vapply(around, identical, NA, groups)]
-    one <- length(those) == 1L
-    subject <- if (length(those) == length(effects)) {
-      if (one) "it" else "they"
-    } else {
-      paste(if (one) "the effect of" else "the effects of", plan_join(those))
-    }
-    paste0(" If these groups lie within those of ", join_alternatives(groups), ", ", subject,
-           if (one) " has" else " have", " fewer degrees of freedom than these.")
-  }, "")
-  paste(sentences, collapse = "")
 }
 
 # The sentences that follow from the groupings of the ceiling themselves.

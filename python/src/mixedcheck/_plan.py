@@ -610,7 +610,8 @@ def dropped_columns(ir: Mapping[str, Any], run: Run, focal: Sequence[Focal]) -> 
     )
     if lost:
         text += (
-            f" Focal terms with columns that depend on the other fixed effects: {names_text(lost)}."
+            " Focal terms with columns that are 0 in every row or depend on the other fixed "
+            f"effects: {names_text(lost)}."
         )
     return f"{text} Columns left out: {names_text(dropped)}."
 

@@ -950,6 +950,22 @@ def test_fixed_effects_columns_that_the_engines_leave_out_are_named() -> None:
     assert str(warned[-1].message).endswith(
         "depend on the other fixed effects: 'type'. Columns left out: 'cond[b]'."
     )
+    # An arm that loses every row to a missing covariate gives a column of 0,
+    # which no other effect determines.
+    schools = school_data()
+    schools["arm"] = [
+        ("control", "mentoring", "tutoring")[int(label[1:]) % 3] for label in schools["class"]
+    ]
+    schools["base"] = pd.array(
+        [None if arm == "tutoring" else row % 7 for row, arm in enumerate(schools["arm"])],
+        dtype="Int64",
+    )
+    with pytest.warns(UserWarning) as warned:
+        design_plan(schools, "y ~ arm + base + (1 | class)", school_declaration())
+    assert str(warned[-1].message).endswith(
+        "that are 0 in every row or depend on the other fixed effects: 'arm'."
+        " Columns left out: 'arm[tutoring]'."
+    )
     # The main effects of an incomplete factorial are not refused.
     data = data[~((data["cond"] == "b") & (data["block"] == "y"))]
     with pytest.warns(UserWarning) as warned:
@@ -971,7 +987,9 @@ def test_the_budget_of_classes_with_unique_labels_is_not_that_of_an_effect_withi
     assert (
         "such as 'arm' and 'region', can be estimated only from the differences between the"
         " groups, so these degrees of freedom limit their precision. If these groups lie within"
-        " those of 'school', the effect of 'arm' has fewer degrees of freedom than these."
+        " those of 'school', they have fewer degrees of freedom than these."
     ) in words(design_plan(data, "y ~ arm + region + (1 | school) + (1 | class)"))
     text = words(design_plan(data, "y ~ region + (1 | school) + (1 | class)"))
-    assert "If these groups lie within" not in text
+    # Schools do not lie within classes, of which there are more.
+    assert text.count("If these groups lie within") == 1
+    assert "If these groups lie within those of 'school', it has fewer" in text

@@ -750,7 +750,7 @@ def groups_blocks(reading: PlanReading) -> list[list[str]]:
         ]
         constant = [reading.term_text(t["variables"]) for t in terms]
         coarser = [g for g in smaller if g in reading.rung_zero_factors()]
-        around = around_sentence(reading, factor, terms)
+        around = around_sentence(reading, factor, len(constant) == 1)
         if coarser and constant:
             # The terms that vary within the groups of a smaller factor that
             # rung 0 holds, where they are compared on fewer degrees of freedom.
@@ -784,13 +784,11 @@ def groups_blocks(reading: PlanReading) -> list[list[str]]:
     return blocks
 
 
-def around_sentence(reading: PlanReading, factor: str, terms: list[Mapping[str, Any]]) -> str:
-    """The sentences for the other factors of rung 0 within whose groups these
-    terms vary and which may hold the groups of a factor, as a factor with the
-    same number of groups or more does not: one sentence for each set of terms
-    that vary within the same factors, in the order of the terms, and nothing
-    for a term without any. The sentence names its terms when it is not about
-    all of them."""
+def around_sentence(reading: PlanReading, factor: str, one: bool) -> str:
+    """The sentence for the other factors of rung 0 that may hold the groups of
+    a factor, as a factor with the same number of groups or more does not. It is
+    about the terms that the sentence before it names, one or several, and empty
+    without such a factor."""
 
     def levels(name: str) -> int | None:
         count = reading.counts[name]["levels"]
@@ -801,25 +799,14 @@ def around_sentence(reading: PlanReading, factor: str, terms: list[Mapping[str, 
     for g in reading.rung_zero_factors():
         count = levels(g)
         if g != factor and (count is None or own is None or count < own):
-            wider.append(g)
-    sets: dict[tuple[str, ...], list[str]] = {}
-    for t in terms:
-        groups = tuple(reading.group(g) for g in wider if not reading.constant_within(g, t))
-        if groups:
-            sets.setdefault(groups, []).append(reading.term_text(t["variables"]))
-    text = ""
-    for groups, those in sets.items():
-        one = len(those) == 1
-        if len(those) == len(terms):
-            subject = "it" if one else "they"
-        else:
-            subject = ("the effect of " if one else "the effects of ") + join(those)
-        text += (
-            f" If these groups lie within those of {join_alternatives(list(groups))}, {subject} "
-            + ("has" if one else "have")
-            + " fewer degrees of freedom than these."
-        )
-    return text
+            wider.append(reading.group(g))
+    if not wider:
+        return ""
+    return (
+        f" If these groups lie within those of {join_alternatives(wider)}, "
+        + ("it has" if one else "they have")
+        + " fewer degrees of freedom than these."
+    )
 
 
 def rung_zero_items(reading: PlanReading) -> list[str]:

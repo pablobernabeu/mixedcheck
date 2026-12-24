@@ -221,7 +221,18 @@ def test_a_condition_stated_to_vary_within_the_units_is_no_evidence_on_their_lab
     assert outcome(formula, time) == ("reuse_likely", "subject", "cond")
     time["observation"]["time"]["kind"] = "trial_index"
     assert outcome(formula, time) == ("no_change", "item", "freq")
+    # A position that is the same for every subject is no attribute of the
+    # items, whose labels it would otherwise show to denote one unit each.
+    data = single.assign(freq=[float((s % 2) * 5 + i * 7 % 17) for s, i in pairs])
+    data["trial"] = [float(i) for _, i in pairs]
+    formula = "y ~ freq + age + trial + (1 | subject) + (1 | item)"
+    for unit in ("subject", "item"):
+        for kind in ("trial_index", "occasion"):
+            time["observation"]["time"] = {"column": "trial", "kind": kind, "within": "person"}
+            time["units"][0]["columns"] = [unit]
+            assert outcome(formula, time) == ("reuse_likely", "item", "freq")
     data = single
+    formula = "y ~ cond + freq + (1 | subject) + (1 | item)"
     # The role assigned states nothing about the level, nor does an entry of the
     # assignment block without one, with one between units or with one within
     # units that the labels do not denote.

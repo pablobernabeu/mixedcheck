@@ -2687,6 +2687,45 @@
           }
         ]
       }
+    },
+    {
+      "id": "audits-structure-068",
+      "description": "Four subjects who each read one of two lists of four items, the items of both lists labelled by their position. The position 'trial', the time column running within the subjects, never changes for an item label. A trial index is no attribute of a unit, so it is no candidate, and 'freq', which changes for every item label, shows beside the subject attribute 'age' that the item labels may be reused. By construction, they denote eight items.",
+      "checks": ["structure.id_scope_evidence"],
+      "data": {
+        "y": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        "subject": ["s1", "s1", "s1", "s1", "s2", "s2", "s2", "s2", "s3", "s3", "s3", "s3", "s4", "s4", "s4", "s4"],
+        "item": ["i1", "i2", "i3", "i4", "i1", "i2", "i3", "i4", "i1", "i2", "i3", "i4", "i1", "i2", "i3", "i4"],
+        "freq": [2, 5, 1, 4, 3, 1, 5, 2, 2, 5, 1, 4, 3, 1, 5, 2],
+        "age": [20, 20, 20, 20, 31, 31, 31, 31, 24, 24, 24, 24, 27, 27, 27, 27],
+        "trial": [1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4]
+      },
+      "formula": "y ~ freq + age + trial + (1 | subject) + (1 | item)",
+      "declaration": {"vocabulary": "0.1.0", "observation": {"key": ["subject", "item"], "time": {"column": "trial", "kind": "trial_index", "within": "subject"}}, "units": [{"name": "subject", "columns": ["subject"]}, {"name": "item", "columns": ["item"]}]},
+      "expected": {
+        "findings": [
+          {
+            "check": "structure.id_scope_evidence",
+            "check_version": 1,
+            "tier": "T0",
+            "scope": {"first": "item", "second": "subject"},
+            "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "reuse_likely", "text": "'item' has 4 labels occurring with several levels of 'subject', and the attribute 'freq' changes between those levels for 100% of them. Either the labels are reused for different units, or the attribute varies within a unit, as a condition does. The model treats each label as one unit. Declare the scope of the labels, and nest 'item' in 'subject' only if the labels are reused."},
+            "statistics": {
+              "attributes": {"kind": "names", "value": ["freq"]},
+              "changing_attribute": {"kind": "names", "value": ["freq"]},
+              "changing_labels": {"count_class": "person", "kind": "count", "value": 4},
+              "changing_share": {"count_class": "person", "kind": "ratio", "value": 1},
+              "context_column": {"kind": "names", "value": ["subject"]},
+              "labels_column": {"kind": "names", "value": ["item"]},
+              "levels": {"count_class": "person", "kind": "count", "value": 4},
+              "shared_labels": {"count_class": "person", "kind": "count", "value": 4},
+              "tied": {"kind": "boolean", "value": false}
+            },
+            "support": {"contributors": {"basis": "grouping_factors", "distinct": {"value": 4}, "dominated": false}, "rows": {"value": 16}}
+          }
+        ]
+      }
     }
   ]
 }

@@ -160,9 +160,9 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
     pair <- column_pair_rows(run, first, second)
     candidates <- setdiff(pool, c(first, second))
     forward <- scope_direction(run, pair$first, pair$second, pair$rows, candidates, agreement,
-                               stated = stated_within(run, first))
+                               stated = stated_columns(run, first))
     backward <- scope_direction(run, pair$second, pair$first, pair$rows, candidates, agreement,
-                                stated = stated_within(run, second))
+                                stated = stated_columns(run, second))
     has_forward <- length(forward$attributes) > 0L
     has_backward <- length(backward$attributes) > 0L
     reverse <- if (has_forward != has_backward) {
@@ -199,16 +199,17 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
   })
 }
 
-# The columns that the model or the declaration states to vary within the
-# units of a labels column: the variables of the random terms whose grouping
-# factor includes it, the columns whose assignment declares the level
-# within_unit for a unit that the labels column labels, and the columns of time
-# and of covariates that vary over time. When time runs within a unit that the
-# labels column does not label, these last are returned apart, as timed, unless
-# time is a trial index, the position of a trial in the list of a unit. An
-# assignment without a level, like the role assigned, states nothing about the
-# level.
-stated_within <- function(run, labels_column) {
+# What the model and the declaration state about columns in the direction of a
+# labels column. varying are the columns stated to vary within its units: the
+# variables of the random terms whose grouping factor includes it and the
+# columns whose assignment declares the level within_unit for a unit that it
+# labels. An assignment without a level, like the role assigned, states nothing
+# about the level. timeless are the variables of time, the time column and the
+# columns with the role time or time_varying_covariate, which are attributes of
+# no unit. When time runs within a unit that the labels column does not label,
+# they are returned as timed instead, apart from a trial index, the position of a
+# trial in the list of a unit.
+stated_columns <- function(run, labels_column) {
   slopes <- lapply(run$ir$random, function(term) {
     if (labels_column %in% unlist(term$grouping)) {
       lapply(term$terms, function(t) vapply(t$variables, function(v) v$variable, ""))
@@ -220,19 +221,19 @@ stated_within <- function(run, labels_column) {
     identical(assignment_member(declaration, a$column, "level"), "within_unit") && labels(a$unit)
   }, assignment_elements(declaration))
   time <- declaration[["observation"]][["time"]]
-  within <- if (!declaration_inferred(declaration, "/observation/time/within")) time[["within"]]
-  timed <- comparison_form(c(
-    role_columns(declaration, c("time", "time_varying_covariate")),
-    if (!declaration_inferred(declaration, "/observation/time/column")) time[["column"]]
-  ))
-  varying <- c(unlist(slopes), comparison_form(vapply(assigned, function(a) a$column, "")))
-  position <- identical(time[["kind"]], "trial_index") &&
-    !declaration_inferred(declaration, "/observation/time/kind")
-  if (is.null(within) || position || labels(within)) {
-    list(varying = c(varying, timed), timed = character(0))
-  } else {
-    list(varying = varying, timed = timed)
+  stated <- function(member) {
+    if (!declaration_inferred(declaration, paste0("/observation/time/", member))) time[[member]]
   }
+  column <- comparison_form(as.character(stated("column")))
+  of_time <- c(comparison_form(role_columns(declaration, c("time", "time_varying_covariate"))),
+               column)
+  timeless <- if (is.null(stated("within")) || labels(stated("within"))) {
+    of_time
+  } else if (identical(stated("kind"), "trial_index")) {
+    column
+  }
+  list(varying = c(unlist(slopes), comparison_form(vapply(assigned, function(a) a$column, ""))),
+       timeless = timeless, timed = setdiff(of_time, timeless))
 }
 
 # One direction of structure.id_scope_evidence, with labels and context the
@@ -240,11 +241,12 @@ stated_within <- function(run, labels_column) {
 # candidate attributes in code-point order and the smallest number of shared
 # labels that change one of them, with the first attribute that gives it.
 # Attribute values are compared by value, with missing values equal to each
-# other. The columns stated to vary within the units of the labels column are
-# candidates only when no shared label changes them. Those of time that runs
-# within other units are judged by the combinations with two or more rows, when
-# most combinations have them, and are no candidates otherwise, because a
-# combination with one row has one time whatever the column is.
+# other. stated is the list that stated_columns() returns for the labels column.
+# Its varying columns are candidates only when no shared label changes them, and
+# its timeless ones never. The timed ones are judged by the combinations with two
+# or more rows, when most combinations have them, and are no candidates
+# otherwise, because a combination with one row has one time whatever the column
+# is.
 scope_direction <- function(run, labels, context, rows, candidates, agreement, stated) {
   combination <- pair_codes(labels, context)
   combination <- match(combination, unique(combination))
@@ -255,7 +257,7 @@ scope_direction <- function(run, labels, context, rows, candidates, agreement, s
   attributes <- character(0)
   counts <- numeric(0)
   for (key in candidates) {
-    if (key %in% stated$timed && 2 * sum(repeated) <= n) {
+    if (key %in% stated$timeless || (key %in% stated$timed && 2 * sum(repeated) <= n)) {
       next
     }
     judged <- if (key %in% stated$timed) repeated else rep(TRUE, n)

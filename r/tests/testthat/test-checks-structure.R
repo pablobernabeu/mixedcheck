@@ -162,6 +162,19 @@ test_that("a condition stated to vary within the units is no evidence on their l
   expect_identical(outcome(formula, time), c("reuse_likely", "subject", "cond"))
   time$observation$time$kind <- "trial_index"
   expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  # A position that is the same for every subject is no attribute of the items,
+  # whose labels it would otherwise show to denote one unit each.
+  data <- single
+  data$freq <- subject %% 2 * 5 + (item * 7) %% 17
+  data$trial <- item
+  for (unit in c("subject", "item")) {
+    for (kind in c("trial_index", "occasion")) {
+      time$observation$time <- list(column = "trial", kind = kind, within = "person")
+      time$units[[1L]]$columns <- list(unit)
+      expect_identical(outcome("y ~ freq + age + trial + (1 | subject) + (1 | item)", time),
+                       c("reuse_likely", "item", "freq"))
+    }
+  }
   data <- single
   # The role assigned states nothing about the level, nor does an entry of the
   # assignment block without one, with one between units or with one within

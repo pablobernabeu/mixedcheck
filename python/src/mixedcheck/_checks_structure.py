@@ -259,24 +259,28 @@ class ScopeDirection:
 
 
 @dataclass
-class StatedVariation:
-    """The columns stated to vary within the units of a labels column, and those
-    of time that runs within a unit that the column does not label."""
+class StatedColumns:
+    """What the model and the declaration state about columns in the direction of
+    a labels column: the columns that vary within its units, the variables of
+    time, which are attributes of no unit, and the variables of time that runs
+    within a unit that the column does not label."""
 
     varying: set[str]
+    timeless: set[str]
     timed: set[str]
 
 
-def stated_within(run: Run, labels_column: str) -> StatedVariation:
-    """The columns that the model or the declaration states to vary within the
-    units of a labels column: the variables of the random terms whose grouping
-    factor includes it, the columns whose assignment declares the level
-    within_unit for a unit that the labels column labels, and the columns of time
-    and of covariates that vary over time. When time runs within a unit that the
-    labels column does not label, these last are returned apart, as timed, unless
-    time is a trial index, the position of a trial in the list of a unit. An
-    assignment without a level, like the role assigned, states nothing about the
-    level."""
+def stated_columns(run: Run, labels_column: str) -> StatedColumns:
+    """What the model and the declaration state about columns in the direction
+    of a labels column. varying are the columns stated to vary within its units:
+    the variables of the random terms whose grouping factor includes it and the
+    columns whose assignment declares the level within_unit for a unit that it
+    labels. An assignment without a level, like the role assigned, states nothing
+    about the level. timeless are the variables of time, the time column and the
+    columns with the role time or time_varying_covariate, which are attributes of
+    no unit. When time runs within a unit that the labels column does not label,
+    they are returned as timed instead, apart from a trial index, the position of
+    a trial in the list of a unit."""
     slopes = {
         variable["variable"]
         for random in run.ir["random"]
@@ -296,20 +300,21 @@ def stated_within(run: Run, labels_column: str) -> StatedVariation:
         and labels(entry["unit"])
     }
     observation = declaration.get("observation", {}) if isinstance(declaration, dict) else {}
-    time = observation.get("time") or {}
-    within = time.get("within")
-    if within is not None and declaration_inferred(declaration, "/observation/time/within"):
-        within = None
-    columns = role_columns(declaration, ("time", "time_varying_covariate"))
-    if "column" in time and not declaration_inferred(declaration, "/observation/time/column"):
-        columns.append(time["column"])
-    timed = {comparison_form(column) for column in columns}
-    position = time.get("kind") == "trial_index" and not declaration_inferred(
-        declaration, "/observation/time/kind"
-    )
-    if within is None or position or labels(within):
-        return StatedVariation(slopes | assigned | timed, set())
-    return StatedVariation(slopes | assigned, timed)
+    time = {
+        member: value
+        for member, value in (observation.get("time") or {}).items()
+        if not declaration_inferred(declaration, f"/observation/time/{member}")
+    }
+    column = {comparison_form(time["column"])} if "column" in time else set()
+    of_time = column | {
+        comparison_form(name)
+        for name in role_columns(declaration, ("time", "time_varying_covariate"))
+    }
+    if "within" not in time or labels(time["within"]):
+        timeless = of_time
+    else:
+        timeless = column if time.get("kind") == "trial_index" else set()
+    return StatedColumns(slopes | assigned, timeless, of_time - timeless)
 
 
 def scope_direction(
@@ -319,18 +324,19 @@ def scope_direction(
     rows: Array,
     candidates: Sequence[str],
     agreement: tuple[int, int],
-    stated: StatedVariation,
+    stated: StatedColumns,
 ) -> ScopeDirection:
     """One direction of structure.id_scope_evidence, with labels and context the
-    codes of the two columns in the given rows: the shared labels, the
-    candidate attributes in code-point order and the smallest number of shared
-    labels that change one of them, with the first attribute that gives it.
-    Attribute values are compared by value, with missing values equal to each
-    other. The columns stated to vary within the units of the labels column are
-    candidates only when no shared label changes them. Those of time that runs
-    within other units are judged by the combinations with two or more rows, when
-    most combinations have them, and are no candidates otherwise, because a
-    combination with one row has one time whatever the column is."""
+        codes of the two columns in the given rows: the shared labels, the
+        candidate attributes in code-point order and the smallest number of shared
+        labels that change one of them, with the first attribute that gives it.
+        Attribute values are compared by value, with missing values equal to each
+    other. stated is what stated_columns() returns for the labels column. Its
+        varying columns are candidates only when no shared label changes them, and
+        its timeless ones never. The timed ones are judged by the combinations with
+        two or more rows, when most combinations have them, and are no candidates
+        otherwise, because a combination with one row has one time whatever the
+        column is."""
     import numpy as np
 
     m, d = agreement
@@ -344,7 +350,7 @@ def scope_direction(
     attributes: list[str] = []
     counts: list[int] = []
     for key in candidates:
-        if key in stated.timed and 2 * int(repeated.sum()) <= n:
+        if key in stated.timeless or (key in stated.timed and 2 * int(repeated.sum()) <= n):
             continue
         values = value_codes(run, [key], rows, missing_level=True)
         judged = repeated if key in stated.timed else np.ones(n, dtype=bool)
@@ -400,7 +406,7 @@ def check_structure_id_scope_evidence(
             pair.rows,
             candidates,
             agreement,
-            stated=stated_within(run, first),
+            stated=stated_columns(run, first),
         )
         backward = scope_direction(
             run,
@@ -409,7 +415,7 @@ def check_structure_id_scope_evidence(
             pair.rows,
             candidates,
             agreement,
-            stated=stated_within(run, second),
+            stated=stated_columns(run, second),
         )
         has_forward = bool(forward.attributes)
         has_backward = bool(backward.attributes)

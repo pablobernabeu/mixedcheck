@@ -18,9 +18,10 @@ summary: >-
   overdispersion term (Harrison, 2014, 2015). None of this follows when the
   cells that one level holds share random effects, as the four cells of two
   crossed factors do without the slope of their interaction, and then
-  identifiability.gram_rank alone decides. It does follow when each level holds
-  only some of the cells and these share none, as in a design that shows each
-  subject half of them.
+  identifiability.gram_rank alone decides. It can still follow when each level
+  holds only some of the cells, as in a design that shows each subject one of
+  two halves of them, namely when a single covariance matrix of the random
+  effects gives the cells of every level independent errors.
 reads: [formula, grouping_factors, predictors]
 fitted_model: false
 sample: design
@@ -75,7 +76,7 @@ statistics:
       the term alone.
   patterns:
     kind: category
-    values: [independent, zero_apart, dependent]
+    values: [independent, zero_apart, dependent, undecided]
     definition: >-
       Whether the random effects of a level can take the place of independent
       errors in its cells, absent when replicated_cells is above 0. independent
@@ -85,15 +86,37 @@ statistics:
       some level of the factor, as it does whenever the patterns are linearly
       independent. zero_apart when one pattern is 0 in every column, so that
       its rows take no random effect of these terms, and some G does so for the
-      others. dependent otherwise, when the cells of a level share random
-      effects. The equations are linear in the entries of G on and above its
-      diagonal. They have a solution when the sequential rule (registry.md,
-      Terms) drops the column of their right-hand sides, placed after the
-      columns of the entries.
+      others. dependent when no G does, as when the cells of a level share
+      random effects or the levels hold too many different sets of cells. The
+      equations are linear in the entries of G on and above its diagonal. They
+      have a solution when the sequential rule (registry.md, Terms) drops the
+      column of their right-hand sides, placed after the columns of the
+      entries, and they have none as soon as some of them have none. undecided
+      when G has more than max_parameters of these entries, the patterns are
+      linearly dependent and those of the level that holds the most, the first
+      of them on a tie, are linearly independent, so that only the equations,
+      which are then not formed, could settle it.
 thresholds: {}
-parameters: {}
+parameters:
+  max_parameters:
+    value: 500
+    definition: >-
+      The largest number of entries of G on and above its diagonal, which is
+      c(c + 1) / 2 for c columns of the pattern terms, for which the equations
+      are solved. 31 columns have 496. It bounds the time and the memory of the
+      check.
+    sources:
+      - kind: convention
+        citation: >-
+          Set by this project for registry 0.1.0 at the limit of the same name
+          of identifiability.gram_rank.
 decision:
   rules:
+    - finding: consistent
+      condition: patterns is undecided.
+      statistics: [patterns]
+      thresholds: []
+      message: undecided
     - finding: consequential
       condition: >-
         replicated_cells is 0, the family class is gaussian or other, patterns
@@ -126,8 +149,22 @@ decision:
   otherwise:
     finding: consistent
     message: replicated
-assessability: []
+assessability:
+  - value: not_assessable
+    reason: prerequisite_unmet
+    prerequisite: columns_within_limit
+    condition: patterns is undecided.
 messages:
+  undecided:
+    template: >-
+      Each combination of a level of '{factor}' and a cell of {terms} has one
+      row. These terms have too many columns for the check to test whether their
+      random effects can take the place of the residual, so whether the single
+      rows leave '{term}' unidentified cannot be assessed.
+    args:
+      factor: {source: scope, name: factor}
+      terms: {source: statistic, name: pattern_terms}
+      term: {source: scope, name: term}
   confounded:
     template: >-
       Each combination of a level of '{factor}' and a cell of '{term}' has one

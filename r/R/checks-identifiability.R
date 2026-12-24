@@ -918,31 +918,73 @@ audit_check_identifiability_levels_vs_dimension <- function(run, entry, elements
 # covariance matrix of independent errors: v'Gw = 1 for each pattern v = w and
 # 0 for two patterns that occur together in a level. distinct has one pattern
 # in each row, in the order of their codes, and only those of nonzero count.
-cells_as_errors <- function(distinct, nonzero, levels, patterns) {
+# levels and patterns are the codes of the cells, one for each row, no two of
+# them equal. The answer is "undecided" when only the equations can settle it
+# and G has more than max_parameters entries on and above its diagonal.
+#
+# The equations are formed piece equations at a time, by default 1,024 or four
+# times as many as there are unknowns when that is more, from the first levels
+# on. Between two pieces, only linearly independent equations are held, so that
+# the memory does not grow with the square of the number of patterns. A part of
+# the equations without a solution settles the question.
+cells_as_errors <- function(distinct, nonzero, levels, patterns, max_parameters, piece = NULL) {
   v <- distinct[nonzero, , drop = FALSE]
-  if (sum(sequential_rule(v)) == nrow(v)) {
-    return(TRUE)
+  m <- nrow(v)
+  q <- ncol(v)
+  if (sum(sequential_rule(v)) == m) {
+    return("yes")
   }
-  occurs <- matrix(0, max(levels), nrow(distinct))
-  occurs[cbind(levels, patterns)] <- 1
-  occurs <- occurs[, nonzero, drop = FALSE]
+  held <- nonzero[patterns]
+  level <- levels[held]
+  code <- cumsum(nonzero)[patterns[held]]
+  sorted <- order(level, code)
+  level <- level[sorted]
+  code <- code[sorted]
   # A level whose own patterns are dependent settles it without the equations.
-  most <- occurs[which.max(rowSums(occurs)), ] > 0
-  if (sum(sequential_rule(v[most, , drop = FALSE])) < sum(most)) {
-    return(FALSE)
+  size <- tabulate(level)
+  most <- code[level == which.max(size)]
+  if (length(most) > q || sum(sequential_rule(v[most, , drop = FALSE])) < length(most)) {
+    return("no")
   }
-  together <- crossprod(occurs) > 0
-  pairs <- which(together & upper.tri(together, diag = TRUE), arr.ind = TRUE)
-  first <- v[pairs[, 1L], , drop = FALSE]
-  second <- v[pairs[, 2L], , drop = FALSE]
-  entries <- lapply(seq_len(ncol(v)), function(i) {
-    vapply(i:ncol(v), function(j) {
-      if (i == j) first[, i] * second[, i] else
-        first[, i] * second[, j] + first[, j] * second[, i]
-    }, numeric(nrow(pairs)))
+  unknowns <- q * (q + 1) / 2
+  if (unknowns > max_parameters) {
+    return("undecided")
+  }
+  # The pairs of cells of one level, each a cell and the one lag places after
+  # it, and from these the distinct pairs of patterns, in the order of the
+  # levels.
+  n <- length(level)
+  at <- lapply(seq_len(max(size)) - 1L, function(lag) {
+    i <- seq_len(n - lag)
+    i[level[i] == level[i + lag]]
   })
-  system <- cbind(do.call(cbind, entries), as.numeric(pairs[, 1L] == pairs[, 2L]))
-  !sequential_rule(system)[ncol(system)]
+  first <- unlist(at)
+  second <- first + rep(seq_along(at) - 1L, lengths(at))
+  sorted <- order(first, second)
+  pairs <- unique((code[first[sorted]] - 1) * m + code[second[sorted]] - 1)
+  first <- pairs %/% m + 1
+  second <- pairs %% m + 1
+  piece <- piece %||% max(1024, 4 * (unknowns + 1))
+  system <- matrix(0, 0L, unknowns + 1)
+  for (start in seq(1, length(pairs), by = piece)) {
+    if (nrow(system)) {
+      system <- system[sequential_rule(t(system)), , drop = FALSE]
+    }
+    chosen <- start:min(start + piece - 1, length(pairs))
+    a <- v[first[chosen], , drop = FALSE]
+    b <- v[second[chosen], , drop = FALSE]
+    entries <- lapply(seq_len(q), function(i) {
+      vapply(i:q, function(j) {
+        if (i == j) a[, i] * b[, i] else a[, i] * b[, j] + a[, j] * b[, i]
+      }, numeric(length(chosen)))
+    })
+    entries <- matrix(unlist(entries), length(chosen))
+    system <- rbind(system, cbind(entries, as.numeric(first[chosen] == second[chosen])))
+    if (sequential_rule(system)[unknowns + 1]) {
+      return("no")
+    }
+  }
+  "yes"
 }
 
 # identifiability.residual_confounding: the combinations of a level of a
@@ -992,22 +1034,24 @@ audit_check_identifiability_residual_confounding <- function(run, entry, element
     if (none) {
       distinct <- values[!duplicated(patterns), , drop = FALSE]
       nonzero <- rowSums(distinct != 0) > 0
-      statistics$patterns <- if (!cells_as_errors(distinct, nonzero, levels$code, patterns)) {
-        "dependent"
-      } else if (all(nonzero)) {
-        "independent"
-      } else {
-        "zero_apart"
-      }
+      limit <- json_number_values(entry[["parameters"]][["max_parameters"]][["value"]])
+      statistics$patterns <- switch(
+        cells_as_errors(distinct, nonzero, levels$code, patterns, limit),
+        no = "dependent",
+        yes = if (all(nonzero)) "independent" else "zero_apart",
+        undecided = "undecided"
+      )
     }
     relation <- if (none) statistics$patterns else ""
     latent <- family %in% c("gaussian", "other")
+    undecided <- relation == "undecided"
     check_element(statistics, rules = c(
+      undecided,
       none && latent && relation == "independent" && (correlated || intercept_alone),
       none && (relation == "dependent" || (latent && correlated)),
       none && family == "bernoulli",
       none && latent,
       none
-    ), items = list(pattern_terms = codes))
+    ), assessability = undecided, items = list(pattern_terms = codes))
   })
 }

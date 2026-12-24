@@ -1166,34 +1166,77 @@ def check_identifiability_levels_vs_dimension(
     return found
 
 
-def cells_as_errors(distinct: Array, nonzero: Array, levels: Array, patterns: Array) -> bool:
+def cells_as_errors(
+    distinct: Array,
+    nonzero: Array,
+    levels: Array,
+    patterns: Array,
+    max_parameters: float,
+    piece: int | None = None,
+) -> bool | None:
     """Whether some symmetric matrix G gives the cells that each level holds the
     covariance matrix of independent errors: v'Gw = 1 for each pattern v = w and
     0 for two patterns that occur together in a level. distinct has one pattern
-    in each row, in the order of their codes, and only those of nonzero count."""
+    in each row, in the order of their codes, and only those of nonzero count.
+    levels and patterns are the codes of the cells, one for each row, no two of
+    them equal. The answer is None, undecided, when only the equations can
+    settle it and G has more than max_parameters entries on and above its
+    diagonal.
+
+    The equations are formed piece equations at a time, by default 1,024 or four
+    times as many as there are unknowns when that is more, from the first levels
+    on. Between two pieces, only linearly independent equations are held, so
+    that the memory does not grow with the square of the number of patterns. A
+    part of the equations without a solution settles the question."""
     import numpy as np
 
-    def rank(x: Array) -> int:
-        return sum(sequential_rule(np.asfortranarray(x)))
+    def rule(x: Array) -> list[bool]:
+        return sequential_rule(np.asfortranarray(x))
 
     v = distinct[nonzero]
-    if rank(v) == len(v):
+    m, q = v.shape
+    if sum(rule(v)) == m:
         return True
-    occurs = np.zeros((int(levels.max()) + 1, len(distinct)))
-    occurs[levels, patterns] = 1
-    occurs = occurs[:, nonzero]
+    held = nonzero[patterns]
+    level = levels[held]
+    code = (np.cumsum(nonzero) - 1)[patterns[held]]
+    order = np.lexsort((code, level))
+    level, code = level[order], code[order]
     # A level whose own patterns are dependent settles it without the equations.
-    most = occurs[int(occurs.sum(axis=1).argmax())] > 0
-    if rank(v[most]) < int(most.sum()):
+    size = np.bincount(level)
+    most = code[level == int(size.argmax())]
+    if len(most) > q or sum(rule(v[most])) < len(most):
         return False
-    first, second = np.nonzero(np.triu(occurs.T @ occurs > 0))
-    columns = [
-        v[first, i] * v[second, j] + (v[first, j] * v[second, i] if i != j else 0)
-        for i in range(v.shape[1])
-        for j in range(i, v.shape[1])
-    ]
-    system = np.column_stack([*columns, (first == second).astype(float)])
-    return not sequential_rule(np.asfortranarray(system))[-1]
+    unknowns = q * (q + 1) // 2
+    if unknowns > max_parameters:
+        return None
+    # The pairs of cells of one level, each a cell and the one lag places after
+    # it, and from these the distinct pairs of patterns, in the order of the
+    # levels.
+    n = len(level)
+    at = [np.flatnonzero(level[: n - lag] == level[lag:]) for lag in range(int(size.max()))]
+    first = np.concatenate(at)
+    second = first + np.repeat(np.arange(len(at)), [len(i) for i in at])
+    order = np.lexsort((second, first))
+    pairs = code[first[order]] * m + code[second[order]]
+    pairs = pairs[np.sort(np.unique(pairs, return_index=True)[1])]
+    first, second = np.divmod(pairs, m)
+    step = piece or max(1024, 4 * (unknowns + 1))
+    system = np.zeros((0, unknowns + 1))
+    for start in range(0, len(pairs), step):
+        if len(system):
+            system = system[rule(system.T)]
+        one, other = first[start : start + step], second[start : start + step]
+        a, b = v[one], v[other]
+        columns = [
+            a[:, i] * b[:, j] + (a[:, j] * b[:, i] if i != j else 0)
+            for i in range(q)
+            for j in range(i, q)
+        ]
+        system = np.vstack([system, np.column_stack([*columns, (one == other).astype(float)])])
+        if rule(system)[-1]:
+            return False
+    return True
 
 
 def check_identifiability_residual_confounding(
@@ -1252,16 +1295,21 @@ def check_identifiability_residual_confounding(
         if none:
             distinct = values[np.unique(patterns, return_index=True)[1], :]
             nonzero = (distinct != 0).any(axis=1)
-            if not cells_as_errors(distinct, nonzero, levels.code, patterns):
-                statistics["patterns"] = "dependent"
-            else:
+            limit = parameter_value(entry, "max_parameters")
+            solvable = cells_as_errors(distinct, nonzero, levels.code, patterns, limit)
+            if solvable is None:
+                statistics["patterns"] = "undecided"
+            elif solvable:
                 statistics["patterns"] = "independent" if nonzero.all() else "zero_apart"
+            else:
+                statistics["patterns"] = "dependent"
         relation = statistics.get("patterns")
         latent = family in ("gaussian", "other")
         found.append(
             check_element(
                 statistics,
                 rules=[
+                    relation == "undecided",
                     none
                     and latent
                     and relation == "independent"
@@ -1271,6 +1319,7 @@ def check_identifiability_residual_confounding(
                     none and latent,
                     none,
                 ],
+                assessability=[relation == "undecided"],
                 items={"pattern_terms": codes},
             )
         )

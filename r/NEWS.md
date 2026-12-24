@@ -119,7 +119,8 @@ Make it again if one of them applies to its formula, declaration or data.
 * identifiability.residual_confounding no longer reports the additive slopes
   of two factors with one row per cell, `(1 + a + b | subject)`, as
   confounded with the residual. The model is identified, and `design_plan()`
-  itself writes it.
+  itself writes it. For a term of more than 31 columns, the check may answer
+  that it cannot tell.
 
 * keys.duplicates no longer calls rows with a shared key identical when only
   the columns that it reads are equal. It named repeated measurements as
@@ -129,9 +130,10 @@ Make it again if one of them applies to its formula, declaration or data.
 
 * structure.id_scope_evidence no longer takes a condition that varies within
   the subjects as evidence that their labels denote different people, when a
-  random slope or the declared level of its assignment states that it varies.
-  Nor does it take a time variable or a covariate declared to vary over time.
-  Where nothing states it, the message gives both explanations.
+  random slope by subject or an assignment within subjects states that it
+  varies. Nor does it take a time variable or a covariate declared to vary over
+  time. Where nothing states it for the units of the labels, the message gives
+  both explanations.
 
 * assignment.unit_in_random_part accepts a random term whose columns span an
   intercept. `(0 + cond | subject)`, which is the same model as `(1 + cond |

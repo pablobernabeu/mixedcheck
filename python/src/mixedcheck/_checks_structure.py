@@ -261,11 +261,11 @@ class ScopeDirection:
 def stated_within(run: Run, labels_column: str) -> set[str]:
     """The columns that the model or the declaration states to vary within the
     units of a labels column: the variables of the random terms whose grouping
-    factor includes it, the columns of time and of covariates that vary over
-    time, and the columns whose assignment declares the level within_unit, or
-    between_unit for a unit whose label columns do not include the labels
-    column. An assignment without a level, like the role assigned, states
-    nothing about the level."""
+    factor includes it, the columns whose assignment declares the level
+    within_unit for a unit that the labels column labels, and the columns of time
+    and of covariates that vary over time, unless time runs within a unit that
+    the labels column does not label. An assignment without a level, like the
+    role assigned, states nothing about the level."""
     slopes = {
         variable["variable"]
         for random in run.ir["random"]
@@ -274,17 +274,25 @@ def stated_within(run: Run, labels_column: str) -> set[str]:
         for variable in term["variables"]
     }
     declaration = run.declaration
-    columns = role_columns(declaration, ("time", "time_varying_covariate"))
-    for entry in assignment_elements(declaration):
-        level = assignment_member(declaration, entry["column"], "level")
-        if level == "within_unit" or (
-            level == "between_unit"
-            and labels_column not in unit_label_columns(declaration, entry["unit"])
-        ):
-            columns.append(entry["column"])
-    time = declaration.get("observation", {}).get("time") if isinstance(declaration, dict) else None
-    if time and not declaration_inferred(declaration, "/observation/time/column"):
-        columns.append(time["column"])
+
+    def labels(unit: str) -> bool:
+        return labels_column in unit_label_columns(declaration, unit)
+
+    columns = [
+        entry["column"]
+        for entry in assignment_elements(declaration)
+        if assignment_member(declaration, entry["column"], "level") == "within_unit"
+        and labels(entry["unit"])
+    ]
+    observation = declaration.get("observation", {}) if isinstance(declaration, dict) else {}
+    time = observation.get("time") or {}
+    within = time.get("within")
+    if within is not None and declaration_inferred(declaration, "/observation/time/within"):
+        within = None
+    if within is None or labels(within):
+        columns += role_columns(declaration, ("time", "time_varying_covariate"))
+        if "column" in time and not declaration_inferred(declaration, "/observation/time/column"):
+            columns.append(time["column"])
     return slopes | {comparison_form(column) for column in columns}
 
 

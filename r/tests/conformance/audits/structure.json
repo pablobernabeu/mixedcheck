@@ -2420,7 +2420,7 @@
     },
     {
       "id": "audits-structure-061",
-      "description": "The condition is declared as assigned within subjects and has no random slope. An assigned column that changes for a shared label is a candidate only for the unit between whose levels it was assigned, so 'cond' is no candidate in either direction, although it changes for both items beside the constant subject attribute 'age': no_change.",
+      "description": "The condition is declared as assigned within subjects and has no random slope. The declaration states that 'cond' varies within the subjects and nothing about the items, so 'cond' stays a candidate for the item labels, both of which change it, beside the subject attribute 'age', which no shared subject label changes: reuse_likely, with both explanations.",
       "checks": ["structure.id_scope_evidence"],
       "data": {
         "y": [1, 2, 3, 4],
@@ -2442,15 +2442,15 @@
             "check_version": 1,
             "tier": "T0",
             "scope": {"first": "item", "second": "subject"},
-            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "no_change", "text": "'subject' has 2 labels occurring with several levels of 'item', and the attribute 'age' changes for none of them, which is consistent with labels that each denote one unit. Declare the scope of the labels to confirm it."},
+            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "reuse_likely", "text": "'item' has 2 labels occurring with several levels of 'subject', and the attribute 'cond' changes between those levels for 100% of them. Either the labels are reused for different units, or the attribute varies within a unit, as a condition does. The model treats each label as one unit. Declare the scope of the labels, and nest 'item' in 'subject' only if the labels are reused."},
             "statistics": {
-              "attributes": {"kind": "names", "value": ["age"]},
-              "changing_attribute": {"kind": "names", "value": ["age"]},
-              "changing_labels": {"kind": "count", "value": 0, "count_class": "person"},
-              "changing_share": {"kind": "ratio", "value": 0, "count_class": "person"},
-              "context_column": {"kind": "names", "value": ["item"]},
-              "labels_column": {"kind": "names", "value": ["subject"]},
+              "attributes": {"kind": "names", "value": ["cond"]},
+              "changing_attribute": {"kind": "names", "value": ["cond"]},
+              "changing_labels": {"kind": "count", "value": 2, "count_class": "person"},
+              "changing_share": {"kind": "ratio", "value": 1, "count_class": "person"},
+              "context_column": {"kind": "names", "value": ["subject"]},
+              "labels_column": {"kind": "names", "value": ["item"]},
               "levels": {"kind": "count", "value": 2, "count_class": "person"},
               "shared_labels": {"kind": "count", "value": 2, "count_class": "person"},
               "tied": {"kind": "boolean", "value": false}
@@ -2614,7 +2614,7 @@
     },
     {
       "id": "audits-structure-066",
-      "description": "Three subjects crossed with four items, an item attribute 'freq' and the position 'trial' of the item in the list of the subject, which the declaration gives as the time column. Time runs within units and is no attribute of them, so 'trial' is no candidate, although it is constant within every combination of subject and item and changes within every subject. 'freq' then stays constant across the shared item labels.",
+      "description": "Three subjects crossed with four items, an item attribute 'freq' and the position 'trial' of the item in the list of the subject, which the declaration gives as the time column, running within the subjects. 'trial' is therefore no candidate for the subject labels, although it is constant within every combination of subject and item and changes within every subject. For the item labels it is one beside 'freq', which stays constant across them.",
       "checks": ["structure.id_scope_evidence"],
       "data": {
         "y": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -2635,7 +2635,7 @@
             "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
             "message": {"id": "no_change", "text": "'item' has 4 labels occurring with several levels of 'subject', and the attribute 'freq' changes for none of them, which is consistent with labels that each denote one unit. Declare the scope of the labels to confirm it."},
             "statistics": {
-              "attributes": {"kind": "names", "value": ["freq"]},
+              "attributes": {"kind": "names", "value": ["freq", "trial"]},
               "changing_attribute": {"kind": "names", "value": ["freq"]},
               "changing_labels": {"count_class": "person", "kind": "count", "value": 0},
               "changing_share": {"count_class": "person", "kind": "ratio", "value": 0},
@@ -2646,6 +2646,44 @@
               "tied": {"kind": "boolean", "value": false}
             },
             "support": {"contributors": {"basis": "grouping_factors", "distinct": {"value": 3}, "dominated": false}, "rows": {"value": 12}}
+          }
+        ]
+      }
+    },
+    {
+      "id": "audits-structure-067",
+      "description": "The data and formula of audits-structure-063 with an assignment entry that says that the arm varies within the schools. It says nothing about the classes, so 'arm' stays a candidate, and the class labels are reported as reused. By construction, they denote four classes.",
+      "checks": ["structure.id_scope_evidence"],
+      "data": {
+        "y": [1, 2, 3, 4, 5, 6, 7, 8],
+        "school": ["S1", "S1", "S1", "S1", "S2", "S2", "S2", "S2"],
+        "class": ["c1", "c1", "c2", "c2", "c1", "c1", "c2", "c2"],
+        "arm": ["T", "T", "C", "C", "C", "C", "T", "T"],
+        "stype": [1, 1, 1, 1, 2, 2, 2, 2]
+      },
+      "formula": "y ~ arm + stype + (1 | school) + (1 | class)",
+      "declaration": {"vocabulary": "0.1.0", "units": [{"name": "school", "columns": ["school"]}, {"name": "class", "columns": ["class"]}], "assignment": [{"column": "arm", "unit": "school", "randomised": true, "level": "within_unit"}]},
+      "expected": {
+        "findings": [
+          {
+            "check": "structure.id_scope_evidence",
+            "check_version": 1,
+            "tier": "T0",
+            "scope": {"first": "class", "second": "school"},
+            "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "reuse_likely", "text": "'class' has 2 labels occurring with several levels of 'school', and the attribute 'arm' changes between those levels for 100% of them. Either the labels are reused for different units, or the attribute varies within a unit, as a condition does. The model treats each label as one unit. Declare the scope of the labels, and nest 'class' in 'school' only if the labels are reused."},
+            "statistics": {
+              "attributes": {"kind": "names", "value": ["arm"]},
+              "changing_attribute": {"kind": "names", "value": ["arm"]},
+              "changing_labels": {"count_class": "person", "kind": "count", "value": 2},
+              "changing_share": {"count_class": "person", "kind": "ratio", "value": 1},
+              "context_column": {"kind": "names", "value": ["school"]},
+              "labels_column": {"kind": "names", "value": ["class"]},
+              "levels": {"count_class": "person", "kind": "count", "value": 2},
+              "shared_labels": {"count_class": "person", "kind": "count", "value": 2},
+              "tied": {"kind": "boolean", "value": false}
+            },
+            "support": {"contributors": {"basis": "grouping_factors", "distinct": {"value": 2}, "dominated": true}, "rows": {"value": 8}}
           }
         ]
       }

@@ -141,8 +141,16 @@ test_that("a condition stated to vary within the units is no evidence on their l
   expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
   time$provenance <- list(inferred = list("/observation/time"))
   expect_identical(outcome(formula, time), c("reuse_likely", "subject", "cond"))
+  # Time that runs within a unit states it for the labels of that unit alone.
+  time$provenance <- NULL
+  time$observation$time$within <- "person"
+  time$units <- list(list(name = "person", columns = list("subject")))
+  expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  time$units[[1L]]$columns <- list("item")
+  expect_identical(outcome(formula, time), c("reuse_likely", "subject", "cond"))
   # The role assigned states nothing about the level, nor does an entry of the
-  # assignment block without one or with one between the units of the labels.
+  # assignment block without one, with one between units or with one within
+  # units that the labels do not denote.
   role <- list(vocabulary = "0.1.0", variables = list(cond = list(role = "assigned")))
   expect_identical(outcome(formula, role), c("reuse_likely", "subject", "cond"))
   assigned <- function(...) {
@@ -155,14 +163,17 @@ test_that("a condition stated to vary within the units is no evidence on their l
                    c("no_change", "item", "freq"))
   expect_identical(outcome(formula, assigned(level = "between_unit")),
                    c("reuse_likely", "subject", "cond"))
-  other <- assigned(level = "between_unit")
-  other$units[[1L]]$columns <- list("item")
-  expect_identical(outcome(formula, other), c("no_change", "item", "freq"))
+  for (level in c("between_unit", "within_unit")) {
+    other <- assigned(level = level)
+    other$units[[1L]]$columns <- list("item")
+    expect_identical(outcome(formula, other), c("reuse_likely", "subject", "cond"))
+  }
 })
 
-test_that("an assignment without a level leaves the evidence on reused class labels", {
+test_that("statements about schools leave the evidence on reused class labels", {
   # Classes labelled 1 to 4 anew in each of 24 schools, the arm given to whole
-  # classes and the region to whole schools.
+  # classes and the region to whole schools. No declaration states that the arm
+  # varies within classes.
   data <- expand.grid(pupil = 1:6, class = paste0("c", 1:4), school = 1:24,
                       stringsAsFactors = FALSE)
   data$region <- paste0("region", data$school %% 3)
@@ -177,7 +188,13 @@ test_that("an assignment without a level leaves the evidence on reused class lab
     list(vocabulary = "0.1.0", units = units, assignment = list(entry)),
     list(vocabulary = "0.1.0", units = units, variables = list(arm = list(role = "assigned"))),
     list(vocabulary = "0.1.0", units = units,
-         assignment = list(c(entry, list(level = "between_unit"))))
+         assignment = list(c(entry, list(level = "between_unit")))),
+    list(vocabulary = "0.1.0", units = units,
+         assignment = list(list(column = "arm", unit = "school", randomised = TRUE,
+                                level = "within_unit"))),
+    list(vocabulary = "0.1.0", units = units, observation = list(
+      unit = "class", time = list(column = "arm", kind = "occasion", within = "school")
+    ))
   )
   for (declaration in declarations) {
     found <- structure_findings(data, "y ~ arm + region + (1 | school) + (1 | class)",

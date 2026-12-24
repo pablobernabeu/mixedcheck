@@ -6,13 +6,15 @@ errors that make a value near it, with fixed-effects columns far from
 orthogonal and on confounded designs that stay clear, predictors far from 0
 beside their centred versions, a level of many rows
 beside a level of one row, the limits of max_z_columns and max_parameters, the
-budget against the literal sequential rule, the rank of each level and the
+budget against the literal sequential rule, the rank of each level, the
+equations on the cells of each level in pieces of several sizes and the
 smallest eigenvalue of 1e5 rows against the value of the R package.
 """
 
 from __future__ import annotations
 
 import copy
+import itertools
 import math
 from typing import Any
 
@@ -24,6 +26,7 @@ from audit_helpers import AUDIT_KEY, reals_match
 from mixedcheck import _checks as machinery
 from mixedcheck import audit, design_matrices, design_plan, formula_ir
 from mixedcheck._checks_identifiability import (
+    cells_as_errors,
     check_identifiability_gram_rank,
     covariance_bases,
     gram_of_bases,
@@ -454,6 +457,46 @@ def test_single_rows_are_judged_by_the_cells_that_one_level_holds() -> None:
     data["y"] = np.resize([1.0, 4.0, 2.0, 5.0, 3.0], len(data))
     found = identifiability_finding(data, "y ~ cond + (1 + cond | subject)", check)
     assert values_of(found)["patterns"] == "independent"
+
+
+def test_the_equations_on_the_cells_give_one_answer_in_pieces_of_any_size() -> None:
+    # The cells of two factors of two levels without their interaction, and of
+    # three, as rows of an intercept and one indicator for each factor.
+    two = [(1, a, b) for a in (0, 1) for b in (0, 1)]
+    three = [(1, a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)]
+    halves = [[cell for cell in three if sum(cell) % 2 == odd] for odd in (0, 1)]
+    # A factorial survey: 60 respondents who each rate eight of the 4,096
+    # combinations of six attributes of four values.
+    survey = []
+    for respondent in range(60):
+        chosen = [(respondent * 8 + k) * 2654435761 % 2**32 // 2**20 for k in range(8)]
+        survey.append(
+            [(1, *(int(c // 4**i % 4 == v) for i in range(6) for v in (1, 2, 3))) for c in chosen]
+        )
+    designs: list[tuple[list[Any], bool | None]] = [
+        (halves, True),
+        ([*halves, three], False),
+        ([[two[0], two[3]], [two[1], two[2]]], True),
+        # No matrix serves all six pairs of cells, although each level holds
+        # cells that share no random effect.
+        ([list(pair) for pair in itertools.combinations(two, 2)], False),
+        ([[cell] for cell in three], True),
+        (survey, False),
+    ]
+    for levels, expected in designs:
+        cells = [cell for level in levels for cell in level]
+        distinct = sorted(set(cells))
+        arguments = (
+            np.array(distinct, dtype=float),
+            np.ones(len(distinct), dtype=bool),
+            np.array([i for i, level in enumerate(levels) for _ in level]),
+            np.array([distinct.index(cell) for cell in cells]),
+        )
+        for piece in (None, 7, 1) if len(cells) < 100 else (None, 191):
+            assert cells_as_errors(*arguments, max_parameters=500, piece=piece) is expected
+        # The limit leaves undecided what the ranks alone do not settle.
+        ranks_alone = expected if levels[-1] is three else None
+        assert cells_as_errors(*arguments, max_parameters=5) is ranks_alone
 
 
 def test_gram_rank_keeps_a_variance_that_a_level_of_many_rows_would_hide() -> None:

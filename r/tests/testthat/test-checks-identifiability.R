@@ -335,6 +335,48 @@ test_that("single rows are judged by the cells that one level holds", {
   expect_identical(found$statistics$patterns$value, "independent")
 })
 
+test_that("the equations on the cells give one answer in pieces of any size", {
+  # The cells of two factors of two levels without their interaction, and of
+  # three, as rows of an intercept and one indicator for each factor.
+  two <- as.matrix(expand.grid(1, a = 0:1, b = 0:1))
+  three <- as.matrix(expand.grid(1, a = 0:1, b = 0:1, c = 0:1))
+  odd <- rowSums(three) %% 2 == 1
+  halves <- list(three[odd, ], three[!odd, ])
+  # A factorial survey: 60 respondents who each rate eight of the 4,096
+  # combinations of six attributes of four values.
+  survey <- lapply(0:59, function(respondent) {
+    chosen <- ((respondent * 8 + 0:7) * 2654435761) %% 2^32 %/% 2^20
+    values <- lapply(0:5, function(i) outer(chosen %/% 4^i %% 4, 1:3, `==`) + 0)
+    do.call(cbind, c(list(rep(1, 8L)), values))
+  })
+  designs <- list(
+    list(halves, "yes"),
+    list(c(halves, list(three)), "no"),
+    list(list(two[c(1L, 4L), ], two[2:3, ]), "yes"),
+    # No matrix serves all six pairs of cells, although each level holds cells
+    # that share no random effect.
+    list(utils::combn(4L, 2L, function(k) two[k, ], simplify = FALSE), "no"),
+    list(lapply(1:8, function(k) three[k, , drop = FALSE]), "yes"),
+    list(survey, "no")
+  )
+  for (design in designs) {
+    cells <- do.call(rbind, design[[1L]])
+    keys <- apply(cells, 1L, paste, collapse = " ")
+    distinct <- cells[!duplicated(keys), , drop = FALSE]
+    level <- rep(seq_along(design[[1L]]), vapply(design[[1L]], nrow, 0L))
+    answer <- function(limit, piece = NULL) {
+      cells_as_errors(distinct, rep(TRUE, nrow(distinct)), level, match(keys, unique(keys)),
+                      limit, piece)
+    }
+    for (piece in if (nrow(cells) < 100L) list(NULL, 7, 1) else list(NULL, 191)) {
+      expect_identical(answer(500, piece), design[[2L]])
+    }
+    # The limit leaves undecided what the ranks alone do not settle.
+    whole <- identical(design[[1L]][[length(design[[1L]])]], three)
+    expect_identical(answer(5), if (whole) "no" else "undecided")
+  }
+})
+
 test_that("identifiability.gram_rank keeps a variance that a level of many rows would hide", {
   # With one level of n - 1 rows and one of one row beside an intercept, M_kk
   # divided by tr(A_k Z'Z A_k Z'Z) is about 4 / n^2, 4.4e-11 here, whereas

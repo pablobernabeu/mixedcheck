@@ -200,8 +200,16 @@ def test_a_condition_stated_to_vary_within_the_units_is_no_evidence_on_their_lab
     assert outcome(formula, time) == ("no_change", "item", "freq")
     time["provenance"] = {"inferred": ["/observation/time"]}
     assert outcome(formula, time) == ("reuse_likely", "subject", "cond")
+    # Time that runs within a unit states it for the labels of that unit alone.
+    del time["provenance"]
+    time["observation"]["time"]["within"] = "person"
+    time["units"] = [{"name": "person", "columns": ["subject"]}]
+    assert outcome(formula, time) == ("no_change", "item", "freq")
+    time["units"][0]["columns"] = ["item"]
+    assert outcome(formula, time) == ("reuse_likely", "subject", "cond")
     # The role assigned states nothing about the level, nor does an entry of the
-    # assignment block without one or with one between the units of the labels.
+    # assignment block without one, with one between units or with one within
+    # units that the labels do not denote.
     role = {"vocabulary": "0.1.0", "variables": {"cond": {"role": "assigned"}}}
     assert outcome(formula, role) == ("reuse_likely", "subject", "cond")
 
@@ -215,14 +223,16 @@ def test_a_condition_stated_to_vary_within_the_units_is_no_evidence_on_their_lab
     assert outcome(formula, assigned()) == ("reuse_likely", "subject", "cond")
     assert outcome(formula, assigned(level="within_unit")) == ("no_change", "item", "freq")
     assert outcome(formula, assigned(level="between_unit")) == ("reuse_likely", "subject", "cond")
-    other = assigned(level="between_unit")
-    other["units"][0]["columns"] = ["item"]
-    assert outcome(formula, other) == ("no_change", "item", "freq")
+    for level in ("between_unit", "within_unit"):
+        other = assigned(level=level)
+        other["units"][0]["columns"] = ["item"]
+        assert outcome(formula, other) == ("reuse_likely", "subject", "cond")
 
 
-def test_an_assignment_without_a_level_leaves_the_evidence_on_reused_class_labels() -> None:
+def test_statements_about_schools_leave_the_evidence_on_reused_class_labels() -> None:
     # Classes labelled 1 to 4 anew in each of 24 schools, the arm given to whole
-    # classes and the region to whole schools.
+    # classes and the region to whole schools. No declaration states that the arm
+    # varies within classes.
     rows = [
         (f"s{s:02d}", f"c{c}", f"region{s % 3}", "new" if (s + c) % 2 else "old")
         for s in range(1, 25)
@@ -237,6 +247,13 @@ def test_an_assignment_without_a_level_leaves_the_evidence_on_reused_class_label
         {"assignment": [entry]},
         {"variables": {"arm": {"role": "assigned"}}},
         {"assignment": [{**entry, "level": "between_unit"}]},
+        {"assignment": [{**entry, "unit": "school", "level": "within_unit"}]},
+        {
+            "observation": {
+                "unit": "class",
+                "time": {"column": "arm", "kind": "occasion", "within": "school"},
+            }
+        },
     ]
     for members in stated:
         declaration = {

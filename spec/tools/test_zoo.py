@@ -62,7 +62,7 @@ CORPUS_ONLY: list[tuple[str, str, str | None, list[str]]] = [
         ["assignment-012", "privacy-056"],
     ),
     ("design.collinearity", "high", None, ["design-013", "privacy-027"]),
-    ("design.rank_deficiency", "nonfocal", None, ["design-003", "design-004", "design-006"]),
+    ("design.rank_deficiency", "nonfocal", None, ["design-004", "design-031"]),
     ("identifiability.gram_rank", "!too_large", None, ["identifiability-012"]),
     ("identifiability.residual_confounding", "bernoulli", None, ["identifiability-028"]),
     ("identifiability.residual_confounding", "coding_dependent", None, ["identifiability-027"]),

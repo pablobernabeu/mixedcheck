@@ -223,8 +223,7 @@ dropping_rung <- function(setting, k, components) {
       for (c in before) {
         key <- component_key(c)
         if (key %in% removed && key %in% keys && length(c$variables) == 1L) {
-          keys <- c(keys, component_key(list(factor = paste0(c$factor, ":", c$variables),
-                                             variables = character(0))))
+          keys <- c(keys, component_key(complex_intercept(c$factor, c$variables)))
         }
       }
     }
@@ -273,16 +272,9 @@ rung_frame <- function(ir, table) {
   if (is.null(response) || !length(rows)) {
     stop("The response of the plan has no numeric values in the data.", call. = FALSE)
   }
-  event <- ir$response$event_level
-  if (ir$response$transform == "log" || !is.null(event)) {
-    # The encoding writes log() or the comparison with the event level, so
-    # the frame holds the response as it is, with the events written as the
-    # event level is, which may be in another Unicode form.
-    values <- table$values[[model$column(ir$response$variable)]][model$analysis]
-    if (!is.null(event)) {
-      values[response == 1] <- event
-    }
-    response <- values
+  if (ir$response$transform == "log") {
+    # The encoding writes log(), so the frame holds the response as it is.
+    response <- table$values[[model$column(ir$response$variable)]][model$analysis]
   }
   frame <- data.frame(r = response)
   x_names <- paste0("x", seq_along(built$x_columns))
@@ -292,7 +284,9 @@ rung_frame <- function(ir, table) {
   grouping <- unique(unlist(lapply(ir$random, function(term) unlist(term$grouping))))
   g_names <- paste0("g", seq_along(grouping))
   for (j in seq_along(grouping)) {
-    frame[[g_names[j]]] <- table$values[[model$column(grouping[j])]][model$analysis]
+    # The levels as the plan counts them, so that strings that are equal
+    # after NFC are one level.
+    frame[[g_names[j]]] <- grouping_levels(table, grouping[j], model$analysis, model$column)$code
   }
   for (j in seq_along(ir$offsets)) {
     frame[[paste0("o", j)]] <- table$values[[model$column(ir$offsets[[j]]$variable)]][model$analysis]
@@ -330,7 +324,13 @@ rung_frame <- function(ir, table) {
   random_name <- function(t, column) {
     random_names[[t]][match(column, vapply(ir$random[[t]]$columns, function(c) c$name, ""))]
   }
-  list(frame = frame, formula = lme4_encoding(ir, name, random_name),
+  # The response of a plan with an event level is already the indicator of the
+  # event, so the formula names it without the comparison. In a locale that
+  # lacks a character of the level, the comparison would match no row, since R
+  # writes the character as an escape when it parses the formula.
+  written <- ir
+  written$response$event_level <- NULL
+  list(frame = frame, formula = lme4_encoding(written, name, random_name),
        weights = !is.null(built$weights), column_names = random_names,
        factors = vapply(ir$random, function(term) {
          paste(vapply(unlist(term$grouping), name, "", kind = "grouping"), collapse = ":")
@@ -510,10 +510,12 @@ lme4_optimise <- function(devfun, optimiser, start) {
 # step on the free parameters and the parameters at a bound whose
 # derivative is negative, projected on the bounds and halved until it
 # lowers the objective. A parameter is at its bound when it lies within one
-# step of it. The fit is certified when every value is finite and the
-# Hessian of the parameters of the Newton step is positive definite, and the
-# probe returns every point it evaluated. Above max_probe_parameters, no
-# derivatives are computed and the fit is not certified.
+# step of it. The fit is certified when every value is finite, those of the
+# Newton steps included, and the Hessian of the parameters of the Newton
+# step is positive definite. An evaluation that fails counts as a value that
+# is not finite. The probe returns every point with a finite value. Above
+# max_probe_parameters, no derivatives are computed and the fit is not
+# certified.
 objective_probe <- function(devfun, theta, lower) {
   q <- length(theta)
   if (q > triage_settings$max_probe_parameters) {
@@ -522,7 +524,10 @@ objective_probe <- function(devfun, theta, lower) {
   h <- triage_settings$step
   points <- list()
   evaluate <- function(at) {
-    value <- as.numeric(devfun(at))
+    value <- tryCatch(as.numeric(devfun(at)), error = function(e) {
+      warning(conditionMessage(e), call. = FALSE)
+      Inf
+    })
     points[[length(points) + 1L]] <<- list(theta = at, value = value)
     value
   }
@@ -555,7 +560,11 @@ objective_probe <- function(devfun, theta, lower) {
   if (min(eigen(inner, symmetric = TRUE, only.values = TRUE)$values) <= 0) {
     return(list(certified = FALSE, points = points))
   }
-  step <- -solve(inner, gradient[active])
+  # solve() refuses a Hessian that is singular to machine precision.
+  step <- tryCatch(-solve(inner, gradient[active]), error = function(e) NULL)
+  if (is.null(step)) {
+    return(list(certified = FALSE, points = points))
+  }
   for (halving in 0:triage_settings$halvings) {
     at <- theta
     at[active] <- at[active] + step / 2^halving
@@ -564,8 +573,8 @@ objective_probe <- function(devfun, theta, lower) {
       break
     }
   }
-  values <- vapply(points, function(p) p$value, 0)
-  list(certified = TRUE, points = points[is.finite(values)])
+  finite <- is.finite(vapply(points, function(p) p$value, 0))
+  list(certified = all(finite), points = points[finite])
 }
 
 # --- Boundary directions -------------------------------------------------------------
@@ -653,23 +662,33 @@ rung_components <- function(ir) {
   found
 }
 
-# A key of a component that does not depend on the order of its variables.
+# A key of a component that depends neither on the order of its variables
+# nor on the Unicode form of the names.
 component_key <- function(component) {
-  paste(component$factor, paste(sort(component$variables, method = "radix"), collapse = "\001"),
-        sep = "\002")
+  variables <- comparison_form(as.character(unlist(component$variables)))
+  paste(comparison_form(component$factor),
+        paste(sort(variables, method = "radix"), collapse = "\001"), sep = "\002")
+}
+
+# The random intercept of g:f, which replaces the slope of a categorical
+# variable f of the factor g in a step complex_intercepts, with the factor
+# written as in the IR.
+complex_intercept <- function(factor, variable) {
+  list(factor = paste0(factor, ":", formula_variable_text(variable)), variables = character(0))
 }
 
 # Whether a component is protected: a protected component has its factor
 # and set of variables, or it is the random intercept of g:f that replaced
 # the protected slope of f of the factor g (documents.md, E7306).
 component_protected <- function(component, protected) {
+  key <- component_key(component)
   for (p in protected) {
     variables <- as.character(unlist(p$variables))
-    if (identical(p$factor, component$factor) && setequal(variables, component$variables)) {
-      return(TRUE)
+    keys <- component_key(p)
+    if (length(variables) == 1L) {
+      keys <- c(keys, component_key(complex_intercept(p$factor, variables)))
     }
-    if (!length(component$variables) && length(variables) == 1L &&
-        identical(component$factor, paste0(p$factor, ":", variables))) {
+    if (key %in% keys) {
       return(TRUE)
     }
   }

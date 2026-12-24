@@ -97,6 +97,30 @@ test_that("the probe certifies a minimum, finds a lower point and refuses a sadd
   expect_length(large$points, 0L)
 })
 
+test_that("the probe certifies no fit with a value that is not finite or an evaluation that fails", {
+  # The differences are finite, and every Newton step falls where the
+  # objective is not.
+  cliff <- objective_probe(function(t) if (t < 1.99) NaN else (t - 1)^2, 2, -Inf)
+  expect_false(cliff$certified)
+  expect_true(all(is.finite(vapply(cliff$points, function(p) p$value, 0))))
+  # An error of the deviance function in a difference or in a Newton step is
+  # reported as a warning at each evaluation, which triage_rung() logs.
+  probe <- function(devfun) {
+    reported <- character(0)
+    value <- withCallingHandlers(objective_probe(devfun, 2, -Inf), warning = function(w) {
+      reported <<- c(reported, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+    expect_identical(unique(reported), "not positive")
+    value
+  }
+  failing <- probe(function(t) if (t > 2) stop("not positive") else t^2)
+  expect_false(failing$certified)
+  expect_length(failing$points, 1L)
+  failing <- probe(function(t) if (t < 1.99) stop("not positive") else (t - 1)^2)
+  expect_false(failing$certified)
+})
+
 test_that("a walk triages every rung it visits and selects a rung or the terminal state", {
   skip_if_not_installed("lme4")
   data <- walk_data()
@@ -178,6 +202,35 @@ test_that("a response with an event level is fitted as its indicator", {
   expect_lt(abs(fit$objective$best - lme4::REMLcrit(direct)), 1e-4)
 })
 
+test_that("the grouping levels of a rung are those that the plan counts", {
+  skip_if_not_installed("lme4")
+  data <- walk_data()
+  # One subject is written with a composed letter in half of its rows and
+  # with a combining accent in the others, which are one level after NFC.
+  rows <- which(data$subject == "s01")
+  data$subject[rows] <- rep(c(intToUtf8(c(0x73, 0xe9)), intToUtf8(c(0x73, 0x65, 0x301))),
+                            length.out = length(rows))
+  # Numbers that agree to 15 significant digits are two levels.
+  number <- match(data$item, unique(data$item))
+  data$item <- ifelse(number == 1L, 0.3, ifelse(number == 2L, 0.1 + 0.2, number))
+  plan <- walk_plan(data)
+  setting <- walk_setting(plan, data, walk_declaration())
+  frame <- rung_frame(setting$rungs[[1L]]$ir, setting$table)$frame
+  expect_identical(nlevels(factor(frame$g1)), 12L)
+  expect_identical(nlevels(factor(frame$g2)), 8L)
+  expect_length(unique(frame$g1[rows]), 1L)
+})
+
+test_that("a rung is refused when the binding encodes another", {
+  skip_if_not_installed("lme4")
+  data <- walk_data()
+  plan <- walk_plan(data)
+  binding <- plan_lme4_binding(plan)
+  binding$rungs[[1L]]$encoding <- binding$rungs[[2L]]$encoding
+  expect_error(triage_rung(walk_setting(plan, data, walk_declaration()), 0L, binding),
+               "Rung 0 of the data is not the rung")
+})
+
 test_that("a first optimiser stopped early is not converged or restarted", {
   skip_if_not_installed("lme4")
   data <- walk_data(slope_sd = 0.5)
@@ -192,13 +245,24 @@ test_that("a first optimiser stopped early is not converged or restarted", {
   stopped <- binding
   stopped$optimisers[[1L]]$settings <- list(maxeval = 3L, restart_edge = FALSE,
                                             boundary_tol = "0")
-  early <- triage_rung(setting, k, stopped)
+  starts <- list()
+  optimise <- lme4_optimise
+  local_mocked_bindings(lme4_optimise = function(devfun, optimiser, start) {
+    result <- optimise(devfun, optimiser, start)
+    starts[[optimiser$name]] <<- list(start = start, end = result$theta)
+    result
+  })
+  early <- triage_rung(setting, k, stopped, force = TRUE)
+  # The restart begins where the first optimiser stopped.
+  expect_null(starts$nloptwrap$start)
+  expect_identical(starts$Nelder_Mead$start, starts$nloptwrap$end)
   # Three evaluations leave the fit far from the optimum. Either the probe
   # certifies the point and finds a gap beyond near_optimum, or it cannot
   # certify it and the restart reaches another objective. Either way the
   # fit has not converged and the walk would step on.
   expect_gt(early$objective$engine, good$objective$best + triage_settings$near_optimum)
   expect_gt(early$gap, triage_settings$near_optimum)
+  expect_identical(early$gap, early$objective$engine - early$objective$best)
   expect_true(early$status %in% c("not_converged", "not_certified"))
   expect_false(early$converged)
   # Rung 0, with 12 covariance parameters, has more than the probe takes, so
@@ -227,6 +291,80 @@ test_that("the rank criterion does not depend on the units of a predictor", {
   expect_identical(summary(walks[[2L]]), summary(walks[[1L]]))
   expect_identical(summary(walks[[3L]]), summary(walks[[1L]]))
   expect_identical(walks[[2L]]$rules, walks[[1L]]$rules)
+})
+
+test_that("the boundary directions are the null spaces of the relative covariances", {
+  skip_if_not_installed("lme4")
+  data <- walk_data()
+  plan <- walk_plan(data, "rt ~ cond + x + (1 | subject) + (1 | item)")
+  setting <- walk_setting(plan, data, walk_declaration())
+  ir <- setting$rungs[[1L]]$ir
+  prepared <- rung_frame(ir, setting$table)
+  blocks <- lme4_objective(prepared)$blocks
+  # The blocks of rung 0 have the columns of the intercept, cond and x, and
+  # theta holds the lower triangle of each Lambda by columns.
+  expect_identical(vapply(blocks, function(b) b$columns, 0L), c(3L, 3L))
+  directions <- function(subject, item) {
+    theta <- list(subject = subject, item = item)
+    order <- vapply(blocks, function(b) ir$random[[block_term(b, prepared, ir)]]$factor, "")
+    lapply(boundary_directions(unlist(theta[order], use.names = FALSE), blocks, prepared, ir,
+                               setting$protected), function(d) {
+      list(factor = d$factor, dimension = d$dimension, protected = d$protected,
+           variables = lapply(d$components, function(c) c$variables))
+    })
+  }
+  full <- c(1, 0.3, 0.2, 0.5, 0.1, 0.4)
+  expect_length(directions(full, full), 0L)
+  # No variance of x by item, whose components are unprotected.
+  expect_identical(directions(full, c(1, 0.3, 0, 0.5, 0, 0)),
+                   list(list(factor = "item", dimension = 1L, protected = FALSE,
+                             variables = list("x"))))
+  # No variance of the focal slope by subject, which is protected.
+  expect_identical(directions(c(1, 0, 0.2, 0, 0, 0.4), full),
+                   list(list(factor = "subject", dimension = 1L, protected = TRUE,
+                             variables = list("cond"))))
+  # A slope of x that is a multiple of the intercept loads on both.
+  expect_identical(directions(c(1, 0.5, 1, 0.6, 0, 0), full),
+                   list(list(factor = "subject", dimension = 1L, protected = TRUE,
+                             variables = list(character(0), "x"))))
+})
+
+test_that("a factor whose name needs quoting is walked as any other", {
+  skip_if_not_installed("lme4")
+  accented <- intToUtf8(c(0x66, 0xe9))
+  combining <- intToUtf8(c(0x66, 0x65, 0x301))
+  target <- function(name) {
+    data <- expand.grid(trial = 1:4, f = c("u", "v", "w"), subject = sprintf("s%02d", 1:16),
+                        stringsAsFactors = FALSE)
+    s <- match(data$subject, unique(data$subject))
+    data$cond <- c("a", "b")[s %% 2L + 1L]
+    withr_seed(1, data$rt <- stats::rnorm(16)[s] + stats::rnorm(nrow(data)))
+    names(data)[2L] <- name
+    declared <- declaration(
+      units = list(declare_unit("subject", "subject", role = "participant")),
+      observation = declare_observation(key = c("subject", name, "trial")),
+      variables = list(rt = declare_variable("outcome", measurement = "continuous"),
+                       cond = declare_variable("assigned")),
+      estimands = list(declare_estimand("focal", "cond", kind = "total_effect"))
+    )
+    plan <- walk_plan(data, paste0("rt ~ cond + `", name, "` + (1 | subject)"), declared)
+    setting <- walk_setting(plan, data, declared)
+    # The slope of the factor becomes the random intercept of subject by the
+    # factor, which a later rung drops.
+    dropping_rung(setting, 0L, list(list(factor = "subject", variables = name)))
+  }
+  expected <- target("f")
+  expect_type(expected, "integer")
+  for (name in c("my f", "if", accented)) {
+    expect_identical(target(name), expected)
+  }
+  slope <- function(name) list(list(factor = "subject", variables = list(name)))
+  intercept <- function(name) list(factor = paste0("subject:`", name, "`"), variables = character(0))
+  expect_true(component_protected(intercept("my f"), slope("my f")))
+  expect_false(component_protected(intercept("my f"), slope("my g")))
+  # Names that differ only in their Unicode form are one name.
+  expect_true(component_protected(intercept(combining), slope(accented)))
+  expect_true(component_protected(list(factor = "subject", variables = combining), slope(accented)))
 })
 
 test_that("a zero-variance unprotected slope sends the localised walk to the rung that drops it", {
@@ -282,6 +420,9 @@ test_that("the rules decide as Q3 states on given triage results", {
   # Protected LRT: rung 0 is kept when it fits better than rung 1 at p < 0.2.
   expect_identical(walk_lrt(setting, fake(c(TRUE, TRUE, TRUE), c(100, 110, 111), c(6, 4, 3)), 0.2)$selected, 0L)
   expect_identical(walk_lrt(setting, fake(c(TRUE, TRUE, TRUE), c(100, 100.1, 100.2), c(6, 4, 3)), 0.2)$selected, 2L)
+  # The two rungs differ in two parameters. The statistic 2.5 has p = 0.29
+  # with two degrees of freedom and would have p = 0.11 with one.
+  expect_identical(walk_lrt(setting, fake(c(TRUE, TRUE, TRUE), c(100, 102.5, 102.6), c(6, 4, 3)), 0.2)$selected, 2L)
   # A rung that has not converged is passed over: rung 0 is compared with rung 2.
   lrt <- walk_lrt(setting, fake(c(TRUE, FALSE, TRUE), c(100, 0, 120), c(6, 4, 3)), 0.2)
   expect_identical(lrt[c("visited", "selected")], list(visited = 0:2, selected = 0L))

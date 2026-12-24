@@ -148,7 +148,7 @@ test_that("an estimand that /provenance/inferred lists counts as absent", {
                       estimands = list(list(id = "slope", term = "x1", kind = "association")))
   found <- design_findings(data, "y ~ x1 + x2 + x3", "design.rank_deficiency",
                            declaration = declaration)[[1L]]
-  expect_identical(found$message$id, "nonfocal")
+  expect_identical(found$message$id, "affected")
   # Without the estimand, every term is focal and x3 makes it consequential.
   declaration$provenance <- list(inferred = list("/estimands/0"))
   found <- design_findings(data, "y ~ x1 + x2 + x3", "design.rank_deficiency",

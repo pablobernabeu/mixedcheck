@@ -2,7 +2,8 @@
 
 # design.rank_deficiency: the fixed-effects columns that the sequential rule
 # drops on the design sample, the terms that own them, whether a focal term
-# is among those terms and the empty cells of interactions between factors.
+# is among those terms, the other focal terms whose columns they depend on and
+# the empty cells of interactions between factors.
 audit_check_design_rank_deficiency <- function(run, entry, elements) {
   ir <- run$ir
   if (!length(ir$fixed$columns)) {
@@ -12,7 +13,8 @@ audit_check_design_rank_deficiency <- function(run, entry, elements) {
   term_names <- vapply(ir$fixed$terms, function(term) term$name, "")
   dropped <- !run$x_kept
   owners <- sort(unique(column_terms[dropped]))
-  focal_dropped <- any(focal_terms(run)[owners])
+  focal <- focal_terms(run)
+  focal_dropped <- any(focal[owners])
   statistics <- list(
     columns = length(ir$fixed$columns),
     kept = sum(run$x_kept),
@@ -21,7 +23,38 @@ audit_check_design_rank_deficiency <- function(run, entry, elements) {
     empty_cells = empty_cells(run),
     focal_dropped = focal_dropped
   )
-  list(check_element(statistics, rules = c(focal_dropped, any(dropped))))
+  affected <- integer(0)
+  if (any(dropped)) {
+    affected <- sort(unique(column_terms[!dropped][columns_depended_on(run$x, run$x_kept)]))
+    affected <- setdiff(affected[focal[affected]], owners)
+    statistics$focal_affected <- term_names[affected]
+  }
+  list(check_element(statistics, rules = c(focal_dropped, length(affected) > 0L, any(dropped))))
+}
+
+# Whether each kept column of X has a weight other than 0 in a dropped column
+# written as the combination of the kept columns, by least squares on columns
+# of norm 1, whose weights count as 0 up to the tolerance of the sequential
+# rule.
+columns_depended_on <- function(x, kept) {
+  if (!any(kept)) {
+    return(logical(0))
+  }
+  unit <- function(columns) {
+    apply(columns, 2L, function(column) {
+      largest <- max(abs(column))
+      if (largest > 0) {
+        column <- column / largest
+        column / sqrt(sum(column^2))
+      } else {
+        column
+      }
+    })
+  }
+  basis <- qr(matrix(unit(x[, kept, drop = FALSE]), nrow(x)), LAPACK = TRUE)
+  dropped <- matrix(unit(x[, !kept, drop = FALSE]), nrow(x))
+  weights <- matrix(qr.coef(basis, dropped), sum(kept))
+  rowSums(abs(weights) > sequential_tolerance) > 0
 }
 
 # Whether the i-th estimand of a declaration, counted from 1, counts for a

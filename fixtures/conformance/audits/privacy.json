@@ -1215,7 +1215,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)' and 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least '(Intercept)' and 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
             "statistics": {
               "events": {"kind": "count", "value": 10, "count_class": "person"},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
@@ -1263,7 +1263,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)', 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least '(Intercept)', 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
             "statistics": {
               "events": {"kind": "count", "value": 10, "count_class": "person"},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
@@ -1743,7 +1743,7 @@
           },
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1806,7 +1806,7 @@
           },
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -3656,12 +3656,12 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through at least 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
             "statistics": {
               "events": {"kind": "count", "value": 10, "count_class": "person"},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
               "both_classes": {"kind": "boolean", "value": true},
-              "bounds": {"kind": "reals", "value": [0, 0, 0.9999999166666667, 1, 0, 0]},
+              "bounds": {"kind": "reals", "value": [0, 0, 0.9999999166666668, 1, 0, 0]},
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["x"]},
               "margin": {"kind": "real", "value": 0},
@@ -4315,7 +4315,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4336,14 +4336,14 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)' and 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least '(Intercept)' and 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
               "bounds": {"kind": "reals", "value": [-0.55, -0.4999999, 0.9999998, 1]},
               "columns": {"kind": "count", "value": 2, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["(Intercept)", "x"]},
               "events": {"kind": "count", "value": 10, "count_class": "person"},
-              "margin": {"kind": "real", "value": 0.025},
+              "margin": {"kind": "real", "value": 0.024999999999999967},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
               "optimum": {"kind": "real", "value": 5},
               "verdict": {"kind": "category", "value": "complete"}
@@ -4354,7 +4354,7 @@
         "shareable": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -4401,10 +4401,10 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
-              "bounds": {"kind": "reals", "value": [0, 7.142857142857142e-08, -1, 1, -1, -0.9999999615384615]},
+              "bounds": {"kind": "reals", "value": [0, 7.142857127995228e-08, -1, 1, -1, -0.9999999615384615]},
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["x", "z"]},
               "events": {"kind": "count", "value": 12, "count_class": "person"},
@@ -4449,16 +4449,16 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)', 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least '(Intercept)', 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
-              "bounds": {"kind": "reals", "value": [-0.575, -0.474999905, 0.9999998, 1, -0.041666666666666664, 0.125]},
+              "bounds": {"kind": "reals", "value": [-0.575, -0.4749999049999999, 0.9999997999999998, 1, -0.041666666666666706, 0.12499999999999997]},
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["(Intercept)", "x", "z"]},
               "events": {"kind": "count", "value": 10, "count_class": "person"},
-              "margin": {"kind": "real", "value": 0.04},
+              "margin": {"kind": "real", "value": 0.039999999999999925},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
-              "optimum": {"kind": "real", "value": 5},
+              "optimum": {"kind": "real", "value": 4.999999999999999},
               "verdict": {"kind": "category", "value": "complete"}
             },
             "support": {"rows": {"value": 20}, "contributors": {"basis": "rows", "distinct": {"value": 20}, "dominated": false}}
@@ -4510,10 +4510,10 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through at least 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
-              "bounds": {"kind": "reals", "value": [0, 0, 0, 0, 0.9999999090909091, 1]},
+              "bounds": {"kind": "reals", "value": [0, 0, 0, 0, 0.9999999090909092, 1]},
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["z"]},
               "events": {"kind": "count", "value": 10, "count_class": "person"},
@@ -4767,14 +4767,14 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)', 'a[a2]' and 'b[b2]', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through at least '(Intercept)', 'a[a2]' and 'b[b2]', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
-              "bounds": {"kind": "reals", "value": [-1, -0.99999996, 0.99999975, 1, 0.9999998, 1]},
+              "bounds": {"kind": "reals", "value": [-1, -0.9999999599999999, 0.9999997499999997, 1, 0.9999997999999994, 1]},
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["(Intercept)", "a[a2]", "b[b2]"]},
               "events": {"kind": "count", "value": 12, "count_class": "person"},
-              "margin": {"kind": "real", "value": 0.3333333333333333},
+              "margin": {"kind": "real", "value": 0.33333333333333326},
               "non_events": {"kind": "count", "value": 28, "count_class": "person"},
               "optimum": {"kind": "real", "value": 25},
               "verdict": {"kind": "category", "value": "complete"}
@@ -5252,7 +5252,7 @@
           },
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5313,7 +5313,7 @@
           },
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5360,7 +5360,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5371,7 +5371,8 @@
               "dropped_terms": {"kind": "names", "value": ["z"]},
               "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
               "focal_dropped": {"kind": "boolean", "value": true},
-              "kept": {"kind": "count", "value": 4, "count_class": "non_person"}
+              "kept": {"kind": "count", "value": 4, "count_class": "non_person"},
+              "focal_affected": {"kind": "names", "value": ["x"]}
             },
             "support": {"rows": {"value": 12}, "contributors": {"basis": "grouping_factors", "distinct": {"value": 3}, "dominated": false}}
           }
@@ -5379,7 +5380,7 @@
         "shareable": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -5390,7 +5391,8 @@
               "dropped_terms": {"kind": "names", "value": ["z"]},
               "empty_cells": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
               "focal_dropped": {"kind": "boolean", "value": true},
-              "kept": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}}
+              "kept": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
+              "focal_affected": {"kind": "names", "value": ["x"]}
             },
             "support": {"rows": {"value": 12}, "contributors": {"basis": "grouping_factors", "distinct": {"value": null, "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count"}}, "dominated": false}}
           }
@@ -5413,18 +5415,19 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
-            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "nonfocal", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'z'. Terms they belong to, none of them focal: 'z'. Combinations of factor levels without rows: 0."},
+            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "affected", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'z'. Terms they belong to: 'z'. The dropped columns depend on columns of these focal terms: 'x'. The coefficients of these terms then include the effects of the dropped columns, which the design cannot separate from them. Combinations of factor levels without rows: 0."},
             "statistics": {
               "columns": {"kind": "count", "value": 5, "count_class": "non_person"},
               "dropped_columns": {"kind": "names", "value": ["z"]},
               "dropped_terms": {"kind": "names", "value": ["z"]},
               "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
               "focal_dropped": {"kind": "boolean", "value": false},
-              "kept": {"kind": "count", "value": 4, "count_class": "non_person"}
+              "kept": {"kind": "count", "value": 4, "count_class": "non_person"},
+              "focal_affected": {"kind": "names", "value": ["x"]}
             },
             "support": {"rows": {"value": 12}, "contributors": {"basis": "grouping_factors", "distinct": {"value": 3}, "dominated": false}}
           }
@@ -5432,18 +5435,19 @@
         "shareable": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
-            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "nonfocal", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'z'. Terms they belong to, none of them focal: 'z'."},
+            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "affected", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'z'. Terms they belong to: 'z'. The dropped columns depend on columns of these focal terms: 'x'. The coefficients of these terms then include the effects of the dropped columns, which the design cannot separate from them."},
             "statistics": {
               "columns": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
               "dropped_columns": {"kind": "names", "value": ["z"]},
               "dropped_terms": {"kind": "names", "value": ["z"]},
               "empty_cells": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
               "focal_dropped": {"kind": "boolean", "value": false},
-              "kept": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}}
+              "kept": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
+              "focal_affected": {"kind": "names", "value": ["x"]}
             },
             "support": {"rows": {"value": 12}, "contributors": {"basis": "grouping_factors", "distinct": {"value": null, "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count"}}, "dominated": false}}
           }

@@ -154,7 +154,8 @@ zoo_Z14_expected <- function(p, data) {
         "design.rank_deficiency", finding = "consequential", message = "focal",
         statistics = list(columns = zv(6), kept = zv(5),
                           dropped_columns = zv(zn("A[a3]:B[b2]")), dropped_terms = zv(zn("A:B")),
-                          empty_cells = zv(1), focal_dropped = zv(TRUE)),
+                          empty_cells = zv(1), focal_dropped = zv(TRUE),
+                          focal_affected = zv(zn())),
         why = paste0("No subject at a3 sees b2, so A[a3]:B[b2] is 0 in every row, and with no ",
                      "estimand declared every term is focal.")
       ),

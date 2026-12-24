@@ -43,7 +43,7 @@
           },
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -91,7 +91,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -102,7 +102,8 @@
               "dropped_columns": {"kind": "names", "value": ["a[A2]:b[B2]"]},
               "dropped_terms": {"kind": "names", "value": ["a:b"]},
               "empty_cells": {"kind": "count", "value": 1, "count_class": "non_person"},
-              "focal_dropped": {"kind": "boolean", "value": true}
+              "focal_dropped": {"kind": "boolean", "value": true},
+              "focal_affected": {"kind": "names", "value": []}
             },
             "support": {"rows": {"value": 8}, "contributors": {"basis": "rows", "distinct": {"value": 8}, "dominated": false}}
           }
@@ -128,18 +129,19 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
-            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "nonfocal", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'x3'. Terms they belong to, none of them focal: 'x3'. Combinations of factor levels without rows: 0."},
+            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "affected", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'x3'. Terms they belong to: 'x3'. The dropped columns depend on columns of these focal terms: 'x1'. The coefficients of these terms then include the effects of the dropped columns, which the design cannot separate from them. Combinations of factor levels without rows: 0."},
             "statistics": {
               "columns": {"kind": "count", "value": 4, "count_class": "non_person"},
               "kept": {"kind": "count", "value": 3, "count_class": "non_person"},
               "dropped_columns": {"kind": "names", "value": ["x3"]},
               "dropped_terms": {"kind": "names", "value": ["x3"]},
               "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
-              "focal_dropped": {"kind": "boolean", "value": false}
+              "focal_dropped": {"kind": "boolean", "value": false},
+              "focal_affected": {"kind": "names", "value": ["x1"]}
             },
             "support": {"rows": {"value": 6}, "contributors": {"basis": "rows", "distinct": {"value": 6}, "dominated": false}}
           }
@@ -165,7 +167,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -176,7 +178,8 @@
               "dropped_columns": {"kind": "names", "value": ["x3"]},
               "dropped_terms": {"kind": "names", "value": ["x3"]},
               "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
-              "focal_dropped": {"kind": "boolean", "value": false}
+              "focal_dropped": {"kind": "boolean", "value": false},
+              "focal_affected": {"kind": "names", "value": []}
             },
             "support": {"rows": {"value": 6}, "contributors": {"basis": "rows", "distinct": {"value": 6}, "dominated": false}}
           }
@@ -204,7 +207,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -215,7 +218,8 @@
               "dropped_columns": {"kind": "names", "value": ["x3"]},
               "dropped_terms": {"kind": "names", "value": ["x3"]},
               "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
-              "focal_dropped": {"kind": "boolean", "value": true}
+              "focal_dropped": {"kind": "boolean", "value": true},
+              "focal_affected": {"kind": "names", "value": ["x1", "x2"]}
             },
             "support": {"rows": {"value": 6}, "contributors": {"basis": "rows", "distinct": {"value": 6}, "dominated": false}}
           }
@@ -242,18 +246,19 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
-            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "nonfocal", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'x3'. Terms they belong to, none of them focal: 'x3'. Combinations of factor levels without rows: 0."},
+            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "affected", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'x3'. Terms they belong to: 'x3'. The dropped columns depend on columns of these focal terms: 'x1'. The coefficients of these terms then include the effects of the dropped columns, which the design cannot separate from them. Combinations of factor levels without rows: 0."},
             "statistics": {
               "columns": {"kind": "count", "value": 4, "count_class": "non_person"},
               "kept": {"kind": "count", "value": 3, "count_class": "non_person"},
               "dropped_columns": {"kind": "names", "value": ["x3"]},
               "dropped_terms": {"kind": "names", "value": ["x3"]},
               "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
-              "focal_dropped": {"kind": "boolean", "value": false}
+              "focal_dropped": {"kind": "boolean", "value": false},
+              "focal_affected": {"kind": "names", "value": ["x1"]}
             },
             "support": {"rows": {"value": 6}, "contributors": {"basis": "rows", "distinct": {"value": 6}, "dominated": false}}
           }
@@ -288,7 +293,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -299,7 +304,8 @@
               "dropped_columns": {"kind": "names", "value": ["a[A3]", "a[A3]:b[B2]"]},
               "dropped_terms": {"kind": "names", "value": ["a", "a:b"]},
               "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
-              "focal_dropped": {"kind": "boolean", "value": true}
+              "focal_dropped": {"kind": "boolean", "value": true},
+              "focal_affected": {"kind": "names", "value": []}
             },
             "support": {"rows": {"value": 8}, "contributors": {"basis": "rows", "distinct": {"value": 8}, "dominated": false}}
           }
@@ -321,7 +327,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -332,7 +338,8 @@
               "dropped_columns": {"kind": "names", "value": ["a[A2]:b[B2]", "a[A2]:b[B2]:c[C2]"]},
               "dropped_terms": {"kind": "names", "value": ["a:b", "a:b:c"]},
               "empty_cells": {"kind": "count", "value": 3, "count_class": "non_person"},
-              "focal_dropped": {"kind": "boolean", "value": true}
+              "focal_dropped": {"kind": "boolean", "value": true},
+              "focal_affected": {"kind": "names", "value": []}
             },
             "support": {"rows": {"value": 8}, "contributors": {"basis": "rows", "distinct": {"value": 8}, "dominated": false}}
           }
@@ -367,7 +374,7 @@
           },
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -378,7 +385,8 @@
               "dropped_columns": {"kind": "names", "value": ["x copy"]},
               "dropped_terms": {"kind": "names", "value": ["`x copy`"]},
               "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
-              "focal_dropped": {"kind": "boolean", "value": true}
+              "focal_dropped": {"kind": "boolean", "value": true},
+              "focal_affected": {"kind": "names", "value": ["x"]}
             },
             "support": {"rows": {"value": 5}, "contributors": {"basis": "rows", "distinct": {"value": 5}, "dominated": false}}
           }
@@ -403,7 +411,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 1,
+            "check_version": 2,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -414,7 +422,8 @@
               "dropped_columns": {"kind": "names", "value": ["a[A2]:b[B2]"]},
               "dropped_terms": {"kind": "names", "value": ["a:b"]},
               "empty_cells": {"kind": "count", "value": 1, "count_class": "non_person"},
-              "focal_dropped": {"kind": "boolean", "value": true}
+              "focal_dropped": {"kind": "boolean", "value": true},
+              "focal_affected": {"kind": "names", "value": []}
             },
             "support": {"rows": {"value": 8}, "contributors": {"basis": "rows", "distinct": {"value": 8}, "dominated": false}}
           }
@@ -979,6 +988,108 @@
               "condition_number": {"kind": "real", "value": 1}
             },
             "support": {"rows": {"value": 4}, "contributors": {"basis": "rows", "distinct": {"value": 4}, "dominated": false}}
+          }
+        ]
+      }
+    },
+    {
+      "id": "audits-design-029",
+      "description": "The focal treatment coincides with the site, which comes later in the formula, so that the column of site is dropped and is the column of treatment. The coefficient of treatment holds both effects, so the finding is consequential with the message affected, although no focal term owns a dropped column.",
+      "checks": ["design.rank_deficiency"],
+      "data": {
+        "y": [4.1, 5.2, 3.9, 6.3, 4.8, 5.5, 6.1, 4.4],
+        "treatment": ["drug", "placebo", "drug", "placebo", "drug", "placebo", "drug", "placebo"],
+        "site": ["Oxford", "Leeds", "Oxford", "Leeds", "Oxford", "Leeds", "Oxford", "Leeds"]
+      },
+      "formula": "y ~ treatment + site",
+      "declaration": {"vocabulary": "0.1.0", "estimands": [{"id": "effect", "term": "treatment", "kind": "total_effect"}]},
+      "expected": {
+        "findings": [
+          {
+            "check": "design.rank_deficiency",
+            "check_version": 2,
+            "tier": "T0",
+            "scope": {},
+            "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "affected", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'site[Oxford]'. Terms they belong to: 'site'. The dropped columns depend on columns of these focal terms: 'treatment'. The coefficients of these terms then include the effects of the dropped columns, which the design cannot separate from them. Combinations of factor levels without rows: 0."},
+            "statistics": {
+              "columns": {"count_class": "non_person", "kind": "count", "value": 3},
+              "dropped_columns": {"kind": "names", "value": ["site[Oxford]"]},
+              "dropped_terms": {"kind": "names", "value": ["site"]},
+              "empty_cells": {"count_class": "non_person", "kind": "count", "value": 0},
+              "focal_affected": {"kind": "names", "value": ["treatment"]},
+              "focal_dropped": {"kind": "boolean", "value": false},
+              "kept": {"count_class": "non_person", "kind": "count", "value": 2}
+            },
+            "support": {"contributors": {"basis": "rows", "distinct": {"value": 8}, "dominated": false}, "rows": {"value": 8}}
+          }
+        ]
+      }
+    },
+    {
+      "id": "audits-design-030",
+      "description": "A focal main effect in an interaction whose cell of the new arm in the reference grade is empty. Every row of g1 is in the old arm, so the dropped column arm[old]:grade[g3] is arm[old] - arm[old]:grade[g2] - 1 + grade[g2] + grade[g3], and the coefficient of arm is the effect in g3 and not in the reference grade. The finding is consequential with the message affected.",
+      "checks": ["design.rank_deficiency"],
+      "data": {
+        "y": [4.1, 5.2, 3.9, 6.3, 4.8, 5.5, 6.1, 4.4, 5.9, 3.7],
+        "arm": ["old", "old", "old", "old", "new", "new", "old", "old", "new", "new"],
+        "grade": ["g1", "g1", "g2", "g2", "g2", "g2", "g3", "g3", "g3", "g3"]
+      },
+      "formula": "y ~ arm * grade",
+      "declaration": {"vocabulary": "0.1.0", "estimands": [{"id": "effect", "term": "arm", "kind": "total_effect"}]},
+      "expected": {
+        "findings": [
+          {
+            "check": "design.rank_deficiency",
+            "check_version": 2,
+            "tier": "T0",
+            "scope": {},
+            "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "affected", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'arm[old]:grade[g3]'. Terms they belong to: 'arm:grade'. The dropped columns depend on columns of these focal terms: 'arm'. The coefficients of these terms then include the effects of the dropped columns, which the design cannot separate from them. Combinations of factor levels without rows: 1."},
+            "statistics": {
+              "columns": {"count_class": "non_person", "kind": "count", "value": 6},
+              "dropped_columns": {"kind": "names", "value": ["arm[old]:grade[g3]"]},
+              "dropped_terms": {"kind": "names", "value": ["arm:grade"]},
+              "empty_cells": {"count_class": "non_person", "kind": "count", "value": 1},
+              "focal_affected": {"kind": "names", "value": ["arm"]},
+              "focal_dropped": {"kind": "boolean", "value": false},
+              "kept": {"count_class": "non_person", "kind": "count", "value": 5}
+            },
+            "support": {"contributors": {"basis": "rows", "distinct": {"value": 10}, "dominated": false}, "rows": {"value": 10}}
+          }
+        ]
+      }
+    },
+    {
+      "id": "audits-design-031",
+      "description": "The design of audits-design-030 with the empty cell in g3. The dropped column arm[old]:grade[g3] is grade[g3], so the coefficient of arm is still the effect in the reference grade, and the finding is detectable_inconsequential with the message nonfocal.",
+      "checks": ["design.rank_deficiency"],
+      "data": {
+        "y": [4.1, 5.2, 3.9, 6.3, 4.8, 5.5, 6.1, 4.4, 5.9, 3.7],
+        "arm": ["old", "old", "new", "new", "old", "old", "new", "new", "old", "old"],
+        "grade": ["g1", "g1", "g1", "g1", "g2", "g2", "g2", "g2", "g3", "g3"]
+      },
+      "formula": "y ~ arm * grade",
+      "declaration": {"vocabulary": "0.1.0", "estimands": [{"id": "effect", "term": "arm", "kind": "total_effect"}]},
+      "expected": {
+        "findings": [
+          {
+            "check": "design.rank_deficiency",
+            "check_version": 2,
+            "tier": "T0",
+            "scope": {},
+            "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "nonfocal", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'arm[old]:grade[g3]'. Terms they belong to, none of them focal: 'arm:grade'. Combinations of factor levels without rows: 1."},
+            "statistics": {
+              "columns": {"count_class": "non_person", "kind": "count", "value": 6},
+              "dropped_columns": {"kind": "names", "value": ["arm[old]:grade[g3]"]},
+              "dropped_terms": {"kind": "names", "value": ["arm:grade"]},
+              "empty_cells": {"count_class": "non_person", "kind": "count", "value": 1},
+              "focal_affected": {"kind": "names", "value": []},
+              "focal_dropped": {"kind": "boolean", "value": false},
+              "kept": {"count_class": "non_person", "kind": "count", "value": 5}
+            },
+            "support": {"contributors": {"basis": "rows", "distinct": {"value": 10}, "dominated": false}, "rows": {"value": 10}}
           }
         ]
       }

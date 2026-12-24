@@ -231,7 +231,7 @@ def test_an_estimand_that_provenance_inferred_lists_counts_as_absent() -> None:
     }
     formula = "y ~ x1 + x2 + x3"
     found = design_findings(data, formula, checks, declaration=declaration)[0]
-    assert found["message"]["id"] == "nonfocal"
+    assert found["message"]["id"] == "affected"
     # Without the estimand, every term is focal and x3 makes it consequential.
     declaration["provenance"] = {"inferred": ["/estimands/0"]}
     found = design_findings(data, formula, checks, declaration=declaration)[0]

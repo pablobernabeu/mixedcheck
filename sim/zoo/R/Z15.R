@@ -180,7 +180,7 @@ zoo_Z15_expected <- function(p, data) {
         "design.rank_deficiency", finding = "consequential", message = "focal",
         statistics = list(columns = zv(4), kept = zv(3), dropped_columns = zv(zn("dose[high]")),
                           dropped_terms = zv(zn("dose")), empty_cells = zv(0),
-                          focal_dropped = zv(TRUE)),
+                          focal_dropped = zv(TRUE), focal_affected = zv(zn())),
         why = paste0("Without placebo, dose[high] is the intercept minus dose[low], and with no ",
                      "estimand declared dose is focal.")
       ),

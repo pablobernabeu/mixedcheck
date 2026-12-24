@@ -1,12 +1,13 @@
 id: design.rank_deficiency
-version: 1
+version: 2
 title: Rank deficiency of the fixed effects
 tier: T0
 summary: >-
   Applies the sequential rule of ir.md to the fixed-effects columns, which
   drops the later member of each dependent set in column order as lme4 does,
-  and reports the dropped columns, the terms they belong to and the empty
-  cells of interactions between factors. A greedy pivoted QR can drop
+  and reports the dropped columns, the terms they belong to, the focal terms
+  whose columns a dropped column depends on and the empty cells of
+  interactions between factors. A greedy pivoted QR can drop
   different columns, so both packages use the sequential rule. When cells are
   empty, the coefficients of the affected terms refer to a subset that depends
   on the design.
@@ -48,6 +49,16 @@ statistics:
   focal_dropped:
     kind: boolean
     definition: Whether a dropped column belongs to a focal term (registry.md, Terms).
+  focal_affected:
+    kind: names
+    definition: >-
+      The focal terms that own no dropped column and a column of which has a
+      weight other than 0 when a dropped column is written as the combination
+      of the kept columns, in term order. The coefficient of such a column
+      includes the effect of the dropped column, times its weight. A weight
+      counts as 0 when, with every column divided by its norm, its absolute
+      value is at most 1e-7, the tolerance of the sequential rule. Absent
+      when no column is dropped.
 thresholds: {}
 parameters: {}
 decision:
@@ -57,6 +68,11 @@ decision:
       statistics: [focal_dropped]
       thresholds: []
       message: focal
+    - finding: consequential
+      condition: focal_affected is present and not empty.
+      statistics: [focal_affected]
+      thresholds: []
+      message: affected
     - finding: detectable_inconsequential
       condition: dropped_columns is not empty.
       statistics: [dropped_columns]
@@ -82,6 +98,25 @@ messages:
     args:
       dropped: {source: statistic, name: dropped_columns}
       terms: {source: statistic, name: dropped_terms}
+      empty: {source: statistic, name: empty_cells}
+  affected:
+    template: >-
+      Fixed-effects columns that are 0 or depend on earlier columns and are
+      dropped: {dropped}. Terms they belong to: {terms}. The dropped columns
+      depend on columns of these focal terms: {focal}. The coefficients of
+      these terms then include the effects of the dropped columns, which the
+      design cannot separate from them. Combinations of factor levels without rows:
+      {empty}.
+    fallback: >-
+      Fixed-effects columns that are 0 or depend on earlier columns and are
+      dropped: {dropped}. Terms they belong to: {terms}. The dropped columns
+      depend on columns of these focal terms: {focal}. The coefficients of
+      these terms then include the effects of the dropped columns, which the
+      design cannot separate from them.
+    args:
+      dropped: {source: statistic, name: dropped_columns}
+      terms: {source: statistic, name: dropped_terms}
+      focal: {source: statistic, name: focal_affected}
       empty: {source: statistic, name: empty_cells}
   nonfocal:
     template: >-

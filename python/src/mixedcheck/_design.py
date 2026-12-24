@@ -478,7 +478,7 @@ def design_variable_values(model: DesignModel, table: ModelTable, rows: Array) -
                     v = v - float(p["centring"]["constant"]["value"])
             out[key] = v
             continue
-        positions = _level_positions(v, p["levels"])
+        positions = level_positions(v, p["levels"])
         if positions is None:
             raise ValueError(
                 f"The column '{display_text(key)}' of 'data' holds a value that is not one of "
@@ -488,7 +488,7 @@ def design_variable_values(model: DesignModel, table: ModelTable, rows: Array) -
     return _Values(out, model.predictors)
 
 
-def _level_positions(values: Array, levels: list[Any]) -> Array | None:
+def level_positions(values: Array, levels: list[Any]) -> Array | None:
     """The position of each value among the levels, from 0, comparing strings
     after NFC and numbers by value, or None when a value is not a level."""
     import numpy as np

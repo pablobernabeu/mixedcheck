@@ -741,14 +741,16 @@ def groups_blocks(reading: PlanReading) -> list[list[str]]:
         # instead.
         own = set(reading.groupings[factor])
         smaller = [g for g in factors if set(reading.groupings[g]) < own]
-        constant = [
-            reading.term_text(t["variables"])
+        terms = [
+            t
             for t in reading.fixed_terms()
             if len(t["variables"]) == 1
             and reading.constant_within(factor, t)
             and not any(reading.constant_within(g, t) for g in smaller)
         ]
+        constant = [reading.term_text(t["variables"]) for t in terms]
         coarser = [g for g in smaller if g in reading.rung_zero_factors()]
+        around = around_sentence(reading, factor, terms)
         if coarser and constant:
             # The terms that vary within the groups of a smaller factor that
             # rung 0 holds, where they are compared on fewer degrees of freedom.
@@ -769,17 +771,43 @@ def groups_blocks(reading: PlanReading) -> list[list[str]]:
                 " The effect of a predictor that does not vary within these groups, such as "
                 + constant[0]
                 + ", can be estimated only from the differences between the groups, so these"
-                " degrees of freedom limit its precision."
+                " degrees of freedom limit its precision." + around
             )
         elif constant:
             text += (
                 " The effects of predictors that do not vary within these groups, such as "
                 + join(constant)
                 + ", can be estimated only from the differences between the groups, so these"
-                " degrees of freedom limit their precision."
+                " degrees of freedom limit their precision." + around
             )
         blocks.append(paragraph(text))
     return blocks
+
+
+def around_sentence(reading: PlanReading, factor: str, terms: list[Mapping[str, Any]]) -> str:
+    """The sentence for the other factors of rung 0 within whose groups each of
+    these terms varies and which may hold the groups of a factor, as a factor
+    with the same number of groups or more does not, or '' without any."""
+
+    def levels(name: str) -> int | None:
+        count = reading.counts[name]["levels"]
+        return count if isinstance(count, int) else None
+
+    own = levels(factor)
+    around = []
+    for g in reading.rung_zero_factors():
+        count = levels(g)
+        fewer = count is None or own is None or count < own
+        if g != factor and fewer and not any(reading.constant_within(g, t) for t in terms):
+            around.append(reading.group(g))
+    if not terms or not around:
+        return ""
+    return (
+        " If these groups lie within those of "
+        + join_alternatives(around)
+        + (", it has" if len(terms) == 1 else ", they have")
+        + " fewer degrees of freedom than these."
+    )
 
 
 def rung_zero_items(reading: PlanReading) -> list[str]:
@@ -828,10 +856,8 @@ def left_out_sentences(reading: PlanReading) -> list[str]:
     return [
         "Rung 0 leaves out "
         + join(items)
-        + ", because the design cannot tell "
-        + ("it" if len(items) == 1 else "them")
-        + " apart from the other parts of the model: the fixed effects, the random effects kept"
-        " before and the residual variation."
+        + ", because this design cannot determine every parameter of a model that includes "
+        + ("it." if len(items) == 1 else "them.")
     ]
 
 

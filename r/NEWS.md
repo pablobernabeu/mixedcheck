@@ -13,6 +13,12 @@ Make it again if one of them applies to its formula, declaration or data.
   0, and gave no warning. Write `freq * prime` and `cond`, which have the same
   fitted values.
 
+* `design_plan()` refuses with E7322 a plan for a focal effect that the other
+  fixed effects determine, as `school` determines an arm given to whole
+  schools in `score ~ school + arm`, and warns of any fixed-effects column
+  that the engines leave out because it is 0 or depends on earlier ones.
+  Version 0.1.1 wrote such plans without a message.
+
 * `design_plan()` writes no available lme4 rung for a plan whose response has
   trials and whose family is not 'binomial'. Version 0.1.1 bound such a
   Gaussian plan to `lmer(cbind(y, n - y) ~ ...)`, which lme4 refuses.
@@ -58,16 +64,17 @@ Make it again if one of them applies to its formula, declaration or data.
   the first rung without correlations on.
 
 * The error E7311 names what keeps a protected random effect out of rung 0: a
-  column of its term that is 0 in every row, or another grouping factor, such
-  as `subject:cond` for a slope of `cond` by `subject`.
+  category or a combination of levels without rows, or another grouping
+  factor, such as `subject:cond` for a slope of `cond` by `subject`.
 
 * `describe_plan()` no longer says that the degrees of freedom between
   classes, or between combinations of subjects and conditions, limit a
   predictor that varies within the schools or the subjects. It says that the
-  predictor has fewer. It also counts independent combinations of
-  fixed-effects columns, and gives as the reason for a random effect left out
-  of rung 0 that the design cannot tell it apart from the other parts of the
-  model.
+  predictor has fewer, or that it has fewer if the classes lie within the
+  schools, where the formula writes them as `(1 | school) + (1 | class)`. It
+  also counts independent combinations of fixed-effects columns, and gives as
+  the reason for a random effect left out of rung 0 that the design cannot
+  determine every parameter of a model with it.
 
 * The line of a step to complex random intercepts names the predictor whose
   slope is replaced, and the text of a plan with one rung no longer promises

@@ -2447,6 +2447,16 @@
       ]
     },
     {
+      "code": "E7322",
+      "name": "plan_focal_dropped",
+      "area": "plan",
+      "location": "none",
+      "template": "No rung of the plan would estimate the focal term '{term}', because its columns are 0 in every row or depend on the earlier columns of the fixed part.",
+      "args": {
+        "term": "text"
+      }
+    },
+    {
       "code": "E7601",
       "name": "estimates_duplicate_column",
       "area": "estimates",

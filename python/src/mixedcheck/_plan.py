@@ -6,6 +6,7 @@ and writes the plan with its design-plan hash and an execution binding."""
 from __future__ import annotations
 
 import copy
+import itertools
 import os
 import warnings
 from collections.abc import Mapping, Sequence
@@ -46,7 +47,7 @@ from mixedcheck._checks_design import estimand_counts
 from mixedcheck._checks_identifiability import check_identifiability_gram_rank
 from mixedcheck._commitments import run_data
 from mixedcheck._declaration import path_pointer, validate_declaration
-from mixedcheck._design import design_build, design_model
+from mixedcheck._design import design_build, design_model, level_positions
 from mixedcheck._errors import display_text, internal_error, raise_issue
 from mixedcheck._formula_ir import (
     ColumnInfo,
@@ -54,6 +55,7 @@ from mixedcheck._formula_ir import (
     build_formula_ir,
     coding_input,
     formula_tree,
+    level_label,
     part_coding,
     random_term_name,
     term_name_of,
@@ -61,6 +63,7 @@ from mixedcheck._formula_ir import (
 from mixedcheck._formula_parse import is_random, variable_text
 from mixedcheck._json_read import parse_json_bytes
 from mixedcheck._json_write import canonical_bytes, canonical_hash
+from mixedcheck._messages import names_text
 from mixedcheck._registry import registry_document, registry_entries_by_id
 from mixedcheck._schema import term_variables
 from mixedcheck._times import run_time, utc_timestamp
@@ -295,6 +298,9 @@ def design_plan(
             - E7316 for the unit of a randomised assignment that is not a
               grouping factor of the formula, other than the declared
               observation unit when each row of the data is one member of it.
+            - E7322 for a focal term whose columns are all 0 or depend on
+              earlier columns of the fixed part. A warning names the columns
+              that the engines leave out of a plan for this reason.
             - E7311 for a protected term that cannot enter rung 0.
             - E7312 when the declaration protects no random term.
             - E7317 when no random intercept is identified.
@@ -400,11 +406,14 @@ def design_plan(
     ceiling = ceiling_state(base, within)
     ceiling_ir = rung_ir(ceiling, setting)
     protected = protected_components(base, declaration, focal, within, table) if focal else None
+    dropped = dropped_columns(base, base_run, focal)
     # Rung 0 and the terms left out of it.
     restricted = identifiable_state(ceiling, setting)
     check_protected_entered(protected, restricted.state, base, base_run, setting)
     if restricted.verdict is None:
         raise_issue("E7317")
+    if dropped is not None:
+        warnings.warn(dropped, stacklevel=2)
     ladder = ladder_states(restricted.state, protected, setting)
     rung_irs = [rung_ir(state, setting) for state in ladder.states]
     design: dict[str, Any] = {}
@@ -541,11 +550,15 @@ def check_fixed_marginality(ir: Mapping[str, Any]) -> None:
     the indicators of a categorical predictor (ir.md, Contrasts or indicators)
     because the fixed part lacks the term of its other variables or, for a
     predictor alone, the intercept. A plan freezes every factor, so it would
-    code the predictor by its contrast there and lose columns of the model."""
+    code the predictor by its contrast there and lose columns of the model. A
+    predictor that the caller froze has its contrast there already."""
     terms = [[v["variable"] for v in term["variables"]] for term in ir["fixed"]["terms"]]
     present = {frozenset(term) for term in terms}
     slopes = [term for term in terms if term]
-    predictors = {key: ColumnInfo(key, None, kind=p["kind"]) for key, p in ir["predictors"].items()}
+    predictors = {
+        key: ColumnInfo(key, None, kind=p["kind"], frozen=p.get("frozen", False))
+        for key, p in ir["predictors"].items()
+    }
     coding = part_coding(len(slopes) < len(terms), slopes, predictors)
     for term, term_coding in zip(slopes, coding, strict=True):
         for variable, how in term_coding.items():
@@ -556,6 +569,34 @@ def check_fixed_marginality(ir: Mapping[str, Any]) -> None:
                     "E7320",
                     {"missing": missing, "variable": variable, "term": term_name_of(term)},
                 )
+
+
+def dropped_columns(ir: Mapping[str, Any], run: Run, focal: Sequence[Focal]) -> str | None:
+    """The text of the warning for the fixed-effects columns that the
+    sequential rule drops from X, or None when it keeps them all. E7322 for the
+    first focal estimand whose term loses every column, since no rung would
+    estimate it."""
+    if all(run.x_kept):
+        return None
+    columns = ir["fixed"]["columns"]
+    terms = ir["fixed"]["terms"]
+    lost: list[str] = []
+    for estimand in focal:
+        for t, term in enumerate(terms):
+            if {v["variable"] for v in term["variables"]} != set(estimand.variables):
+                continue
+            own = [k for k, c in zip(run.x_kept, columns, strict=True) if c["term"] == t]
+            if not any(own):
+                raise_issue("E7322", {"term": term["name"]})
+            if not all(own) and term["name"] not in lost:
+                lost.append(term["name"])
+    names = [n for n, kept in zip(run.x_columns, run.x_kept, strict=True) if not kept]
+    text = (
+        "Columns of the fixed part that are 0 in every row or depend on earlier columns: "
+        f"{names_text(names)}. The engines fit every rung without them, and the coefficients of "
+        "any columns on which they depend include their effects."
+    )
+    return text + (f" Focal terms that lose a column: {names_text(lost)}." if lost else "")
 
 
 def ceiling_read_columns(ir: Mapping[str, Any]) -> list[str]:
@@ -904,12 +945,11 @@ def check_protected_entered(
     setting: Setting,
 ) -> None:
     """E7311 for the first protected component that rung 0 lacks. The reason
-    names the first column of its fixed term that is 0 in every row of the
-    design sample, as a declared category or a combination of levels without
-    rows gives, since the slope then fails for that column alone. Otherwise it
-    names the first grouping factor without whose random effects the design
-    would identify the component, as subject:cond is for a slope of cond by
-    subject."""
+    names the first category or combination of levels of its categorical
+    variables without rows in the design sample, since no coding of the term
+    then keeps all its columns. Otherwise it names the first grouping factor
+    without whose random effects the design would identify the component, as
+    subject:cond is for a slope of cond by subject."""
 
     def beside(component: Component) -> str | None:
         candidate = copy_state(state)
@@ -924,14 +964,6 @@ def check_protected_entered(
                 return other.factor
         return None
 
-    def empty_column(variables: list[str]) -> str | None:
-        terms = [{v["variable"] for v in term["variables"]} for term in base["fixed"]["terms"]]
-        for k, column in enumerate(base["fixed"]["columns"]):
-            owned = bool(variables) and terms[column["term"]] == set(variables)
-            if owned and bool((base_run.x[:, k] == 0).all()):
-                return str(column["name"])
-        return None
-
     for component in protected or []:
         s = next(x for x in state if x.factor == component.factor)
         if not component.variables:
@@ -939,17 +971,13 @@ def check_protected_entered(
         else:
             present = any(set(v) == set(component.variables) for v in s.slope_variables)
         if not present:
-            empty = empty_column(component.variables)
-            other = beside(component) if empty is None else None
-            reason = "the design does not identify it"
-            if empty is not None:
+            reason = absent_levels(component.variables, base, base_run)
+            if reason is None:
+                other = beside(component)
                 reason = (
-                    f"its column '{display_text(empty)}' is 0 in every row: drop the category that "
-                    "has no rows, or recode the combinations of levels that have rows as one factor"
-                )
-            elif other is not None:
-                reason = (
-                    "the design identifies it only without the random effects of "
+                    "the design does not identify it"
+                    if other is None
+                    else "the design identifies it only without the random effects of "
                     f"'{display_text(other)}'"
                 )
             raise_issue(
@@ -960,6 +988,42 @@ def check_protected_entered(
                     "reason": reason,
                 },
             )
+
+
+def absent_levels(variables: Sequence[str], ir: Mapping[str, Any], run: Run) -> str | None:
+    """The reason of E7311 for the first category without rows in the design
+    sample among those of the categorical variables given, in their order, or
+    else for the first combination of their levels without rows, in which the
+    levels of the last variable change fastest. None when each has rows."""
+    variables = [v for v in variables if ir["predictors"][v]["kind"] == "categorical"]
+    levels = {v: ir["predictors"][v]["levels"] for v in variables}
+    rows: list[list[int]] = []
+    for variable, own in levels.items():
+        positions = level_positions(
+            run.table.values[run.table.keys.index(variable)][run.design], own
+        )
+        assert positions is not None
+        found = positions.tolist()
+        present = set(found)
+        for position, level in enumerate(own):
+            if position not in present:
+                return (
+                    f"the category '{display_text(level_label(level))}' of "
+                    f"'{display_text(variable)}' has no rows: drop it"
+                )
+        rows.append(found)
+    combinations = set(zip(*rows, strict=True))
+    for candidate in itertools.product(*(range(len(own)) for own in levels.values())):
+        if variables and candidate not in combinations:
+            parts = [
+                f"'{display_text(level_label(levels[v][k]))}' of '{display_text(v)}'"
+                for v, k in zip(variables, candidate, strict=True)
+            ]
+            return (
+                f"no row combines {' with '.join(parts)}: recode the combinations of levels that "
+                "have rows as one factor"
+            )
+    return None
 
 
 # --- The ladder -------------------------------------------------------------------

@@ -556,10 +556,13 @@ test_that("a fixed part whose contrasts would leave columns out gives E7320", {
     expect_match(issue$message, sprintf("the contrasts of '%s' in the term '%s'", case[[3L]],
                                         case[[4L]]), fixed = TRUE)
   }
-  # The caller's own freezing does not hide the loss.
-  issue <- plan_issue(data, "rt ~ 0 + cond + (1 | subject)",
-                      coding = list(cond = list(frozen = TRUE)))
-  expect_identical(issue$code, "E7320")
+  # Predictors that the caller froze have their contrasts already, as in the
+  # model without the main effect of cond against which it is tested.
+  frozen <- list(contrast = "simple", frozen = TRUE)
+  plan <- plan_at_zero(data, "rt ~ block + block:cond + (1 | subject)",
+                       coding = list(block = frozen, cond = frozen))
+  expect_identical(vapply(plan$design$rungs[[1L]]$ir$fixed$columns, function(c) c$name, ""),
+                   c("(Intercept)", "block[y]", "block[z]", "block[y]:cond[b]", "block[z]:cond[b]"))
   # These formulas keep every dimension under contrasts.
   for (fixed in c("block * cond", "cond * freq", "freq + freq:cond", "0 + freq + freq:cond")) {
     expect_null(plan_issue(data, paste("rt ~", fixed, "+ (1 | subject)")), info = fixed)
@@ -630,7 +633,7 @@ test_that("log() accepts an outcome without values, whatever its type", {
   expect_identical(plan_issue(data, "log(rt) ~ cond + (1 | subject)")$code, "E6052")
 })
 
-test_that("a protected slope refused for a level without rows names its column", {
+test_that("a protected slope refused for levels without rows names them", {
   data <- crossed_data()
   declared <- crossed_declaration()
   types <- c(item = "string", subject = "string", rep = "number", cond = "string",
@@ -638,11 +641,25 @@ test_that("a protected slope refused for a level without rows names its column",
   declared$table <- list(fields = unname(Map(function(n, t) list(name = n, type = t),
                                              names(types), types)))
   declared$table$fields[[4L]]$categories <- list("a", "b", "filler")
-  issue <- plan_issue(data, "rt ~ cond + (1 | subject)", validate_declaration(declared))
-  expect_identical(issue$code, "E7311")
-  expect_match(issue$message, paste("its column 'cond[filler]' is 0 in every row: drop the category",
-                                    "that has no rows, or recode the combinations of levels that",
-                                    "have rows as one factor."), fixed = TRUE)
+  for (contrast in c("treatment", "sum", "simple")) {
+    issue <- plan_issue(data, "rt ~ cond + (1 | subject)", validate_declaration(declared),
+                        coding = list(cond = list(contrast = contrast)))
+    expect_identical(issue$code, "E7311")
+    expect_match(issue$message, "because the category 'filler' of 'cond' has no rows: drop it.",
+                 fixed = TRUE)
+  }
+  # A combination without rows, under a declaration of the interaction.
+  data <- data[!(data$cond == "b" & data$block == "y"), ]
+  declared <- crossed_declaration()
+  declared$estimands[[1L]]$term <- "cond:block"
+  for (contrast in c("treatment", "sum")) {
+    issue <- plan_issue(data, "rt ~ cond * block + (1 | subject)", declared,
+                        coding = list(cond = list(contrast = contrast)))
+    expect_identical(issue$code, "E7311")
+    expect_match(issue$message, paste("because no row combines 'b' of 'cond' with 'y' of 'block':",
+                                      "recode the combinations of levels that have rows as one",
+                                      "factor."), fixed = TRUE)
+  }
 })
 
 test_that("a declared level decides for a unit written with '/' as for its own column", {
@@ -780,8 +797,7 @@ test_that("a slope lost beside another random term is refused with that term's f
   expect_match(text, paste("The effect of 'cond', which does not vary within these groups but",
                            "varies within those of 'subject', has fewer degrees of freedom than",
                            "these."), fixed = TRUE)
-  expect_match(text, paste("because the design cannot tell it apart from the other parts of the",
-                           "model"), fixed = TRUE)
+  expect_match(text, "because this design cannot determine every parameter", fixed = TRUE)
 })
 
 test_that("cluster_robust_cr2 needs a linear mixed model and names its clusters", {
@@ -808,4 +824,38 @@ test_that("a run bound to a plan has the family of the plan", {
   issue <- audit_issue(data, rung, family = "poisson", plan = plan)
   expect_identical(issue$code, "E7310")
   expect_match(issue$message, "its family differs", fixed = TRUE)
+})
+
+test_that("fixed-effects columns that the engines leave out are named", {
+  data <- school_data()
+  data$region <- ifelse(data$school %in% c("s1", "s2"), "north", "south")
+  data$place <- paste("the", data$region)
+  expect_warning(
+    plan <- design_plan(data, "y ~ region + place + (1 | school)"),
+    paste("depend on earlier columns: 'place[the south]'. The engines fit every rung without them,",
+          "and the coefficients of any columns on which they depend include their effects."),
+    fixed = TRUE
+  )
+  expect_length(plan$design$rungs[[1L]]$ir$fixed$columns, 3L)
+  # A focal term that loses every column has no estimate in any rung.
+  issue <- plan_issue(data, "y ~ class + arm + (1 | school) + (1 | class)", school_declaration())
+  expect_identical(issue$code, "E7322")
+  expect_match(issue$message, "would estimate the focal term 'arm'", fixed = TRUE)
+})
+
+test_that("the budget of classes with unique labels is not that of an effect within schools", {
+  # Twelve schools, whose number the privacy filter shows.
+  data <- rbind(school_data(), school_data())
+  second <- rep(c("", "b"), each = nrow(data) / 2)
+  data$school <- paste0(data$school, second)
+  data$class <- paste0(data$class, second)
+  data$region <- ifelse(second == "b", "north", "south")
+  text <- function(formula) {
+    gsub("\n", " ", describe_plan(plan_at_zero(data, formula)), fixed = TRUE)
+  }
+  expect_match(text("y ~ arm + (1 | school) + (1 | class)"),
+               paste("so these degrees of freedom limit its precision. If these groups lie within",
+                     "those of 'school', it has fewer degrees of freedom than these."), fixed = TRUE)
+  expect_no_match(text("y ~ region + (1 | school) + (1 | class)"), "If these groups lie within",
+                  fixed = TRUE)
 })

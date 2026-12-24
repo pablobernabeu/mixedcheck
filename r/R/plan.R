@@ -192,6 +192,9 @@ plan_key <- strrep("00", 32L)
 #'   * E7316 for the unit of a randomised assignment that is not a grouping
 #'     factor of the formula, other than the declared observation unit when
 #'     each row of the data is one member of it.
+#'   * E7322 for a focal term whose columns are all 0 or depend on earlier
+#'     columns of the fixed part. A warning names the columns that the
+#'     engines leave out of a plan for this reason.
 #'   * E7311 for a protected term that cannot enter rung 0.
 #'   * E7312 when the declaration protects no random term.
 #'   * E7317 when no random intercept is identified.
@@ -282,11 +285,15 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
   protected <- if (length(focal)) {
     protected_components(base, declaration, focal, within, table)
   }
+  dropped <- dropped_columns(base, base_run, focal)
   # Rung 0 and the terms left out of it.
   restricted <- identifiable_state(ceiling_state, setting)
   check_protected_entered(protected, restricted, base, base_run, setting)
   if (is.null(restricted$verdict)) {
     raise_issue("E7317")
+  }
+  if (!is.null(dropped)) {
+    warning(dropped, call. = FALSE)
   }
   ladder <- ladder_states(restricted$state, protected, setting)
   rung_irs <- lapply(ladder$states, rung_ir, setting = setting)
@@ -428,12 +435,13 @@ frozen_coding <- function(coding, ir) {
 # indicators of a categorical predictor (ir.md, Contrasts or indicators)
 # because the fixed part lacks the term of its other variables or, for a
 # predictor alone, the intercept. A plan freezes every factor, so it would
-# code the predictor by its contrast there and lose columns of the model.
+# code the predictor by its contrast there and lose columns of the model. A
+# predictor that the caller froze has its contrast there already.
 check_fixed_marginality <- function(ir) {
   terms <- lapply(ir$fixed$terms, function(t) vapply(t$variables, function(v) v$variable, ""))
   slopes <- terms[lengths(terms) > 0L]
   predictors <- lapply(ir$predictors, function(p) {
-    p$frozen <- FALSE
+    p$frozen <- isTRUE(p$frozen)
     p
   })
   coding <- part_coding(length(slopes) < length(terms), slopes, predictors)
@@ -450,6 +458,33 @@ check_fixed_marginality <- function(ir) {
     }
   }
   invisible()
+}
+
+# The text of the warning for the fixed-effects columns that the sequential
+# rule drops from X, or NULL when it keeps them all. E7322 for the first focal
+# estimand whose term loses every column, since no rung would estimate it.
+dropped_columns <- function(ir, run, focal) {
+  dropped <- !run$x_kept
+  if (!any(dropped)) {
+    return(NULL)
+  }
+  owner <- vapply(ir$fixed$columns, function(column) column$term + 1, 0)
+  terms <- lapply(ir$fixed$terms, function(t) vapply(t$variables, function(v) v$variable, ""))
+  names <- vapply(ir$fixed$terms, function(t) t$name, "")
+  lost <- character(0)
+  for (estimand in focal) {
+    own <- owner %in% which(vapply(terms, setequal, NA, estimand$variables))
+    if (all(dropped[own])) {
+      raise_issue("E7322", list(term = names[owner[own][1L]]))
+    }
+    if (any(dropped[own])) {
+      lost <- union(lost, names[owner[own][1L]])
+    }
+  }
+  paste0("Columns of the fixed part that are 0 in every row or depend on earlier columns: ",
+         names_text(run$x_columns[dropped]), ". The engines fit every rung without them, and ",
+         "the coefficients of any columns on which they depend include their effects.",
+         if (length(lost)) paste0(" Focal terms that lose a column: ", names_text(lost), "."))
 }
 
 # The columns that the ceiling reads other than the response and its trials:
@@ -783,12 +818,11 @@ identifiable_state <- function(state, setting) {
 }
 
 # E7311 for the first protected component that rung 0 lacks. The reason names
-# the first column of its fixed term that is 0 in every row of the design
-# sample, as a declared category or a combination of levels without rows
-# gives, since the slope then fails for that column alone. Otherwise it
-# names the first grouping factor without whose random effects the design
-# would identify the component, as subject:cond is for a slope of cond by
-# subject.
+# the first category or combination of levels of its categorical variables
+# without rows in the design sample, since no coding of the term then keeps
+# all its columns. Otherwise it names the first grouping factor without whose
+# random effects the design would identify the component, as subject:cond is
+# for a slope of cond by subject.
 check_protected_entered <- function(protected, restricted, base, base_run, setting) {
   beside <- function(component) {
     state <- restricted$state
@@ -806,17 +840,6 @@ check_protected_entered <- function(protected, restricted, base, base_run, setti
     }
     NULL
   }
-  empty_column <- function(variables) {
-    terms <- lapply(base$fixed$terms, function(t) vapply(t$variables, function(v) v$variable, ""))
-    owner <- which(vapply(terms, function(v) length(v) > 0L && setequal(v, variables), NA)) - 1L
-    for (k in seq_along(base$fixed$columns)) {
-      column <- base$fixed$columns[[k]]
-      if (column$term %in% owner && all(base_run$x[, k] == 0)) {
-        return(column$name)
-      }
-    }
-    NULL
-  }
   for (component in protected) {
     s <- restricted$state[[match(component$factor, vapply(restricted$state, function(x) x$factor, ""))]]
     present <- if (!length(component$variables)) {
@@ -825,26 +848,62 @@ check_protected_entered <- function(protected, restricted, base, base_run, setti
       any(vapply(s$slope_variables, function(v) setequal(v, component$variables), NA))
     }
     if (!present) {
-      empty <- empty_column(component$variables)
+      reason <- absent_levels(component$variables, base, base_run)
+      if (is.null(reason)) {
+        other <- beside(component)
+        reason <- if (is.null(other)) {
+          "the design does not identify it"
+        } else {
+          paste0("the design identifies it only without the random effects of '",
+                 display_text(other), "'")
+        }
+      }
       raise_issue("E7311", list(term = if (length(component$variables))
                                   term_name_of(component$variables) else "1",
                                 factor = component$factor,
-                                reason = if (is.null(empty)) {
-                                  other <- beside(component)
-                                  if (is.null(other)) {
-                                    "the design does not identify it"
-                                  } else {
-                                    paste0("the design identifies it only without the random ",
-                                           "effects of '", display_text(other), "'")
-                                  }
-                                } else {
-                                  paste0("its column '", display_text(empty), "' is 0 in every row: drop the ",
-                                         "category that has no rows, or recode the combinations ",
-                                         "of levels that have rows as one factor")
-                                }))
+                                reason = reason))
     }
   }
   invisible()
+}
+
+# The reason of E7311 for the first category without rows in the design
+# sample among those of the categorical variables given, in their order, or
+# else for the first combination of their levels without rows, in which the
+# levels of the last variable change fastest. NULL when each has rows.
+absent_levels <- function(variables, ir, run) {
+  kinds <- vapply(variables, function(v) named_member(ir$predictors, v)$kind, "")
+  variables <- variables[kinds == "categorical"]
+  codes <- numeric(length(run$design))
+  levels <- list()
+  for (variable in variables) {
+    own <- unlist(named_member(ir$predictors, variable)$levels)
+    values <- run$table$values[[match(variable, run$table$keys)]][run$design]
+    position <- match(if (is.character(own)) comparison_form(values) else values, own)
+    empty <- setdiff(seq_along(own), position)
+    if (length(empty)) {
+      return(sprintf("the category '%s' of '%s' has no rows: drop it",
+                     display_text(level_label(own[empty[1L]])), display_text(variable)))
+    }
+    codes <- codes * length(own) + position - 1
+    levels[[variable]] <- own
+  }
+  total <- prod(lengths(levels))
+  present <- unique(codes)
+  absent <- setdiff(seq_len(min(total, length(present) + 1)) - 1, present)
+  if (!length(variables) || !length(absent)) {
+    return(NULL)
+  }
+  code <- absent[1L]
+  parts <- character(0)
+  for (variable in rev(variables)) {
+    k <- length(levels[[variable]])
+    parts <- c(sprintf("'%s' of '%s'", display_text(level_label(levels[[variable]][code %% k + 1])),
+                       display_text(variable)), parts)
+    code <- code %/% k
+  }
+  paste0("no row combines ", paste(parts, collapse = " with "), ": recode the combinations of ",
+         "levels that have rows as one factor")
 }
 
 # --- The ladder -------------------------------------------------------------------

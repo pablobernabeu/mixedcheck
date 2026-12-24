@@ -436,7 +436,7 @@ The rules behind these codes, the stages in which they are checked and their loc
 
 ### plan
 
-The rules behind these codes are in [documents.md](documents.md) (Plan, version 0.1, with The plan builder for E7311 to E7317, E7320 and E7321, and Access log for E7310). E7307 is raised by the Python package only, because only the R package accepts the terminal state cluster_robust_cr2 in a plan, and E7321 by the R package only.
+The rules behind these codes are in [documents.md](documents.md) (Plan, version 0.1, with The plan builder for E7311 to E7317 and E7320 to E7322, and Access log for E7310). E7307 is raised by the Python package only, because only the R package accepts the terminal state cluster_robust_cr2 in a plan, and E7321 by the R package only.
 
 | Code | Name | Raised when |
 |---|---|---|
@@ -461,6 +461,7 @@ The rules behind these codes are in [documents.md](documents.md) (Plan, version 
 | E7319 | plan_family_source | the family is taken from the declared measurement of the response, but rung 0 has no response |
 | E7320 | plan_fixed_marginality | the fixed part lacks the intercept or a term that the contrasts of a categorical predictor need |
 | E7321 | plan_terminal_family | the terminal state cluster_robust_cr2 is asked of a plan whose family is not gaussian |
+| E7322 | plan_focal_dropped | the sequential rule drops every column of the term of a focal estimand from the fixed part |
 
 ### estimates
 

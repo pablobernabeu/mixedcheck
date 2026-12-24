@@ -581,9 +581,21 @@ def test_a_fixed_part_whose_contrasts_would_leave_columns_out() -> None:
         assert found["code"] == "E7320", fixed
         assert f"without {missing} in the fixed part" in found["message"], fixed
         assert f"the contrasts of '{variable}' in the term '{term}'" in found["message"], fixed
-    # The caller's own freezing does not hide the loss.
-    found = issue(data, "rt ~ 0 + cond + (1 | subject)", coding={"cond": {"frozen": True}})
-    assert found["code"] == "E7320"
+    # Predictors that the caller froze have their contrasts already, as in the
+    # model without the main effect of cond against which it is tested.
+    frozen = {"contrast": "simple", "frozen": True}
+    plan = design_plan(
+        data,
+        "rt ~ block + block:cond + (1 | subject)",
+        coding={"block": frozen, "cond": frozen},
+    )
+    assert [c["name"] for c in plan["design"]["rungs"][0]["ir"]["fixed"]["columns"]] == [
+        "(Intercept)",
+        "block[y]",
+        "block[z]",
+        "block[y]:cond[b]",
+        "block[z]:cond[b]",
+    ]
     # These formulas keep every dimension under contrasts.
     for fixed in ("block * cond", "cond * freq", "freq + freq:cond", "0 + freq + freq:cond"):
         design_plan(data, f"rt ~ {fixed} + (1 | subject)")
@@ -655,19 +667,31 @@ def test_log_accepts_an_outcome_without_values_whatever_its_type() -> None:
     assert issue(data, formula)["code"] == "E6052"
 
 
-def test_a_protected_slope_refused_for_a_level_without_rows_names_its_column() -> None:
+def test_a_protected_slope_refused_for_levels_without_rows_names_them() -> None:
     declared = crossed_declaration()
     types = {"item": "string", "subject": "string", "rep": "number", "cond": "string"}
     types.update({"freq": "number", "block": "string", "rt": "number"})
     fields: list[dict[str, Any]] = [{"name": n, "type": t} for n, t in types.items()]
     fields[3]["categories"] = ["a", "b", "filler"]
     declared["table"] = {"fields": fields}
-    found = issue(crossed_data(), "rt ~ cond + (1 | subject)", declared)
-    assert found["code"] == "E7311"
-    assert (
-        "its column 'cond[filler]' is 0 in every row: drop the category that has no rows, or"
-        " recode the combinations of levels that have rows as one factor."
-    ) in found["message"]
+    for contrast in ("treatment", "sum", "simple"):
+        coding = {"cond": {"contrast": contrast}}
+        found = issue(crossed_data(), "rt ~ cond + (1 | subject)", declared, coding=coding)
+        assert found["code"] == "E7311"
+        assert "because the category 'filler' of 'cond' has no rows: drop it." in found["message"]
+    # A combination without rows, under a declaration of the interaction.
+    data = crossed_data()
+    data = data[~((data["cond"] == "b") & (data["block"] == "y"))]
+    declared = crossed_declaration()
+    declared["estimands"][0]["term"] = "cond:block"
+    for contrast in ("treatment", "sum"):
+        coding = {"cond": {"contrast": contrast}}
+        found = issue(data, "rt ~ cond * block + (1 | subject)", declared, coding=coding)
+        assert found["code"] == "E7311"
+        assert (
+            "because no row combines 'b' of 'cond' with 'y' of 'block': recode the combinations"
+            " of levels that have rows as one factor."
+        ) in found["message"]
 
 
 def test_a_declared_level_decides_for_a_unit_written_with_a_slash() -> None:
@@ -700,7 +724,8 @@ def test_a_declared_level_decides_for_a_unit_written_with_a_slash() -> None:
 def test_the_mixedlm_encoding_leaves_out_columns_that_depend_on_others() -> None:
     data = crossed_data()
     data["freq2"] = 2 * data["freq"]
-    plan = design_plan(data, "rt ~ freq + freq2 + (1 | subject)")
+    with pytest.warns(UserWarning, match="depend on earlier columns: 'freq2'"):
+        plan = design_plan(data, "rt ~ freq + freq2 + (1 | subject)")
     rung = plan["design"]["rungs"][0]["ir"]
     assert [c["name"] for c in rung["fixed"]["columns"]] == ["(Intercept)", "freq", "freq2"]
     encoding = _plan.statsmodels_encoding(rung, ["freq2"])
@@ -853,7 +878,7 @@ def test_a_slope_lost_beside_another_random_term_names_its_factor() -> None:
         "The effect of 'cond', which does not vary within these groups but varies within those"
         " of 'subject', has fewer degrees of freedom than these."
     ) in text
-    assert "because the design cannot tell it apart from the other parts of the model" in text
+    assert "because this design cannot determine every parameter" in text
 
 
 def test_a_run_bound_to_a_plan_has_the_family_of_the_plan() -> None:
@@ -867,3 +892,37 @@ def test_a_run_bound_to_a_plan_has_the_family_of_the_plan() -> None:
         audit(data, rung, family="poisson", plan=plan, key=AUDIT_KEY)
     assert raised.value.issues[0]["code"] == "E7310"
     assert "its family differs" in raised.value.issues[0]["message"]
+
+
+def test_fixed_effects_columns_that_the_engines_leave_out_are_named() -> None:
+    data = school_data()
+    data["region"] = ["north" if s in ("s1", "s2") else "south" for s in data["school"]]
+    data["place"] = "the " + data["region"]
+    with pytest.warns(UserWarning) as warned:
+        plan = design_plan(data, "y ~ region + place + (1 | school)")
+    assert [str(w.message) for w in warned] == [
+        "Columns of the fixed part that are 0 in every row or depend on earlier columns:"
+        " 'place[the south]'. The engines fit every rung without them, and the coefficients of"
+        " any columns on which they depend include their effects."
+    ]
+    assert len(plan["design"]["rungs"][0]["ir"]["fixed"]["columns"]) == 3
+    # A focal term that loses every column has no estimate in any rung.
+    formula = "y ~ class + arm + (1 | school) + (1 | class)"
+    found = issue(data, formula, school_declaration())
+    assert found["code"] == "E7322"
+    assert "would estimate the focal term 'arm'" in found["message"]
+
+
+def test_the_budget_of_classes_with_unique_labels_is_not_that_of_an_effect_within_schools() -> None:
+    # Twelve schools, whose number the privacy filter shows.
+    first = school_data().assign(region="south")
+    second = first.assign(
+        school=first["school"] + "b", region="north", **{"class": first["class"] + "b"}
+    )
+    data = pd.concat([first, second], ignore_index=True)
+    assert (
+        "so these degrees of freedom limit its precision. If these groups lie within those of"
+        " 'school', it has fewer degrees of freedom than these."
+    ) in words(design_plan(data, "y ~ arm + (1 | school) + (1 | class)"))
+    text = words(design_plan(data, "y ~ region + (1 | school) + (1 | class)"))
+    assert "If these groups lie within" not in text

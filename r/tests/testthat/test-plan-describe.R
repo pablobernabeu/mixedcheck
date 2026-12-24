@@ -1034,20 +1034,17 @@ combination_groups <- paste(
 nested_left_out <- paste(
   "Rung 0 leaves out the random slope of 'cond' for the combinations of 'subject' and",
   "'item' and any random effect for the combinations of 'subject', 'item' and 'rep',",
-  "because the design cannot tell them apart from the other parts of the model: the",
-  "fixed effects, the random effects kept before and the residual variation."
+  "because this design cannot determine every parameter of a model that includes them."
 )
 
 crossed_left_out <- paste(
   "Rung 0 leaves out any random effect for the combinations of 'subject' and 'item',",
-  "because the design cannot tell it apart from the other parts of the model: the",
-  "fixed effects, the random effects kept before and the residual variation."
+  "because this design cannot determine every parameter of a model that includes it."
 )
 
 slope_left_out <- paste(
-  "Rung 0 leaves out the random slope of 'cond' for 'subject', because the design cannot",
-  "tell it apart from the other parts of the model: the fixed effects, the random effects",
-  "kept before and the residual variation."
+  "Rung 0 leaves out the random slope of 'cond' for 'subject', because this design cannot",
+  "determine every parameter of a model that includes it."
 )
 
 class_constant <- paste(

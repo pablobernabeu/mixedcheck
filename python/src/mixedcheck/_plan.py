@@ -47,7 +47,7 @@ from mixedcheck._checks_design import estimand_counts
 from mixedcheck._checks_identifiability import check_identifiability_gram_rank
 from mixedcheck._commitments import run_data
 from mixedcheck._declaration import path_pointer, validate_declaration
-from mixedcheck._design import design_build, design_model, level_positions
+from mixedcheck._design import design_build, design_model, level_positions, sequential_rule
 from mixedcheck._errors import display_text, internal_error, raise_issue
 from mixedcheck._formula_ir import (
     ColumnInfo,
@@ -73,6 +73,8 @@ from mixedcheck._version import __version__
 
 if TYPE_CHECKING:
     import pandas
+
+    from mixedcheck._design import Array
 
 # The stopping rules of the first 0.x release, with their versions and
 # parameters as decimal strings (documents.md, The design section).
@@ -299,8 +301,9 @@ def design_plan(
               grouping factor of the formula, other than the declared
               observation unit when each row of the data is one member of it.
             - E7322 for a focal term whose columns are all 0 or depend on
-              earlier columns of the fixed part. A warning names the columns
-              that the engines leave out of a plan for this reason.
+              those of the other fixed effects, whatever their order. A
+              warning names the columns that the engines leave out of a plan
+              because they are 0 or depend on earlier ones.
             - E7311 for a protected term that cannot enter rung 0.
             - E7312 when the declaration protects no random term.
             - E7317 when no random intercept is identified.
@@ -573,30 +576,41 @@ def check_fixed_marginality(ir: Mapping[str, Any]) -> None:
 
 def dropped_columns(ir: Mapping[str, Any], run: Run, focal: Sequence[Focal]) -> str | None:
     """The text of the warning for the fixed-effects columns that the
-    sequential rule drops from X, or None when it keeps them all. E7322 for the
-    first focal estimand whose term loses every column, since no rung would
-    estimate it."""
+    sequential rule drops from X, or None when it keeps them all. A focal term
+    is judged by its columns placed after those of every term that does not
+    hold all its variables, so that the order of the formula decides nothing:
+    E7322 when none of them is kept, and the warning names the term when some
+    are not."""
+    import numpy as np
+
     if all(run.x_kept):
         return None
-    columns = ir["fixed"]["columns"]
-    terms = ir["fixed"]["terms"]
+    owner = [column["term"] for column in ir["fixed"]["columns"]]
+    names = [term["name"] for term in ir["fixed"]["terms"]]
+    terms = [{v["variable"] for v in term["variables"]} for term in ir["fixed"]["terms"]]
     lost: list[str] = []
     for estimand in focal:
-        for t, term in enumerate(terms):
-            if {v["variable"] for v in term["variables"]} != set(estimand.variables):
-                continue
-            own = [k for k, c in zip(run.x_kept, columns, strict=True) if c["term"] == t]
-            if not any(own):
-                raise_issue("E7322", {"term": term["name"]})
-            if not all(own) and term["name"] not in lost:
-                lost.append(term["name"])
-    names = [n for n, kept in zip(run.x_columns, run.x_kept, strict=True) if not kept]
+        wanted = set(estimand.variables)
+        others = [j for j, t in enumerate(owner) if t < 0 or not wanted <= terms[t]]
+        own = [j for j, t in enumerate(owner) if t >= 0 and terms[t] == wanted]
+        kept = sequential_rule(np.asfortranarray(run.x[:, others + own]))[len(others) :]
+        name = names[terms.index(wanted)]
+        if not any(kept):
+            raise_issue("E7322", {"term": name})
+        if not all(kept) and name not in lost:
+            lost.append(name)
+    dropped = [n for n, kept in zip(run.x_columns, run.x_kept, strict=True) if not kept]
+    # The names come last, because R cuts a long warning.
     text = (
-        "Columns of the fixed part that are 0 in every row or depend on earlier columns: "
-        f"{names_text(names)}. The engines fit every rung without them, and the coefficients of "
-        "any columns on which they depend include their effects."
+        "The engines fit every rung without the columns of the fixed part that are 0 in every row "
+        "of the design sample or depend on earlier columns, and the coefficients of any columns "
+        "on which they depend include their effects."
     )
-    return text + (f" Focal terms that lose a column: {names_text(lost)}." if lost else "")
+    if lost:
+        text += (
+            f" Focal terms with columns that depend on the other fixed effects: {names_text(lost)}."
+        )
+    return f"{text} Columns left out: {names_text(dropped)}."
 
 
 def ceiling_read_columns(ir: Mapping[str, Any]) -> list[str]:
@@ -947,7 +961,8 @@ def check_protected_entered(
     """E7311 for the first protected component that rung 0 lacks. The reason
     names the first category or combination of levels of its categorical
     variables without rows in the design sample, since no coding of the term
-    then keeps all its columns. Otherwise it names the first grouping factor
+    then keeps all its columns, and says so when the table has such rows.
+    Otherwise it names the first grouping factor
     without whose random effects the design would identify the component, as
     subject:cond is for a slope of cond by subject."""
 
@@ -994,7 +1009,32 @@ def absent_levels(variables: Sequence[str], ir: Mapping[str, Any], run: Run) -> 
     """The reason of E7311 for the first category without rows in the design
     sample among those of the categorical variables given, in their order, or
     else for the first combination of their levels without rows, in which the
-    levels of the last variable change fastest. None when each has rows."""
+    levels of the last variable change fastest. None when each has rows. When
+    the table has rows of it, each lacks a value that the model reads, and the
+    reason names the columns that all of them lack."""
+    import numpy as np
+
+    def of_level(variable: str, position: int) -> Array:
+        column = run.table.keys.index(variable)
+        level = levels[variable][position]
+        return np.array(
+            [
+                not lacks and (comparison_form(v) if isinstance(v, str) else v) == level
+                for v, lacks in zip(
+                    run.table.values[column].tolist(),
+                    run.table.missing[column].tolist(),
+                    strict=True,
+                )
+            ],
+            dtype=bool,
+        )
+
+    def incomplete(rows: Array, which: str) -> str:
+        read = dict.fromkeys([*ceiling_read_columns(ir), *ir.get("sample_columns", [])])
+        lacking = [k for k in read if run.table.missing[run.table.keys.index(k)][rows].all()]
+        what = names_text(lacking) if lacking else "a column that the model reads"
+        return f"every row {which} lacks a value of {what}"
+
     variables = [v for v in variables if ir["predictors"][v]["kind"] == "categorical"]
     levels = {v: ir["predictors"][v]["levels"] for v in variables}
     rows: list[list[int]] = []
@@ -1007,10 +1047,14 @@ def absent_levels(variables: Sequence[str], ir: Mapping[str, Any], run: Run) -> 
         present = set(found)
         for position, level in enumerate(own):
             if position not in present:
-                return (
+                text = (
                     f"the category '{display_text(level_label(level))}' of "
-                    f"'{display_text(variable)}' has no rows: drop it"
+                    f"'{display_text(variable)}'"
                 )
+                in_table = of_level(variable, position)
+                if in_table.any():
+                    return incomplete(in_table, f"of {text}")
+                return f"{text} has no rows: drop it"
         rows.append(found)
     combinations = set(zip(*rows, strict=True))
     for candidate in itertools.product(*(range(len(own)) for own in levels.values())):
@@ -1019,9 +1063,15 @@ def absent_levels(variables: Sequence[str], ir: Mapping[str, Any], run: Run) -> 
                 f"'{display_text(level_label(levels[v][k]))}' of '{display_text(v)}'"
                 for v, k in zip(variables, candidate, strict=True)
             ]
+            text = " with ".join(parts)
+            in_table = np.ones(run.table.rows, dtype=bool)
+            for v, k in zip(variables, candidate, strict=True):
+                in_table &= of_level(v, k)
+            if in_table.any():
+                return incomplete(in_table, f"that combines {text}")
             return (
-                f"no row combines {' with '.join(parts)}: recode the combinations of levels that "
-                "have rows as one factor"
+                f"no row combines {text}: recode the combinations of levels that have rows as "
+                "one factor"
             )
     return None
 

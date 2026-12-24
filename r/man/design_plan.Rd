@@ -205,9 +205,10 @@ its contrasts, so it would leave columns of such a model out.
 \item E7316 for the unit of a randomised assignment that is not a grouping
 factor of the formula, other than the declared observation unit when
 each row of the data is one member of it.
-\item E7322 for a focal term whose columns are all 0 or depend on earlier
-columns of the fixed part. A warning names the columns that the
-engines leave out of a plan for this reason.
+\item E7322 for a focal term whose columns are all 0 or depend on those of
+the other fixed effects, whatever their order. A warning names the
+columns that the engines leave out of a plan because they are 0 or
+depend on earlier ones.
 \item E7311 for a protected term that cannot enter rung 0.
 \item E7312 when the declaration protects no random term.
 \item E7317 when no random intercept is identified.

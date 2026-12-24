@@ -969,17 +969,17 @@ COMBINATION_GROUPS = (
 NESTED_LEFT_OUT = (
     "Rung 0 leaves out the random slope of 'cond' for the combinations of 'subject' and"
     " 'item' and any random effect for the combinations of 'subject', 'item' and 'rep',"
-    " because this design cannot determine every parameter of a model that includes them."
+    " because this design cannot determine every parameter of rung 0 with any of them added."
 )
 
 CROSSED_LEFT_OUT = (
     "Rung 0 leaves out any random effect for the combinations of 'subject' and 'item',"
-    " because this design cannot determine every parameter of a model that includes it."
+    " because this design cannot determine every parameter of rung 0 with it added."
 )
 
 SLOPE_LEFT_OUT = (
     "Rung 0 leaves out the random slope of 'cond' for 'subject', because this design cannot"
-    " determine every parameter of a model that includes it."
+    " determine every parameter of rung 0 with it added."
 )
 
 CLASS_CONSTANT = (

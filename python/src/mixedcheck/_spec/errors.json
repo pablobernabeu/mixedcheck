@@ -2451,7 +2451,7 @@
       "name": "plan_focal_dropped",
       "area": "plan",
       "location": "none",
-      "template": "No rung of the plan would estimate the focal term '{term}', because its columns are 0 in every row or depend on the earlier columns of the fixed part.",
+      "template": "The design cannot separate the focal term '{term}' from the other fixed effects, because its columns are 0 in every row of the design sample or depend on theirs.",
       "args": {
         "term": "text"
       }

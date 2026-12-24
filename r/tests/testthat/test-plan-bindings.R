@@ -202,7 +202,7 @@ test_that("the brms encodings leave out the fixed columns that depend on others"
   data <- binding_data()
   data$x2 <- 2 * data$x
   expect_warning(plan <- bound_at_zero(data, "y ~ x + x2 + (1 | subject)"),
-                 "depend on earlier columns: 'x2'", fixed = TRUE)
+                 "Columns left out: 'x2'.", fixed = TRUE)
   expect_length(plan$design$rungs[[1L]]$ir$fixed$columns, 3L)
   bindings <- with_mocked_bindings(
     mixedcheck:::plan_bindings(plan$design, plan$design_plan_hash, "x2"),

@@ -693,6 +693,31 @@ def test_a_protected_slope_refused_for_levels_without_rows_names_them() -> None:
             "because no row combines 'b' of 'cond' with 'y' of 'block': recode the combinations"
             " of levels that have rows as one factor."
         ) in found["message"]
+    # Rows that the table has, but the design sample has not.
+    data = crossed_data()
+    data["freq"] = data["freq"].astype("Float64").mask(data["cond"] == "b")
+    found = issue(data, "rt ~ block + cond + freq + (1 | subject)", crossed_declaration())
+    assert found["code"] == "E7322"
+    assert "0 in every row of the design sample" in found["message"]
+    data = crossed_data()
+    data.loc[data["rep"] == 1, "cond"] = "c"
+    data["freq"] = data["freq"].astype("Float64").mask(data["cond"] == "c")
+    found = issue(data, "rt ~ cond + freq + (1 | subject)", crossed_declaration())
+    assert found["code"] == "E7311"
+    assert (
+        "because every row of the category 'c' of 'cond' lacks a value of 'freq'."
+        in found["message"]
+    )
+    data = crossed_data()
+    data["freq"] = (
+        data["freq"].astype("Float64").mask((data["cond"] == "b") & (data["block"] == "y"))
+    )
+    found = issue(data, "rt ~ freq + cond * block + (1 | subject)", declared)
+    assert found["code"] == "E7311"
+    assert (
+        "because every row that combines 'b' of 'cond' with 'y' of 'block' lacks a value of"
+        " 'freq'." in found["message"]
+    )
 
 
 def test_a_declared_level_decides_for_a_unit_written_with_a_slash() -> None:
@@ -725,7 +750,7 @@ def test_a_declared_level_decides_for_a_unit_written_with_a_slash() -> None:
 def test_the_mixedlm_encoding_leaves_out_columns_that_depend_on_others() -> None:
     data = crossed_data()
     data["freq2"] = 2 * data["freq"]
-    with pytest.warns(UserWarning, match="depend on earlier columns: 'freq2'"):
+    with pytest.warns(UserWarning, match="Columns left out: 'freq2'"):
         plan = design_plan(data, "rt ~ freq + freq2 + (1 | subject)")
     rung = plan["design"]["rungs"][0]["ir"]
     assert [c["name"] for c in rung["fixed"]["columns"]] == ["(Intercept)", "freq", "freq2"]
@@ -902,16 +927,34 @@ def test_fixed_effects_columns_that_the_engines_leave_out_are_named() -> None:
     with pytest.warns(UserWarning) as warned:
         plan = design_plan(data, "y ~ region + place + (1 | school)")
     assert [str(w.message) for w in warned] == [
-        "Columns of the fixed part that are 0 in every row or depend on earlier columns:"
-        " 'place[the south]'. The engines fit every rung without them, and the coefficients of"
-        " any columns on which they depend include their effects."
+        "The engines fit every rung without the columns of the fixed part that are 0 in every row"
+        " of the design sample or depend on earlier columns, and the coefficients of any columns"
+        " on which they depend include their effects. Columns left out: 'place[the south]'."
     ]
     assert len(plan["design"]["rungs"][0]["ir"]["fixed"]["columns"]) == 3
-    # A focal term that loses every column has no estimate in any rung.
-    formula = "y ~ class + arm + (1 | school) + (1 | class)"
-    found = issue(data, formula, school_declaration())
-    assert found["code"] == "E7322"
-    assert "would estimate the focal term 'arm'" in found["message"]
+    # A focal term that the others determine, whatever the order of the formula.
+    for fixed in ("class + arm", "arm + class"):
+        formula = f"y ~ {fixed} + (1 | school) + (1 | class)"
+        found = issue(data, formula, school_declaration())
+        assert found["code"] == "E7322"
+        assert (
+            "cannot separate the focal term 'arm' from the other fixed effects" in found["message"]
+        )
+    # A factor of which the others determine one column.
+    data = crossed_data()
+    data["type"] = data["cond"].where((data["cond"] != "b") | (data["rep"] != 1), "c")
+    declared = crossed_declaration()
+    declared["estimands"][0]["term"] = "type"
+    with pytest.warns(UserWarning) as warned:
+        design_plan(data, "rt ~ type + cond + (1 | subject)", declared)
+    assert str(warned[-1].message).endswith(
+        "depend on the other fixed effects: 'type'. Columns left out: 'cond[b]'."
+    )
+    # The main effects of an incomplete factorial are not refused.
+    data = data[~((data["cond"] == "b") & (data["block"] == "y"))]
+    with pytest.warns(UserWarning) as warned:
+        design_plan(data, "rt ~ cond * block + (1 | subject)", crossed_declaration())
+    assert str(warned[-1].message).endswith("effects. Columns left out: 'cond[b]:block[y]'.")
 
 
 def test_the_budget_of_classes_with_unique_labels_is_not_that_of_an_effect_within_schools() -> None:
@@ -925,5 +968,10 @@ def test_the_budget_of_classes_with_unique_labels_is_not_that_of_an_effect_withi
         "so these degrees of freedom limit its precision. If these groups lie within those of"
         " 'school', it has fewer degrees of freedom than these."
     ) in words(design_plan(data, "y ~ arm + (1 | school) + (1 | class)"))
+    assert (
+        "such as 'arm' and 'region', can be estimated only from the differences between the"
+        " groups, so these degrees of freedom limit their precision. If these groups lie within"
+        " those of 'school', the effect of 'arm' has fewer degrees of freedom than these."
+    ) in words(design_plan(data, "y ~ arm + region + (1 | school) + (1 | class)"))
     text = words(design_plan(data, "y ~ region + (1 | school) + (1 | class)"))
     assert "If these groups lie within" not in text

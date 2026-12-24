@@ -83,8 +83,7 @@ def columns_depended_on(x: Array, kept: list[bool]) -> list[bool]:
 
     q, r = linalg.qr(unit(x[:, keep]), mode="economic")
     weights = linalg.solve_triangular(r, q.T @ unit(x[:, ~keep]))
-    found: list[bool] = (np.abs(weights) > SEQUENTIAL_TOLERANCE).any(axis=1).tolist()
-    return found
+    return [bool(weight) for weight in np.abs(weights).max(axis=1) > SEQUENTIAL_TOLERANCE]
 
 
 def estimand_counts(declaration: Any, i: int, response_key: str | None) -> bool:

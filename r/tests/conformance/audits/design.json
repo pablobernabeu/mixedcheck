@@ -43,7 +43,7 @@
           },
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -91,7 +91,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -129,7 +129,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -167,7 +167,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -207,7 +207,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -246,7 +246,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -293,7 +293,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -327,7 +327,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -374,7 +374,7 @@
           },
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -411,7 +411,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1007,7 +1007,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1041,7 +1041,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
@@ -1075,7 +1075,7 @@
         "findings": [
           {
             "check": "design.rank_deficiency",
-            "check_version": 2,
+            "check_version": 1,
             "tier": "T0",
             "scope": {},
             "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},

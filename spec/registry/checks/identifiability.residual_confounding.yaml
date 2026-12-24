@@ -1,5 +1,5 @@
 id: identifiability.residual_confounding
-version: 2
+version: 1
 title: Random effects confounded with the residual
 tier: T0
 summary: >-

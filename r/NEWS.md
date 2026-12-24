@@ -132,8 +132,9 @@ Make it again if one of them applies to its formula, declaration or data.
   the subjects as evidence that their labels denote different people, when a
   random slope by subject or an assignment within subjects states that it
   varies. Nor does it take a time variable or a covariate declared to vary over
-  time. Where nothing states it for the units of the labels, the message gives
-  both explanations.
+  time, unless time is declared to run within other units and the variable
+  keeps its value over the rows of a label there. Where nothing states it for
+  the units of the labels, the message gives both explanations.
 
 * assignment.unit_in_random_part accepts a random term whose columns span an
   intercept. `(0 + cond | subject)`, which is the same model as `(1 + cond |

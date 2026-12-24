@@ -2614,7 +2614,7 @@
     },
     {
       "id": "audits-structure-066",
-      "description": "Three subjects crossed with four items, an item attribute 'freq' and the position 'trial' of the item in the list of the subject, which the declaration gives as the time column, running within the subjects. 'trial' is therefore no candidate for the subject labels, although it is constant within every combination of subject and item and changes within every subject. For the item labels it is one beside 'freq', which stays constant across them.",
+      "description": "Three subjects crossed with four items, an item attribute 'freq' and the position 'trial' of the item in the list of the subject, which the declaration gives as the time column, running within the subjects. 'trial' is therefore no candidate for the subject labels. Nor is it one for the item labels, because each combination of a subject and an item has one row, so that its constant value within the combination shows nothing. 'freq' then stays constant across the shared item labels.",
       "checks": ["structure.id_scope_evidence"],
       "data": {
         "y": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -2635,7 +2635,7 @@
             "status": {"assessability": {"value": "adequate"}, "availability": {"value": "available"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
             "message": {"id": "no_change", "text": "'item' has 4 labels occurring with several levels of 'subject', and the attribute 'freq' changes for none of them, which is consistent with labels that each denote one unit. Declare the scope of the labels to confirm it."},
             "statistics": {
-              "attributes": {"kind": "names", "value": ["freq", "trial"]},
+              "attributes": {"kind": "names", "value": ["freq"]},
               "changing_attribute": {"kind": "names", "value": ["freq"]},
               "changing_labels": {"count_class": "person", "kind": "count", "value": 0},
               "changing_share": {"count_class": "person", "kind": "ratio", "value": 0},

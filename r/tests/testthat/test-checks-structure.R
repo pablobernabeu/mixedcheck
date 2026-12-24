@@ -141,13 +141,14 @@ test_that("a condition stated to vary within the units is no evidence on their l
   expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
   time$provenance <- list(inferred = list("/observation/time"))
   expect_identical(outcome(formula, time), c("reuse_likely", "subject", "cond"))
-  # Time that runs within a unit states it for the labels of that unit alone.
+  # Time that runs within a unit states it for the labels of that unit. For
+  # other labels, its value in the one row of a combination shows nothing.
   time$provenance <- NULL
   time$observation$time$within <- "person"
   time$units <- list(list(name = "person", columns = list("subject")))
   expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
   time$units[[1L]]$columns <- list("item")
-  expect_identical(outcome(formula, time), c("reuse_likely", "subject", "cond"))
+  expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
   # The role assigned states nothing about the level, nor does an entry of the
   # assignment block without one, with one between units or with one within
   # units that the labels do not denote.

@@ -922,11 +922,12 @@ audit_check_identifiability_levels_vs_dimension <- function(run, entry, elements
 # them equal. The answer is "undecided" when only the equations can settle it
 # and G has more than max_parameters entries on and above its diagonal.
 #
-# The equations are formed piece equations at a time, by default 1,024 or four
-# times as many as there are unknowns when that is more, from the first levels
-# on. Between two pieces, only linearly independent equations are held, so that
-# the memory does not grow with the square of the number of patterns. A part of
-# the equations without a solution settles the question.
+# A few of the equations, piece of them or by default twice as many as there are
+# unknowns, are solved for G, and one pass over all of them finds those that
+# this G does not satisfy, of which piece join the ones to solve. The question
+# is settled when none is left or when the equations to solve have no solution.
+# An equation that G does not satisfy is independent of those solved, so each
+# round but the last raises their rank.
 cells_as_errors <- function(distinct, nonzero, levels, patterns, max_parameters, piece = NULL) {
   v <- distinct[nonzero, , drop = FALSE]
   m <- nrow(v)
@@ -964,27 +965,46 @@ cells_as_errors <- function(distinct, nonzero, levels, patterns, max_parameters,
   pairs <- unique((code[first[sorted]] - 1) * m + code[second[sorted]] - 1)
   first <- pairs %/% m + 1
   second <- pairs %% m + 1
-  piece <- piece %||% max(1024, 4 * (unknowns + 1))
-  system <- matrix(0, 0L, unknowns + 1)
-  for (start in seq(1, length(pairs), by = piece)) {
-    if (nrow(system)) {
-      system <- system[sequential_rule(t(system)), , drop = FALSE]
-    }
-    chosen <- start:min(start + piece - 1, length(pairs))
+  equal <- first == second
+  piece <- piece %||% max(256, 2 * (unknowns + 1))
+  row <- rep(seq_len(q), times = q:1)
+  column <- unlist(lapply(seq_len(q), function(i) i:q))
+  chosen <- seq_len(min(piece, length(pairs)))
+  rank <- -1
+  repeat {
     a <- v[first[chosen], , drop = FALSE]
     b <- v[second[chosen], , drop = FALSE]
-    entries <- lapply(seq_len(q), function(i) {
-      vapply(i:q, function(j) {
-        if (i == j) a[, i] * b[, i] else a[, i] * b[, j] + a[, j] * b[, i]
-      }, numeric(length(chosen)))
-    })
-    entries <- matrix(unlist(entries), length(chosen))
-    system <- rbind(system, cbind(entries, as.numeric(first[chosen] == second[chosen])))
-    if (sequential_rule(system)[unknowns + 1]) {
+    system <- a[, row, drop = FALSE] * b[, column, drop = FALSE]
+    mixed <- row != column
+    system[, mixed] <- system[, mixed, drop = FALSE] +
+      a[, column[mixed], drop = FALSE] * b[, row[mixed], drop = FALSE]
+    kept <- sequential_rule(cbind(system, as.numeric(equal[chosen])))
+    if (kept[unknowns + 1]) {
       return("no")
     }
+    kept <- which(kept[seq_len(unknowns)])
+    # Without a higher rank, only rounding leaves an equation unsatisfied.
+    if (length(kept) <= rank) {
+      return("yes")
+    }
+    rank <- length(kept)
+    entries <- numeric(unknowns)
+    entries[kept] <- qr.coef(qr(system[, kept, drop = FALSE], LAPACK = TRUE),
+                             as.numeric(equal[chosen]))
+    g <- matrix(0, q, q)
+    g[cbind(row, column)] <- entries
+    g[cbind(column, row)] <- entries
+    vg <- v %*% g
+    unsatisfied <- unlist(lapply(seq(1, length(pairs), by = 65536), function(start) {
+      k <- start:min(start + 65535, length(pairs))
+      value <- rowSums(vg[first[k], , drop = FALSE] * v[second[k], , drop = FALSE])
+      k[abs(value - equal[k]) > 1e-6]
+    }))
+    if (!length(unsatisfied)) {
+      return("yes")
+    }
+    chosen <- c(chosen, utils::head(unsatisfied, piece))
   }
-  "yes"
 }
 
 # identifiability.residual_confounding: the combinations of a level of a

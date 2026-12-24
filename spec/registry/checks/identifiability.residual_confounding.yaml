@@ -103,8 +103,8 @@ parameters:
     definition: >-
       The largest number of entries of G on and above its diagonal, which is
       c(c + 1) / 2 for c columns of the pattern terms, for which the equations
-      are solved. 31 columns have 496. It bounds the time and the memory of the
-      check.
+      are solved. 31 columns have 496. It bounds the size of the system of
+      equations that the check solves.
     sources:
       - kind: convention
         citation: >-

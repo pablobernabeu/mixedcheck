@@ -200,13 +200,14 @@ def test_a_condition_stated_to_vary_within_the_units_is_no_evidence_on_their_lab
     assert outcome(formula, time) == ("no_change", "item", "freq")
     time["provenance"] = {"inferred": ["/observation/time"]}
     assert outcome(formula, time) == ("reuse_likely", "subject", "cond")
-    # Time that runs within a unit states it for the labels of that unit alone.
+    # Time that runs within a unit states it for the labels of that unit. For
+    # other labels, its value in the one row of a combination shows nothing.
     del time["provenance"]
     time["observation"]["time"]["within"] = "person"
     time["units"] = [{"name": "person", "columns": ["subject"]}]
     assert outcome(formula, time) == ("no_change", "item", "freq")
     time["units"][0]["columns"] = ["item"]
-    assert outcome(formula, time) == ("reuse_likely", "subject", "cond")
+    assert outcome(formula, time) == ("no_change", "item", "freq")
     # The role assigned states nothing about the level, nor does an entry of the
     # assignment block without one, with one between units or with one within
     # units that the labels do not denote.

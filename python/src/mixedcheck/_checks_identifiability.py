@@ -1183,11 +1183,12 @@ def cells_as_errors(
     settle it and G has more than max_parameters entries on and above its
     diagonal.
 
-    The equations are formed piece equations at a time, by default 1,024 or four
-    times as many as there are unknowns when that is more, from the first levels
-    on. Between two pieces, only linearly independent equations are held, so
-    that the memory does not grow with the square of the number of patterns. A
-    part of the equations without a solution settles the question."""
+    A few of the equations, piece of them or by default twice as many as there
+    are unknowns, are solved for G, and one pass over all of them finds those
+    that this G does not satisfy, of which piece join the ones to solve. The
+    question is settled when none is left or when the equations to solve have no
+    solution. An equation that G does not satisfy is independent of those
+    solved, so each round but the last raises their rank."""
     import numpy as np
 
     def rule(x: Array) -> list[bool]:
@@ -1221,22 +1222,48 @@ def cells_as_errors(
     pairs = code[first[order]] * m + code[second[order]]
     pairs = pairs[np.sort(np.unique(pairs, return_index=True)[1])]
     first, second = np.divmod(pairs, m)
-    step = piece or max(1024, 4 * (unknowns + 1))
-    system = np.zeros((0, unknowns + 1))
-    for start in range(0, len(pairs), step):
-        if len(system):
-            system = system[rule(system.T)]
-        one, other = first[start : start + step], second[start : start + step]
-        a, b = v[one], v[other]
-        columns = [
-            a[:, i] * b[:, j] + (a[:, j] * b[:, i] if i != j else 0)
-            for i in range(q)
-            for j in range(i, q)
-        ]
-        system = np.vstack([system, np.column_stack([*columns, (one == other).astype(float)])])
-        if rule(system)[-1]:
+    equal = (first == second).astype(float)
+    piece = piece or max(256, 2 * (unknowns + 1))
+    row, column = np.triu_indices(q)
+    mixed = row != column
+    chosen = np.arange(min(piece, len(pairs)))
+    rank = -1
+    while True:
+        a, b = v[first[chosen]], v[second[chosen]]
+        system = a[:, row] * b[:, column]
+        system[:, mixed] += a[:, column[mixed]] * b[:, row[mixed]]
+        found = rule(np.column_stack([system, equal[chosen]]))
+        if found[-1]:
             return False
-    return True
+        kept = np.flatnonzero(found)
+        # Without a higher rank, only rounding leaves an equation unsatisfied.
+        if len(kept) <= rank:
+            return True
+        rank = len(kept)
+        entries = np.zeros(unknowns)
+        entries[kept] = np.linalg.lstsq(system[:, kept], equal[chosen], rcond=None)[0]
+        g = np.zeros((q, q))
+        g[row, column] = g[column, row] = entries
+        vg = v @ g
+        unsatisfied = [
+            start
+            + np.flatnonzero(
+                np.abs(
+                    np.einsum(
+                        "ij,ij->i",
+                        vg[first[start : start + 65536]],
+                        v[second[start : start + 65536]],
+                    )
+                    - equal[start : start + 65536]
+                )
+                > 1e-6
+            )
+            for start in range(0, len(pairs), 65536)
+        ]
+        more = np.concatenate(unsatisfied)
+        if not len(more):
+            return True
+        chosen = np.concatenate([chosen, more[:piece]])
 
 
 def check_identifiability_residual_confounding(

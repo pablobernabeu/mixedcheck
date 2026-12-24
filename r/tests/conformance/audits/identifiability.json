@@ -1565,13 +1565,13 @@
     },
     {
       "id": "audits-identifiability-048",
-      "description": "Two subjects who see 31 items in two conditions, one row each, with a random slope of the item and of the condition, 32 columns in all. The 62 patterns are linearly dependent and the 31 of the first subject linearly independent, so that only the equations could settle whether the random effects can take the place of the residual, and their 528 unknowns exceed max_parameters: undecided, and not assessable.",
+      "description": "A subject who sees 31 items and one who sees nine of them in the other condition, one row each, with a random slope of the item and of the condition, 32 columns in all. The 40 patterns are linearly dependent and the 31 of the first subject linearly independent, so that only the equations could settle whether the random effects can take the place of the residual, and their 528 unknowns exceed max_parameters: undecided, and not assessable.",
       "checks": ["identifiability.residual_confounding"],
       "data": {
-        "y": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62],
-        "subject": ["s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2"],
-        "item": ["i01", "i02", "i03", "i04", "i05", "i06", "i07", "i08", "i09", "i10", "i11", "i12", "i13", "i14", "i15", "i16", "i17", "i18", "i19", "i20", "i21", "i22", "i23", "i24", "i25", "i26", "i27", "i28", "i29", "i30", "i31", "i01", "i02", "i03", "i04", "i05", "i06", "i07", "i08", "i09", "i10", "i11", "i12", "i13", "i14", "i15", "i16", "i17", "i18", "i19", "i20", "i21", "i22", "i23", "i24", "i25", "i26", "i27", "i28", "i29", "i30", "i31"],
-        "cond": ["B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A"]
+        "y": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40],
+        "subject": ["s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s1", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2", "s2"],
+        "item": ["i01", "i02", "i03", "i04", "i05", "i06", "i07", "i08", "i09", "i10", "i11", "i12", "i13", "i14", "i15", "i16", "i17", "i18", "i19", "i20", "i21", "i22", "i23", "i24", "i25", "i26", "i27", "i28", "i29", "i30", "i31", "i01", "i02", "i03", "i04", "i05", "i06", "i07", "i08", "i09"],
+        "cond": ["B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A"]
       },
       "formula": "y ~ cond + (1 + item + cond | subject)",
       "expected": {
@@ -1584,7 +1584,7 @@
             "status": {"assessability": {"detail": "columns_within_limit", "reason": "prerequisite_unmet", "value": "not_assessable"}, "availability": {"value": "available"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
             "message": {"id": "undecided", "text": "Each combination of a level of 'subject' and a cell of '1 + item + cond | subject' has one row. These terms have too many columns for the check to test whether their random effects can take the place of the residual, so whether the single rows leave '1 + item + cond | subject' unidentified cannot be assessed."},
             "statistics": {
-              "cells": {"count_class": "person", "kind": "count", "value": 62},
+              "cells": {"count_class": "person", "kind": "count", "value": 40},
               "columns": {"count_class": "non_person", "kind": "count", "value": 32},
               "correlated": {"kind": "boolean", "value": true},
               "intercept_alone": {"kind": "boolean", "value": false},
@@ -1592,7 +1592,7 @@
               "patterns": {"kind": "category", "value": "undecided"},
               "replicated_cells": {"count_class": "person", "kind": "count", "value": 0}
             },
-            "support": {"contributors": {"basis": "grouping_factors", "distinct": {"value": 2}, "dominated": true}, "rows": {"value": 62}}
+            "support": {"contributors": {"basis": "grouping_factors", "distinct": {"value": 2}, "dominated": true}, "rows": {"value": 40}}
           }
         ]
       }

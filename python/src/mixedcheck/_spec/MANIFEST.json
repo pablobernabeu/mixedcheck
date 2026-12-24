@@ -3,7 +3,7 @@
   "algorithm": "sha256",
   "files": {
     "compiled/registry.json": "8b57d74e54384f80b256420d4dac526da06e1845674bcfab76b14413a1b9d5db",
-    "errors.json": "3fbf530ae195e9d21a97544fd604f19b1f478a1869dbcd0f6a741957ac9e93c8",
+    "errors.json": "cc44c474c8fc210c2bf963452b79e409c02b5e22b28ebcbb735093b6d267b8c8",
     "schemas/declaration.schema.json": "846360eebabc9a87724858b23face8993b317dbeabddc52f26bd945a27181549",
     "schemas/defs.schema.json": "924bee1736306e8feeedcf4b3fd84f5757d26ccceca80f44f65c814f9cfd7e5a",
     "schemas/estimates.schema.json": "c1f2c611a786036c67fd11f2dda3d9610c2b85234f90844e8bac3ab872306350",

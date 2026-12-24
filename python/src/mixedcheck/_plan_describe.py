@@ -785,29 +785,41 @@ def groups_blocks(reading: PlanReading) -> list[list[str]]:
 
 
 def around_sentence(reading: PlanReading, factor: str, terms: list[Mapping[str, Any]]) -> str:
-    """The sentence for the other factors of rung 0 within whose groups each of
-    these terms varies and which may hold the groups of a factor, as a factor
-    with the same number of groups or more does not, or '' without any."""
+    """The sentences for the other factors of rung 0 within whose groups these
+    terms vary and which may hold the groups of a factor, as a factor with the
+    same number of groups or more does not: one sentence for each set of terms
+    that vary within the same factors, in the order of the terms, and nothing
+    for a term without any. The sentence names its terms when it is not about
+    all of them."""
 
     def levels(name: str) -> int | None:
         count = reading.counts[name]["levels"]
         return count if isinstance(count, int) else None
 
     own = levels(factor)
-    around = []
+    wider = []
     for g in reading.rung_zero_factors():
         count = levels(g)
-        fewer = count is None or own is None or count < own
-        if g != factor and fewer and not any(reading.constant_within(g, t) for t in terms):
-            around.append(reading.group(g))
-    if not terms or not around:
-        return ""
-    return (
-        " If these groups lie within those of "
-        + join_alternatives(around)
-        + (", it has" if len(terms) == 1 else ", they have")
-        + " fewer degrees of freedom than these."
-    )
+        if g != factor and (count is None or own is None or count < own):
+            wider.append(g)
+    sets: dict[tuple[str, ...], list[str]] = {}
+    for t in terms:
+        groups = tuple(reading.group(g) for g in wider if not reading.constant_within(g, t))
+        if groups:
+            sets.setdefault(groups, []).append(reading.term_text(t["variables"]))
+    text = ""
+    for groups, those in sets.items():
+        one = len(those) == 1
+        if len(those) == len(terms):
+            subject = "it" if one else "they"
+        else:
+            subject = ("the effect of " if one else "the effects of ") + join(those)
+        text += (
+            f" If these groups lie within those of {join_alternatives(list(groups))}, {subject} "
+            + ("has" if one else "have")
+            + " fewer degrees of freedom than these."
+        )
+    return text
 
 
 def rung_zero_items(reading: PlanReading) -> list[str]:
@@ -856,8 +868,8 @@ def left_out_sentences(reading: PlanReading) -> list[str]:
     return [
         "Rung 0 leaves out "
         + join(items)
-        + ", because this design cannot determine every parameter of a model that includes "
-        + ("it." if len(items) == 1 else "them.")
+        + ", because this design cannot determine every parameter of rung 0 with "
+        + ("it added." if len(items) == 1 else "any of them added.")
     ]
 
 

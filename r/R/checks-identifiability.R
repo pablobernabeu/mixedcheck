@@ -947,8 +947,8 @@ cells_as_errors <- function(distinct, nonzero, levels, patterns) {
 
 # identifiability.residual_confounding: the combinations of a level of a
 # random term's factor and a pattern of the columns of its pattern terms,
-# those that hold two or more rows and, when none does, whether the patterns
-# are linearly independent.
+# those that hold two or more rows and, when none does, whether the random
+# effects can take the place of independent errors in the cells of a level.
 audit_check_identifiability_residual_confounding <- function(run, entry, elements) {
   random <- run$ir$random
   predictors <- run$ir$predictors

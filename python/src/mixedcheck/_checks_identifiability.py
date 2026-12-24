@@ -1201,8 +1201,8 @@ def check_identifiability_residual_confounding(
 ) -> list[CheckElement | None]:
     """identifiability.residual_confounding: the combinations of a level of a
     random term's factor and a pattern of the columns of its pattern terms,
-    those that hold two or more rows and, when none does, whether the patterns
-    are linearly independent."""
+    those that hold two or more rows and, when none does, whether the random
+    effects can take the place of independent errors in the cells of a level."""
     import numpy as np
 
     random = run.ir["random"]

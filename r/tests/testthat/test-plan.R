@@ -662,6 +662,28 @@ test_that("a protected slope refused for levels without rows names them", {
                                       "recode the combinations of levels that have rows as one",
                                       "factor."), fixed = TRUE)
   }
+  # Rows that the table has, but the design sample has not.
+  data <- crossed_data()
+  data$freq[data$cond == "b"] <- NA
+  issue <- plan_issue(data, "rt ~ block + cond + freq + (1 | subject)", crossed_declaration())
+  expect_identical(issue$code, "E7322")
+  expect_match(issue$message, "0 in every row of the design sample", fixed = TRUE)
+  declared <- crossed_declaration()
+  declared$estimands[[1L]]$term <- "cond:block"
+  data <- crossed_data()
+  data$cond[data$rep == 1] <- "c"
+  data$freq[data$cond == "c"] <- NA
+  issue <- plan_issue(data, "rt ~ cond + freq + (1 | subject)", crossed_declaration())
+  expect_identical(issue$code, "E7311")
+  expect_match(issue$message,
+               "because every row of the category 'c' of 'cond' lacks a value of 'freq'.",
+               fixed = TRUE)
+  data <- crossed_data()
+  data$freq[data$cond == "b" & data$block == "y"] <- NA
+  issue <- plan_issue(data, "rt ~ freq + cond * block + (1 | subject)", declared)
+  expect_identical(issue$code, "E7311")
+  expect_match(issue$message, paste("because every row that combines 'b' of 'cond' with 'y' of",
+                                    "'block' lacks a value of 'freq'."), fixed = TRUE)
 })
 
 test_that("a declared level decides for a unit written with '/' as for its own column", {
@@ -834,15 +856,33 @@ test_that("fixed-effects columns that the engines leave out are named", {
   data$place <- paste("the", data$region)
   expect_warning(
     plan <- design_plan(data, "y ~ region + place + (1 | school)"),
-    paste("depend on earlier columns: 'place[the south]'. The engines fit every rung without them,",
-          "and the coefficients of any columns on which they depend include their effects."),
+    paste("The engines fit every rung without the columns of the fixed part that are 0 in every",
+          "row of the design sample or depend on earlier columns, and the coefficients of any",
+          "columns on which they depend include their effects. Columns left out:",
+          "'place[the south]'."),
     fixed = TRUE
   )
   expect_length(plan$design$rungs[[1L]]$ir$fixed$columns, 3L)
-  # A focal term that loses every column has no estimate in any rung.
-  issue <- plan_issue(data, "y ~ class + arm + (1 | school) + (1 | class)", school_declaration())
-  expect_identical(issue$code, "E7322")
-  expect_match(issue$message, "would estimate the focal term 'arm'", fixed = TRUE)
+  # A focal term that the others determine, whatever the order of the formula.
+  for (fixed in c("class + arm", "arm + class")) {
+    issue <- plan_issue(data, paste("y ~", fixed, "+ (1 | school) + (1 | class)"),
+                        school_declaration())
+    expect_identical(issue$code, "E7322")
+    expect_match(issue$message, "cannot separate the focal term 'arm' from the other fixed effects",
+                 fixed = TRUE)
+  }
+  # A factor of which the others determine one column.
+  data <- crossed_data()
+  data$type <- ifelse(data$cond == "b" & data$rep == 1, "c", data$cond)
+  declared <- crossed_declaration()
+  declared$estimands[[1L]]$term <- "type"
+  expect_warning(design_plan(data, "rt ~ type + cond + (1 | subject)", declared),
+                 "depend on the other fixed effects: 'type'. Columns left out: 'cond[b]'.",
+                 fixed = TRUE)
+  # The main effects of an incomplete factorial are not refused.
+  data <- data[!(data$cond == "b" & data$block == "y"), ]
+  expect_warning(design_plan(data, "rt ~ cond * block + (1 | subject)", crossed_declaration()),
+                 "effects. Columns left out: 'cond[b]:block[y]'.", fixed = TRUE)
 })
 
 test_that("the budget of classes with unique labels is not that of an effect within schools", {
@@ -858,6 +898,11 @@ test_that("the budget of classes with unique labels is not that of an effect wit
   expect_match(text("y ~ arm + (1 | school) + (1 | class)"),
                paste("so these degrees of freedom limit its precision. If these groups lie within",
                      "those of 'school', it has fewer degrees of freedom than these."), fixed = TRUE)
+  expect_match(text("y ~ arm + region + (1 | school) + (1 | class)"),
+               paste("such as 'arm' and 'region', can be estimated only from the differences",
+                     "between the groups, so these degrees of freedom limit their precision. If",
+                     "these groups lie within those of 'school', the effect of 'arm' has fewer",
+                     "degrees of freedom than these."), fixed = TRUE)
   expect_no_match(text("y ~ region + (1 | school) + (1 | class)"), "If these groups lie within",
                   fixed = TRUE)
 })

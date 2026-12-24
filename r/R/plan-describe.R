@@ -465,16 +465,18 @@ describe_groups <- function(reading) {
     }, NA)
     effects <- vapply(reading$terms[constant], reading_ir_term_text, "", reading = reading)
     coarser <- intersect(vapply(factors[smaller], function(g) g$factor, ""), held)
-    # The other factors of rung 0 within whose groups each of these terms
-    # varies and which may hold the groups of this one, as a factor with the
-    # same number of groups or more does not.
+    # For each of these terms, the other factors of rung 0 within whose groups
+    # it varies and which may hold the groups of this one, as a factor with
+    # the same number of groups or more does not.
     around <- if (length(effects) && !length(coarser)) {
-      Filter(function(g) {
-        g$factor != f$factor && g$factor %in% held &&
-          !(is.numeric(g$levels) && is.numeric(f$levels) && g$levels >= f$levels) &&
-          !any(vapply(reading$terms[constant], reading_constant_within, NA, reading = reading,
-                      factor = g$factor))
-      }, factors)
+      lapply(reading$terms[constant], function(term) {
+        found <- Filter(function(g) {
+          g$factor != f$factor && g$factor %in% held &&
+            !(is.numeric(g$levels) && is.numeric(f$levels) && g$levels >= f$levels) &&
+            !reading_constant_within(reading, g$factor, term)
+        }, factors)
+        vapply(found, function(g) reading_group(reading, g$factor), "")
+      })
     }
     blocks[[length(blocks) + 1L]] <- plan_paragraph(c(
       paste0("For ", reading_group(reading, f$factor), ", ",
@@ -502,27 +504,36 @@ describe_groups <- function(reading) {
       } else if (length(effects) == 1L) {
         paste0("The effect of a predictor that does not vary within these groups, such as ",
                effects, ", can be estimated only from the differences between the groups, so ",
-               "these degrees of freedom limit its precision.", describe_around(reading, around, TRUE))
+               "these degrees of freedom limit its precision.", describe_around(effects, around))
       } else if (length(effects)) {
         paste0("The effects of predictors that do not vary within these groups, such as ",
                plan_join(effects), ", can be estimated only from the differences between the ",
                "groups, so these degrees of freedom limit their precision.",
-               describe_around(reading, around, FALSE))
+               describe_around(effects, around))
       }
     ))
   }
   blocks
 }
 
-# The sentence for factors of rung 0 that may hold the groups of another one,
-# within whose own groups one effect or several vary, or nothing without any.
-describe_around <- function(reading, around, one) {
-  if (!length(around)) {
-    return("")
-  }
-  groups <- vapply(around, function(g) reading_group(reading, g$factor), "")
-  paste0(" If these groups lie within those of ", join_alternatives(groups), ", ",
-         if (one) "it has" else "they have", " fewer degrees of freedom than these.")
+# The sentences for the factors of rung 0 that may hold the groups of another
+# one, given for each effect the groups within which it varies: one sentence
+# for each set of effects with the same groups, in the order of the effects,
+# and nothing for an effect without any. The sentence names its effects when
+# it is not about all of them.
+describe_around <- function(effects, around) {
+  sentences <- vapply(unique(around[lengths(around) > 0L]), function(groups) {
+    those <- effects[vapply(around, identical, NA, groups)]
+    one <- length(those) == 1L
+    subject <- if (length(those) == length(effects)) {
+      if (one) "it" else "they"
+    } else {
+      paste(if (one) "the effect of" else "the effects of", plan_join(those))
+    }
+    paste0(" If these groups lie within those of ", join_alternatives(groups), ", ", subject,
+           if (one) " has" else " have", " fewer degrees of freedom than these.")
+  }, "")
+  paste(sentences, collapse = "")
 }
 
 # The sentences that follow from the groupings of the ceiling themselves.
@@ -641,7 +652,7 @@ describe_left_out <- function(reading) {
     return(character(0))
   }
   paste0("Rung 0 leaves out ", plan_join(items), ", because this design cannot determine every ",
-         "parameter of a model that includes ", if (length(items) == 1L) "it." else "them.")
+         "parameter of rung 0 with ", if (length(items) == 1L) "it" else "any of them", " added.")
 }
 
 # The sentences on the slopes that the ceiling lacks because their terms are

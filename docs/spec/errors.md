@@ -461,7 +461,7 @@ The rules behind these codes are in [documents.md](documents.md) (Plan, version 
 | E7319 | plan_family_source | the family is taken from the declared measurement of the response, but rung 0 has no response |
 | E7320 | plan_fixed_marginality | the fixed part lacks the intercept or a term that the contrasts of a categorical predictor need |
 | E7321 | plan_terminal_family | the terminal state cluster_robust_cr2 is asked of a plan whose family is not gaussian |
-| E7322 | plan_focal_dropped | the sequential rule drops every column of the term of a focal estimand from the fixed part |
+| E7322 | plan_focal_dropped | the sequential rule drops every column of the term of a focal estimand when it is applied after the columns of the fixed terms that do not hold all its variables |
 
 ### estimates
 

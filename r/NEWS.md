@@ -30,8 +30,9 @@ Make it again if one of them applies to its formula, declaration or data.
 
 * `design_plan()` refuses with E7322 a plan for a focal effect that the other
   fixed effects determine, as `school` determines an arm given to whole
-  schools in `score ~ school + arm`, and warns of any fixed-effects column
-  that the engines leave out because it is 0 or depends on earlier ones.
+  schools in `score ~ arm + school`, whatever the order of the formula, and
+  warns of any fixed-effects column that the engines leave out because it is
+  0 or depends on earlier ones.
   Version 0.1.1 wrote such plans without a message.
 
 * `design_plan()` writes no available lme4 rung for a plan whose response has
@@ -88,8 +89,8 @@ Make it again if one of them applies to its formula, declaration or data.
   although their models differ from the first rung without correlations on.
 
 * The error E7311 names what keeps a protected random effect out of rung 0
-  when it is a category or a combination of levels without rows, or another
-  grouping factor, such as `subject:cond` for a slope of `cond` by `subject`.
+  when it is a category or a combination of levels without rows, a column
+  whose missing values remove all its rows, or another grouping factor, such as `subject:cond` for a slope of `cond` by `subject`.
 
 * `describe_plan()` no longer says that the degrees of freedom between
   classes, or between combinations of subjects and conditions, limit a
@@ -98,7 +99,7 @@ Make it again if one of them applies to its formula, declaration or data.
   schools, where the formula writes them as `(1 | school) + (1 | class)`. It
   also counts independent combinations of fixed-effects columns, and gives as
   the reason for a random effect left out of rung 0 that the design cannot
-  determine every parameter of a model with it.
+  determine every parameter of rung 0 with it added.
 
 * The line of a step to complex random intercepts names the predictor whose
   slope is replaced, and the text of a plan with one rung no longer promises

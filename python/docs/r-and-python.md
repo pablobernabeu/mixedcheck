@@ -312,7 +312,7 @@ packages normalise only text whose code points were all assigned by Unicode
 
 ### Codes that only one package gives
 
-Eight codes of the error catalogue, listed below, arise from a feature of one
+Nine codes of the error catalogue, listed below, arise from a feature of one
 language, and only the package in that language gives them. The catalogue,
 [spec/errors.json](https://github.com/pablobernabeu/mixedcheck/blob/main/spec/errors.json),
 marks each of them with its language, and every other code applies to both

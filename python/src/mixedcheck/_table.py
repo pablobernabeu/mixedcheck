@@ -611,12 +611,14 @@ class _Reader:
             }
             self.fail("E5006", self.field_start(starts[row], column), arguments)
         for name, kind, raw, values in zip(names, types, raw_columns, columns, strict=True):
-            merged = _merged_numbers(raw, values) if kind == "number" else None
-            if merged is not None:
+            # The warning quotes no value, because the column can be the
+            # outcome of an outcome-blind run.
+            if kind == "number" and _merged_numbers(raw, values):
                 warnings.warn(
-                    f"The column '{display_text(name)}' of the file holds '{merged[0]}' and "
-                    f"'{merged[1]}', which are read as the same number. If they are labels, give "
-                    "the column the type 'string' in the table block of a declaration.",
+                    f"The column '{display_text(name)}' of the file holds different texts that "
+                    "are read as the same number, as '3.1' and '3.10' would be. If they are "
+                    "labels, give the column the type 'string' in the table block of a "
+                    "declaration.",
                     stacklevel=2,
                 )
         return columns, types
@@ -687,17 +689,13 @@ def _read_inferred_number(raw: str) -> Any:
     return _number(raw)
 
 
-def _merged_numbers(raw: Sequence[str], values: Sequence[Any]) -> tuple[str, str] | None:
-    """The first two distinct texts of a column that are one number, such as
-    '3.1' and '3.10', in the order of the file, or None. Zeros do not count,
-    since rounding writes both '0.00' and '-0.00'."""
-    held: dict[float, str] = {}
-    for text, value in dict(zip(raw, values, strict=True)).items():
-        if value is None or value == 0 or not math.isfinite(value):
-            continue
-        if held.setdefault(value, text) != text:
-            return held[value], text
-    return None
+def _merged_numbers(raw: Sequence[str], values: Sequence[Any]) -> bool:
+    """Whether two distinct texts of a column are one number, as '3.1' and
+    '3.10' are. Zeros do not count, since rounding writes both '0.00' and
+    '-0.00'."""
+    distinct = dict(zip(raw, values, strict=True)).values()
+    numbers = [value for value in distinct if value and math.isfinite(value)]
+    return len(set(numbers)) < len(numbers)
 
 
 def _respelt_missing(

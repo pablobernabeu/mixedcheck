@@ -556,27 +556,23 @@ infer_column <- function(raw) {
   column
 }
 
-# The first two distinct texts of a column that are one number, such as '3.1'
-# and '3.10', in the order of the file, or NULL. Zeros do not count, since
-# rounding writes both '0.00' and '-0.00'.
+# Whether two distinct texts of a column are one number, as '3.1' and '3.10'
+# are. Zeros do not count, since rounding writes both '0.00' and '-0.00'.
 merged_numbers <- function(text, values) {
-  first <- !duplicated(text) & is.finite(values) & values != 0
-  text <- text[first]
-  values <- values[first]
-  second <- which(duplicated(values))[1L]
-  if (is.na(second)) NULL else c(text[match(values[second], values)], text[second])
+  anyDuplicated(values[!duplicated(text) & is.finite(values) & values != 0]) > 0L
 }
 
 # A warning for a column of numbers without a declared type in which labels
-# may have become one, since numbers are compared by value.
+# may have become one, since numbers are compared by value. It quotes no
+# value, because the column can be the outcome of an outcome-blind run.
 warn_merged_numbers <- function(names, columns) {
   for (j in seq_along(columns)) {
-    merged <- columns[[j]]$merged
-    if (!is.null(merged)) {
-      warning(sprintf(paste0("The column '%s' of the file holds '%s' and '%s', which are read as ",
-                             "the same number. If they are labels, give the column the type ",
-                             "'string' in the table block of a declaration."),
-                      display_text(names[j]), merged[1L], merged[2L]), call. = FALSE)
+    if (isTRUE(columns[[j]]$merged)) {
+      warning(sprintf(paste0("The column '%s' of the file holds different texts that are read as ",
+                             "the same number, as '3.1' and '3.10' would be. If they are labels, ",
+                             "give the column the type 'string' in the table block of a ",
+                             "declaration."),
+                      display_text(names[j])), call. = FALSE)
     }
   }
   invisible()

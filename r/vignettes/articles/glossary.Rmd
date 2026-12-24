@@ -403,10 +403,10 @@ in 'Get started'.
 ## Family class
 
 The family class groups the families for the [checks](#check) of the registry
-and decides which checks apply, following the declared
-[measurement](#measurement) of the response when no family is given. It is
-'gaussian' for the Gaussian family, 'bernoulli' for a binomial response with
-one trial in each row and 'binomial' for one with a
+and decides which checks apply. When no family is given, it follows the plan of
+the audit or, without a plan, the declared [measurement](#measurement) of the
+response. It is 'gaussian' for the Gaussian family, 'bernoulli' for a binomial
+response with one trial in each row and 'binomial' for one with a
 [trials column](#trials-column). The Poisson and negative binomial families
 have the class 'poisson', and the beta, gamma, inverse Gaussian and cumulative
 families the class 'other', as the help page of `audit()` lists.

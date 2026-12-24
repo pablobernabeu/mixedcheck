@@ -59,13 +59,13 @@ Make it again if one of them applies to its formula, declaration or data.
 * `preregistration_text()` and `describe_plan()` state the centring of numeric
   predictors and the sample columns, and the first also names the column of
   trials and the modelled event. No printed formula writes these, so that
-  plans of different models had the same text. Under version 0.1.1, a centred
-  and an uncentred predictor gave one text, although the models differ from
-  the first rung without correlations on.
+  the texts of plans for different models could differ in their hashes alone.
+  This was so for a centred and an uncentred predictor under version 0.1.1,
+  although their models differ from the first rung without correlations on.
 
-* The error E7311 names what keeps a protected random effect out of rung 0: a
-  category or a combination of levels without rows, or another grouping
-  factor, such as `subject:cond` for a slope of `cond` by `subject`.
+* The error E7311 names what keeps a protected random effect out of rung 0
+  when it is a category or a combination of levels without rows, or another
+  grouping factor, such as `subject:cond` for a slope of `cond` by `subject`.
 
 * `describe_plan()` no longer says that the degrees of freedom between
   classes, or between combinations of subjects and conditions, limit a
@@ -104,10 +104,11 @@ Make it again if one of them applies to its formula, declaration or data.
 * A NaN or an infinity in a numeric column of `sample_columns` gives E6073, as
   it does in the columns of the formula, where version 0.1.1 kept the row.
 
-* `audit()` refuses a count outcome that is held as text, as 'NA' among the
-  numbers of a file makes it, and warns for the other outcomes measured as
-  numbers. It reported no zeros in such a count and left the other outcomes
-  undescribed without a word.
+* At outcome access 'T1' and 'T2', `audit()` refuses a count outcome that is
+  held as text, as 'NA' among the numbers of a file makes it, and warns for
+  the other outcomes measured as numbers. It reported no zeros in such a count
+  and left the other outcomes out of the checks that need numbers without a
+  word.
 
 * At outcome access 'T1' and 'T2', `audit()` warns when a binary outcome with
   a declared event level holds three or more values, since a code for a
@@ -145,8 +146,8 @@ Make it again if one of them applies to its formula, declaration or data.
 
 * `write_results()` and `validate_results()` accept the results of a formula
   written over several lines, whose line breaks are recorded as spaces, and of
-  a design with hundreds of names in one finding, whose message ends with the
-  number of names left out.
+  a design with hundreds of names in one finding, whose message lists the
+  first names and the number of the others.
 
 * `validate_results()` reports with E1321 a declaration that is not the one of
   the run, or that the run did not have.

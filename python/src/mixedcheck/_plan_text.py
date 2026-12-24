@@ -378,8 +378,8 @@ def preregistration_text(plan: Any) -> str:
     else:
         lines += [
             "",
-            "Without a focal estimand, the protected set cannot be defined, so the ladder is"
-            " exploratory and no stopping rule is executed.",
+            "Without a focal estimand for this model, the protected set cannot be defined, so the"
+            " ladder is exploratory and no stopping rule is executed.",
         ]
     if plan["bindings"]:
         lines += ["", "Execution bindings", ""]

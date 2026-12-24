@@ -146,10 +146,11 @@ The family class decides which checks apply. 'gaussian' gives the class
 'gaussian', 'binomial' the class 'binomial' when the response has a trials
 column and 'bernoulli' otherwise, 'poisson' and 'negative_binomial' the
 class 'poisson', and 'beta', 'gamma', 'inverse_gaussian' and 'cumulative'
-the class 'other'. Without a family, the class follows the measurement
-level that the declaration gives the response: 'binary' gives 'bernoulli',
-'binomial' gives 'binomial', 'count' gives 'poisson', 'ordinal' gives
-'other', and any other level, or none, gives 'gaussian'.
+the class 'other'. Without a family, a run with a plan takes the family of
+the plan, and the class otherwise follows the measurement level that the
+declaration gives the response: 'binary' gives 'bernoulli', 'binomial'
+gives 'binomial', 'count' gives 'poisson', 'ordinal' gives 'other', and any
+other level, or none, gives 'gaussian'.
 
 The times of the run are UTC times truncated to whole seconds. When the
 environment variable MIXEDCHECK_TIME is set to a whole number of seconds

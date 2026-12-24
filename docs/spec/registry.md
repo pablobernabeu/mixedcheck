@@ -107,7 +107,7 @@ Several checks depend on the family of the model the user intends to fit. The fa
 | poisson | Poisson and other families for counts |
 | other | any other family, such as beta, Gamma or a cumulative-link model |
 
-The class follows the family that the caller names, as 03-execution-plan.md (M2, The entry point and the results) lists the names and their classes. Without one, it follows the declared measurement level of the outcome: binary gives bernoulli, binomial gives binomial, count gives poisson, ordinal gives other and continuous, bounded_score, positive_duration or no declared level give gaussian. families lists the classes for which a check yields findings, and a check without it applies to every class. The family filter comes before everything else: a check whose families do not include the class of the run yields no finding at all, not even one that is not available.
+The class follows the family that the caller names, as 03-execution-plan.md (M2, The entry point and the results) lists the names and their classes. Without one, it follows the family of the plan to which the run is bound and, without a plan, the declared measurement level of the outcome: binary gives bernoulli, binomial gives binomial, count gives poisson, ordinal gives other and continuous, bounded_score, positive_duration or no declared level give gaussian. families lists the classes for which a check yields findings, and a check without it applies to every class. The family filter comes before everything else: a check whose families do not include the class of the run yields no finding at all, not even one that is not available.
 
 ### Terms
 

@@ -461,10 +461,12 @@ with the code E5012, or E5007 when the data are a comma-separated values (CSV)
 file.
 
 Converting a column and checking it against the table block only accept or
-refuse its values. In the table below, a function reads a column when its values
-enter what the function returns, such as a finding or a commitment, or the
-commitments that it recomputes. The outcome columns are the response, its trials
-column and the columns declared as outcomes or as derived from one.
+refuse its values, or warn of how a file writes them. Such a warning quotes no
+value apart from a code for a missing one. In the table below, a function reads
+a column when its values enter what the function returns, such as a finding or a
+commitment, or the commitments that it recomputes. The outcome columns are the
+response, its trials column and the columns declared as outcomes or as derived
+from one.
 
 | Function | Columns it reads | Reads the outcome | Record in a results document |
 |---|---|---|---|

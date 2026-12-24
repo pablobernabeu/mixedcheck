@@ -635,6 +635,7 @@ def test_only_the_focal_estimands_of_the_outcome_protect_slopes() -> None:
         plan = design_plan(data, formula, two_outcomes(acc))
     assert plan["design"]["ladder"] == "exploratory"
     assert "protected" not in plan["design"]
+    assert "Without a focal estimand for this model, " in preregistration_text(plan)
 
 
 def test_a_variable_that_only_a_random_slope_holds_does_not_enter_the_plan() -> None:

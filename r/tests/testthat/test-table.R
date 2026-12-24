@@ -491,8 +491,9 @@ test_that("two texts of one number give a warning in a column without a declared
   on.exit(unlink(path))
   writeLines(c("section,x,y", "3.1,0.00,1", "3.10,-0.00,2", "3.2,NaN,3", "3.20,nan,4"), path)
   expect_warning(table <- read_table(path), paste0(
-    "The column 'section' of the file holds '3.1' and '3.10', which are read as the same number. ",
-    "If they are labels, give the column the type 'string'"), fixed = TRUE)
+    "The column 'section' of the file holds different texts that are read as the same number, as ",
+    "'3.1' and '3.10' would be. If they are labels, give the column the type 'string'"),
+    fixed = TRUE)
   expect_identical(table$section, c(3.1, 3.1, 3.2, 3.2))
   declared <- list(vocabulary = "0.1.0", table = list(fields = list(
     list(name = "section", type = "string"), list(name = "x", type = "number"),

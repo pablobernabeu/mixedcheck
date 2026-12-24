@@ -599,6 +599,8 @@ test_that("only the focal estimands of the model's outcome protect slopes", {
                  "No focal estimand of the declaration concerns the outcome 'rt'", fixed = TRUE)
   expect_identical(plan$design$ladder, "exploratory")
   expect_null(plan$design$protected)
+  expect_match(preregistration_text(plan), "Without a focal estimand for this model, ",
+               fixed = TRUE)
 })
 
 test_that("a variable that only a random slope holds does not enter the plan", {

@@ -322,8 +322,8 @@ def test_reading_is_fast(tmp_path):
 def test_two_texts_of_one_number_give_a_warning(tmp_path, recwarn):
     path = write(tmp_path, b"section,x,y\n3.1,0.00,1\n3.10,-0.00,2\n3.2,NaN,3\n3.20,nan,4\n")
     message = (
-        "The column 'section' of the file holds '3.1' and '3.10', which are read as the same"
-        " number. If they are labels, give the column the type 'string'"
+        "The column 'section' of the file holds different texts that are read as the same"
+        " number, as '3.1' and '3.10' would be. If they are labels, give the column the type"
     )
     frame = read_table(path)
     assert [str(w.message).startswith(message) for w in recwarn] == [True]

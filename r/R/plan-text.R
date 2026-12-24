@@ -187,8 +187,8 @@ preregistration_text <- function(plan) {
   } else {
     lines <- c(lines,
       "",
-      paste("Without a focal estimand, the protected set cannot be defined, so the ladder",
-            "is exploratory and no stopping rule is executed.")
+      paste("Without a focal estimand for this model, the protected set cannot be defined, so",
+            "the ladder is exploratory and no stopping rule is executed.")
     )
   }
   if (length(plan$bindings)) {

@@ -439,9 +439,9 @@ def test_a_rare_event_within_every_level_varies_within_the_levels() -> None:
     )
 
     def status(data: pd.DataFrame, term: str) -> str:
-        found = structure_findings(
-            data, f"y ~ {term} + (1 | subject)", "structure.within_between"
-        )[0]
+        found = structure_findings(data, f"y ~ {term} + (1 | subject)", "structure.within_between")[
+            0
+        ]
         value: str = statistic_values(found)["status"]
         return value
 

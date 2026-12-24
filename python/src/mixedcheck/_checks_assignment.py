@@ -177,17 +177,12 @@ def check_assignment_design_df(
     unit after the fixed effects, J + r - k on the rows of the assignment,
     where k is the number of columns of X that the sequential rule keeps on
     these rows and r the within-level rank of those columns
-    (:func:`within_level_rank`), and the declared blocks that the fixed part
-    leaves out."""
+    (:func:`within_level_rank`), and the declared blocks whose levels the
+    fixed part does not separate."""
     import numpy as np
 
     if assignment_block_missing(run):
         return check_unavailable("declaration_missing")
-    fixed = {
-        comparison_form(variable["variable"])
-        for term in run.ir["fixed"]["terms"]
-        for variable in term["variables"]
-    }
     units = declared_units(run.declaration)
     found_elements: list[CheckElement | None] = []
     for element in elements:
@@ -203,7 +198,9 @@ def check_assignment_design_df(
             block
             for block in found.blocks
             if block in units
-            and not all(column in fixed for column in unit_label_columns(run.declaration, block))
+            and not block_separated(
+                x, value_codes(run, unit_label_columns(run.declaration, block), found.rows)
+            )
         ]
         statistics = {
             "units": found.count,
@@ -215,3 +212,20 @@ def check_assignment_design_df(
             check_element(statistics, rules=[design_df == 0, len(blocks) > 0], rows=found.rows)
         )
     return found_elements
+
+
+def block_separated(x: Array, code: Array) -> bool:
+    """Whether the columns of X separate the levels of a block, whose codes are
+    those of the rows of X, -1 without a label: the sequential rule keeps no
+    indicator column of a level after the columns of X, on the rows with a
+    label. More levels than columns of X cannot all be separated."""
+    import numpy as np
+
+    labelled = code >= 0
+    levels = first_codes(code[labelled])
+    count = len(np.unique(levels))
+    if count > x.shape[1]:
+        return False
+    indicators = (levels[:, None] == np.arange(count)).astype(np.float64)
+    kept = sequential_rule(np.asfortranarray(np.hstack([x[labelled], indicators])))
+    return not any(kept[x.shape[1] :])

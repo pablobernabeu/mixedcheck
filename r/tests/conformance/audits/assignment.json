@@ -41,7 +41,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', which the fixed part does not include. 'class', to which 'arm' was assigned at a level between units that is declared, leaves 2 degrees of freedom between its 4 levels after the fixed effects."},
+            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', whose levels the fixed part does not separate, for example because it leaves them out or reads their labels as numbers. 'class', to which 'arm' was assigned at a level between units that is declared, leaves 2 degrees of freedom between its 4 levels after the fixed effects."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "design_df": {"kind": "count", "value": 2, "count_class": "non_person"},
@@ -185,7 +185,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', which the fixed part does not include. 'class', to which 'arm' was assigned at a level between units that is declared, leaves 3 degrees of freedom between its 4 levels after the fixed effects."},
+            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', whose levels the fixed part does not separate, for example because it leaves them out or reads their labels as numbers. 'class', to which 'arm' was assigned at a level between units that is declared, leaves 3 degrees of freedom between its 4 levels after the fixed effects."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "design_df": {"kind": "count", "value": 3, "count_class": "non_person"},
@@ -252,7 +252,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', which the fixed part does not include. 'class', to which 'arm' was assigned at a level between units that is inferred from the data, leaves 2 degrees of freedom between its 4 levels after the fixed effects."},
+            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', whose levels the fixed part does not separate, for example because it leaves them out or reads their labels as numbers. 'class', to which 'arm' was assigned at a level between units that is inferred from the data, leaves 2 degrees of freedom between its 4 levels after the fixed effects."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "design_df": {"kind": "count", "value": 2, "count_class": "non_person"},
@@ -891,7 +891,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'class', which the fixed part does not include. 'pupil', to which 'arm' was assigned at a level between units that is declared, leaves 5 degrees of freedom between its 8 levels after the fixed effects."},
+            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'class', whose levels the fixed part does not separate, for example because it leaves them out or reads their labels as numbers. 'pupil', to which 'arm' was assigned at a level between units that is declared, leaves 5 degrees of freedom between its 8 levels after the fixed effects."},
             "statistics": {
               "units": {"kind": "count", "value": 8, "count_class": "person"},
               "design_df": {"kind": "count", "value": 5, "count_class": "person"},

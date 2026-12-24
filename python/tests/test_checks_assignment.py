@@ -230,3 +230,47 @@ def test_unit_in_random_part_compares_partitions_over_the_rows_of_the_assignment
     )[0]
     assert assignment_values(found)["coverage"] == "present"
     assert found["support"]["rows"]["value"] == 9
+
+
+def test_a_block_counts_as_included_only_when_the_fixed_part_separates_its_levels() -> None:
+    # Eight pairs of schools, each with one school in either arm.
+    pair = np.repeat(np.arange(1, 9), 8)
+    arm = (["a"] * 4 + ["b"] * 4) * 8
+    data = pd.DataFrame({"y": np.arange(64.0), "pair": pair.astype(float), "arm": arm})
+    data["school"] = [f"s{p}{a}" for p, a in zip(pair, arm, strict=True)]
+    declared: dict[str, Any] = {
+        "vocabulary": "0.1.0",
+        "units": [
+            {"name": "pair", "columns": ["pair"], "role": "cluster"},
+            {"name": "school", "columns": ["school"], "role": "cluster"},
+        ],
+        "assignment": [
+            {
+                "column": "arm",
+                "unit": "school",
+                "level": "between_unit",
+                "randomised": True,
+                "blocks": ["pair"],
+            }
+        ],
+    }
+
+    def values(formula: str) -> tuple[Any, Any]:
+        found = assignment_findings(data, formula, declared, "assignment.design_df")[0]
+        statistics = assignment_values(found)
+        return statistics["design_df"], statistics["missing_blocks"]
+
+    # Numeric labels enter as one linear trend.
+    formula = "y ~ arm + pair + (1 | school)"
+    assert values(formula) == (13, ["pair"])
+    data["pair"] = [f"p{p}" for p in pair]
+    assert values(formula) == (7, [])
+    # A number that takes two values separates two blocks.
+    data["pair"] = (pair > 4).astype(float)
+    assert values(formula) == (13, [])
+    # Main effects of two label columns do not separate their combinations.
+    data["region"] = [f"r{(p - 1) % 4}" for p in pair]
+    data["pair"] = [f"p{(p - 1) // 4}" for p in pair]
+    declared["units"][0]["columns"] = ["region", "pair"]
+    assert values("y ~ arm + region + pair + (1 | school)")[1] == ["pair"]
+    assert values("y ~ arm + region * pair + (1 | school)")[1] == []

@@ -103,14 +103,11 @@ audit_check_assignment_unit_in_random_part <- function(run, entry, elements) {
 # after the fixed effects, J + r - k on the rows of the assignment, where k
 # is the number of columns of X that the sequential rule keeps on these rows
 # and r the within-level rank of those columns (within_level_rank()), and
-# the declared blocks that the fixed part leaves out.
+# the declared blocks whose levels the fixed part does not separate.
 audit_check_assignment_design_df <- function(run, entry, elements) {
   if (assignment_block_missing(run)) {
     return(check_unavailable("declaration_missing"))
   }
-  fixed <- comparison_form(unlist(lapply(run$ir$fixed$terms, function(term) {
-    vapply(term$variables, function(v) v$variable, "")
-  })))
   units <- declared_units(run$declaration)
   lapply(elements, function(element) {
     found <- assignment_rows(run, entry, element)
@@ -123,10 +120,27 @@ audit_check_assignment_design_df <- function(run, entry, elements) {
     design_df <- found$count + sum(within) - sum(kept)
     blocks <- Filter(function(block) {
       !is.null(units[[block]]) &&
-        !all(unit_label_columns(run$declaration, block) %in% fixed)
+        !block_separated(x, value_codes(run, unit_label_columns(run$declaration, block),
+                                        found$rows))
     }, found$blocks)
     statistics <- list(units = found$count, design_df = design_df,
                        missing_blocks = as.character(blocks), level_source = found$source)
     check_element(statistics, rules = c(design_df == 0, length(blocks) > 0L), rows = found$rows)
   })
+}
+
+# Whether the columns of X separate the levels of a block, whose codes are
+# those of the rows of X, NA without a label: the sequential rule keeps no
+# indicator column of a level after the columns of X, on the rows with a
+# label. More levels than columns of X cannot all be separated.
+block_separated <- function(x, code) {
+  labelled <- !is.na(code)
+  x <- x[labelled, , drop = FALSE]
+  code <- match(code[labelled], unique(code[labelled]))
+  count <- length(unique(code))
+  if (count > ncol(x)) {
+    return(FALSE)
+  }
+  indicators <- outer(code, seq_len(count), "==") + 0
+  !any(sequential_rule(cbind(x, indicators))[ncol(x) + seq_len(count)])
 }

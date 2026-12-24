@@ -172,3 +172,37 @@ test_that("assignment.unit_in_random_part compares partitions over the rows of t
   expect_identical(assignment_values(found)$coverage, "present")
   expect_identical(found$support$rows$value, 9)
 })
+
+test_that("a block counts as included only when the fixed part separates its levels", {
+  # Eight pairs of schools, each with one school in either arm.
+  pair <- rep(1:8, each = 8)
+  data <- data.frame(y = seq_along(pair), pair = pair, arm = rep(c("a", "b"), each = 4, times = 8))
+  data$school <- paste0("s", pair, data$arm)
+  declared <- list(
+    vocabulary = "0.1.0",
+    units = list(list(name = "pair", columns = list("pair"), role = "cluster"),
+                 list(name = "school", columns = list("school"), role = "cluster")),
+    assignment = list(list(column = "arm", unit = "school", level = "between_unit",
+                           randomised = TRUE, blocks = list("pair")))
+  )
+  values <- function(data, formula, declaration = declared) {
+    found <- assignment_findings(data, formula, declaration, "assignment.design_df")[[1L]]
+    assignment_values(found)[c("design_df", "missing_blocks")]
+  }
+  # Numeric labels enter as one linear trend.
+  formula <- "y ~ arm + pair + (1 | school)"
+  expect_identical(values(data, formula), list(design_df = 13, missing_blocks = list("pair")))
+  data$pair <- paste0("p", pair)
+  expect_identical(values(data, formula), list(design_df = 7, missing_blocks = list()))
+  # A number that takes two values separates two blocks.
+  data$pair <- as.numeric(pair > 4)
+  expect_identical(values(data, formula), list(design_df = 13, missing_blocks = list()))
+  # Main effects of two label columns do not separate their combinations.
+  data$region <- paste0("r", (pair - 1) %% 4)
+  data$pair <- paste0("p", (pair - 1) %/% 4)
+  declared$units[[1L]]$columns <- list("region", "pair")
+  expect_identical(values(data, "y ~ arm + region + pair + (1 | school)", declared)$missing_blocks,
+                   list("pair"))
+  expect_identical(values(data, "y ~ arm + region * pair + (1 | school)", declared)$missing_blocks,
+                   list())
+})

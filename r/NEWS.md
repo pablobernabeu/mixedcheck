@@ -118,7 +118,8 @@ Make it again if one of them applies to its formula, declaration or data.
   or 'datetime', such as 2.5 or '2026-02-30', is an error in a data frame too.
 
 * A column of a data frame that is a one-column matrix, as `scale()` returns,
-  is read as a numeric vector. Its values beyond the first were lost.
+  is read as the vector it holds. Every data frame with such a column was
+  refused.
 
 * `audit()` with a plan takes the family of the plan, and refuses another one
   with E7310. A run of a logistic plan without the argument `family` was
@@ -141,7 +142,7 @@ Make it again if one of them applies to its formula, declaration or data.
   number of names left out.
 
 * `validate_results()` reports with E1321 a declaration that is not the one of
-  the run.
+  the run, or that the run did not have.
 
 * The help pages say that shareable results write the names of columns and the
   levels of predictors as they are, and what the levels 'between_unit' and

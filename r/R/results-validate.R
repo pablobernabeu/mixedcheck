@@ -59,8 +59,8 @@
 #'   * The issues of verification, in this order: E1321 at `/results_hash`,
 #'     E1313 for each key that the sidecar lacks, E1321 at
 #'     `/inputs/declaration/hash` when the declaration given with the data is
-#'     not that of the run, and E1314 at each commitment that the data do not
-#'     match.
+#'     not that of the run or the run had none, and E1314 at each commitment
+#'     that the data do not match.
 #'
 #'   A declaration that is not valid, or data that cannot be read, give the
 #'   error of [validate_declaration()] or [read_table()], and a data frame
@@ -690,8 +690,9 @@ results_commitments <- function(document) {
 # /results_hash, E1313 once for each key identifier that the commitments name
 # and the sidecar lacks, in the order in which they first name it, and, with
 # data, E1321 at /inputs/declaration/hash when the declaration given is not
-# the one that the document records and E1314 at each commitment whose key the sidecar holds and that the
-# data do not match, in the order of the commitments.
+# the one that the document records or it records none, and E1314 at each
+# commitment whose key the sidecar holds and that the data do not match, in
+# the order of the commitments.
 sidecar_verification_issues <- function(sidecar, document, results_hash, data, declaration) {
   issues <- list()
   if (!identical(sidecar[["results_hash"]], results_hash)) {
@@ -708,7 +709,7 @@ sidecar_verification_issues <- function(sidecar, document, results_hash, data, d
     if (!is.null(declaration)) {
       declaration <- validate_declaration(declaration)
       recorded <- document[["inputs"]][["declaration"]][["hash"]]
-      if (!is.null(recorded) && !identical(canonical_hash(declaration, "hashable"), recorded)) {
+      if (!identical(canonical_hash(declaration, "hashable"), recorded)) {
         issues <- c(issues, list(new_issue("E1321", pointer = "/inputs/declaration/hash")))
       }
     }

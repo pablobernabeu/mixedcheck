@@ -121,6 +121,7 @@ apply_missing_values <- function(data, table_block) {
     if (is.factor(x)) {
       x <- levels(x)[x]
     }
+    x <- column_vector(x)
     plain <- !is.object(x) && is.null(dim(x))
     if (plain && typeof(x) == "character") {
       x <- input_strings(x, function(i) json_pointer(c("data", name, i - 1L)))

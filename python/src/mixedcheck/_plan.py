@@ -16,6 +16,7 @@ from mixedcheck._audit import (
     audit,
     audit_arguments,
     audit_family_class,
+    check_declared_labels,
     check_declared_levels,
     check_observation_unit,
     declared_columns_present,
@@ -347,6 +348,7 @@ def design_plan(
         validate_declaration(declaration, minimal=True)
     table = run_data(data, declaration).table
     declared_columns_present(declaration, table.keys)
+    check_declared_labels(declaration, table)
     check_observation_unit(declaration, table)
     check_declared_levels(declaration, table, plan=True)
     base = build_formula_ir(

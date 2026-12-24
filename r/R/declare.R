@@ -366,6 +366,7 @@ draft_design <- function(data, formula, coding = NULL) {
   columns <- character(0)
   for (term in ir$random) {
     for (column in unlist(term$grouping)) {
+      check_labels(table, column, column_index(run, column))
       if (!column %in% c(columns, names(ir$predictors))) {
         columns <- c(columns, column)
       }

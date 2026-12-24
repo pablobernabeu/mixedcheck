@@ -248,7 +248,7 @@ run_audit_corpus_case <- function(case) {
     "audits-assignment-007" = "'within_unit', but each member has one value of it",
     "audits-outcome-005" = "holds 3 values, although its declared measurement is 'binary'",
     "audits-outcome-019" = "holds scores outside its declared bounds",
-    "audits-outcome-023" = "so no check describes its values"
+    "audits-outcome-023" = "so no check counts the scores at its bounds"
   )
   result <- withCallingHandlers(run_audit_case(case, "internal"), warning = function(w) {
     if (!is.null(contradiction) && grepl(contradiction, conditionMessage(w), fixed = TRUE)) {

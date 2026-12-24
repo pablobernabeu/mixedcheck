@@ -117,8 +117,8 @@ def validate_results(
             - The issues of verification, in this order: E1321 at
               ``/results_hash``, E1313 for each key that the sidecar lacks,
               E1321 at ``/inputs/declaration/hash`` when the declaration
-              given with the data is not that of the run, and E1314 at each
-              commitment that the data do not match.
+              given with the data is not that of the run or the run had none,
+              and E1314 at each commitment that the data do not match.
 
             A declaration that is not valid, or data that cannot be read, give
             the error of :func:`validate_declaration` or :func:`read_table`,
@@ -727,14 +727,14 @@ def _commitment_issues(
     declaration: Any,
 ) -> list[Issue]:
     """E1321 at /inputs/declaration/hash when the declaration given is not the
-    one that the document records, and E1314 at each commitment whose key the
+    one that the document records or it records none, and E1314 at each commitment whose key the
     sidecar holds and that the data do not match, in the order of the
     commitments."""
     issues: list[Issue] = []
     if declaration is not None:
         declaration = validate_declaration(declaration)
         recorded = document["inputs"].get("declaration", {}).get("hash")
-        if recorded is not None and canonical_hash(declaration, "hashable") != recorded:
+        if canonical_hash(declaration, "hashable") != recorded:
             issues.append(new_issue("E1321", pointer="/inputs/declaration/hash"))
     run = run_data(data, declaration)
     response: str | None = None

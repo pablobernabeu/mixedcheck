@@ -502,6 +502,12 @@ test_that("validate_results() reports a declaration that is not that of the run"
   expect_identical(issue_codes(errors_of(function() {
     validate_results(results, data = data, declaration = declared("Two"))
   })), "E1321 /inputs/declaration/hash")
+  # A run without a declaration records no hash.
+  results <- with_audit_time(audit(data, "k ~ x + (1 | s)", key = example_key), "0")
+  expect_silent(validate_results(results, data = data))
+  expect_identical(issue_codes(errors_of(function() {
+    validate_results(results, data = data, declaration = declared("One"))
+  })), "E1321 /inputs/declaration/hash")
 })
 
 test_that("a formula with line breaks and tabs gives a valid results document", {

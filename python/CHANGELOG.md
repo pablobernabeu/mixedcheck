@@ -61,7 +61,7 @@ These corrections were made in both packages after version 0.1.1 of the R packag
 - The reader of CSV files warns when a number equals a declared missing value that is written in another way, such as '-99.0' beside '-99', since it compares the missing values as text.
 - `draft_design()` no longer nests three units in a circle when missing cells let each pair of their columns be compared on different rows only.
 - `write_results()` and `validate_results()` accept the results of a formula written over several lines, whose line breaks are recorded as spaces, and of a design with hundreds of names in one finding, whose message ends with the number of names left out.
-- `validate_results()` reports with E1321 a declaration that is not the one of the run.
+- `validate_results()` reports with E1321 a declaration that is not the one of the run, or that the run did not have.
 - The help pages say that shareable results write the names of columns and the levels of predictors as they are, and what the levels 'between_unit' and 'within_unit' of an assignment mean.
 
 [Unreleased]: https://github.com/pablobernabeu/mixedcheck/commits/main/python

@@ -18,6 +18,7 @@ from mixedcheck._audit import audit_arguments
 from mixedcheck._checks import Run, column_codes, column_index, value_codes
 from mixedcheck._commitments import run_data
 from mixedcheck._declaration import path_pointer, validate_declaration
+from mixedcheck._design import check_labels
 from mixedcheck._formula_ir import build_formula_ir
 from mixedcheck._times import run_time, utc_timestamp
 
@@ -520,6 +521,7 @@ def draft_design(
     columns: list[str] = []
     for term in ir["random"]:
         for column in term["grouping"]:
+            check_labels(table, column, column_index(run, column))
             if column not in columns and column not in ir["predictors"]:
                 columns.append(column)
     names = _unit_names(columns)

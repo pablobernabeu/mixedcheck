@@ -629,8 +629,9 @@ check_declared_labels <- function(declaration, table) {
 # The message for a response whose declared measurement needs numbers while
 # its column holds something else (declarations.md, variables), as text such
 # as 'NA' among the numbers of a file makes it do. A count is refused, since
-# outcome.zero_shares would report no zeros. For the other measurements, no
-# check describes the values, so that a warning says why none does.
+# outcome.zero_shares would report no zeros. The other measurements give a
+# warning, which for a bounded score says that outcome.boundary_shares has
+# nothing to count.
 check_measured_as_numbers <- function(ir, declaration, table) {
   measurement <- declared_measurement(ir, declaration)
   numeric <- c("continuous", "count", "bounded_score", "positive_duration")
@@ -645,7 +646,7 @@ check_measured_as_numbers <- function(ir, declaration, table) {
   text <- sprintf(paste0("The column '%s' of 'data' holds %s, and its declared measurement '%s' ",
                          "needs numbers%s.%s"),
                   display_text(ir$response$variable), held[[type]], measurement,
-                  if (measurement == "count") "" else ", so no check describes its values",
+                  if (measurement == "bounded_score") ", so no check counts the scores at its bounds" else "",
                   if (type == "string") paste(" Text such as 'NA' among the numbers of a file",
                                               "turns the whole column into strings.") else "")
   if (measurement == "count") {
@@ -663,7 +664,11 @@ check_measured_range <- function(variable, measurement, declaration, table) {
   values <- table$values[[j]]
   values <- values[is.finite(values)]
   variables <- declaration[["variables"]]
-  bounds <- variables[[match(variable, comparison_form(names(variables)))]][["bounds"]]
+  found <- match(variable, comparison_form(names(variables)))
+  bounds <- if (!declaration_inferred(declaration, path_pointer("variables", names(variables)[found],
+                                                                "bounds"))) {
+    variables[[found]][["bounds"]]
+  }
   text <- if (measurement == "count" && any(values < 0 | values != floor(values))) {
     "numbers that are negative or not whole, and its declared measurement is 'count'"
   } else if (measurement == "bounded_score" && !is.null(bounds) &&

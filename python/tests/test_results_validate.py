@@ -580,6 +580,12 @@ def test_validate_results_reports_a_declaration_that_is_not_that_of_the_run() ->
     assert issue_codes(
         lambda: validate_results(results, data=data, declaration=declared("Two"))
     ) == ["E1321 /inputs/declaration/hash"]
+    # A run without a declaration records no hash.
+    results = audit(data, "k ~ x + (1 | s)", key=AUDIT_KEY)
+    silent(lambda: validate_results(results, data=data))
+    assert issue_codes(
+        lambda: validate_results(results, data=data, declaration=declared("One"))
+    ) == ["E1321 /inputs/declaration/hash"]
 
 
 def test_a_formula_with_line_breaks_and_tabs_gives_a_valid_results_document() -> None:

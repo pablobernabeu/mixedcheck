@@ -490,6 +490,13 @@ test_that("a matrix of one column, as scale() returns, is a column of numbers", 
   data$x_s <- scale(data$x)
   ir <- formula_ir("y ~ x_s + (1 | subject)", data = data)
   expect_identical(design_matrices(ir, data)$x[, "x_s"], as.numeric(scale(data$x)))
+  # The declared missing values apply to it as to a vector.
+  data$x_s <- as.matrix(replace(data$x, 3L, 999))
+  declared <- list(vocabulary = "0.1.0", table = list(fields = list(
+    list(name = "x_s", type = "number", missingValues = list("999"))
+  )))
+  table <- run_data(data, declared)$table
+  expect_identical(which(table$missing[[match("x_s", table$keys)]]), 3L)
   data$two <- cbind(data$x, data$x)
   expect_error(formula_ir("y ~ x + (1 | subject)", data = data), "'two' of 'data' is not a vector",
                fixed = TRUE)

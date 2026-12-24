@@ -240,6 +240,7 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
   }
   table <- run_data(data, declaration)$table
   declared_columns_present(declaration, table)
+  check_declared_labels(declaration, table)
   check_observation_unit(declaration, table)
   check_declared_levels(declaration, table, plan = TRUE)
   base <- build_formula_ir(arguments$formula, declaration, table, arguments$coding,

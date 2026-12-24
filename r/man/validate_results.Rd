@@ -71,8 +71,8 @@ any:
 \item The issues of verification, in this order: E1321 at \verb{/results_hash},
 E1313 for each key that the sidecar lacks, E1321 at
 \verb{/inputs/declaration/hash} when the declaration given with the data is
-not that of the run, and E1314 at each commitment that the data do not
-match.
+not that of the run or the run had none, and E1314 at each commitment
+that the data do not match.
 }
 
 A declaration that is not valid, or data that cannot be read, give the

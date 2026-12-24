@@ -260,14 +260,17 @@ field_value_type <- function(field) {
   switch(type, integer = , number = "number", boolean = "boolean", "string")
 }
 
+# A matrix of one column without a class, which scale() returns, as the vector
+# it holds, and any other column as it is.
+column_vector <- function(x) {
+  if (is.matrix(x) && ncol(x) == 1L && !is.object(x)) as.vector(x) else x
+}
+
 model_column <- function(x, name, field) {
   if (is.factor(x)) {
     x <- levels(x)[x]
   }
-  # A matrix of one column, which scale() returns, is the vector it holds.
-  if (is.matrix(x) && ncol(x) == 1L && !is.object(x)) {
-    x <- as.vector(x)
-  }
+  x <- column_vector(x)
   if (typeof(x) == "logical" && !is.object(x) && is.null(dim(x))) {
     type <- "boolean"
     attributes(x) <- NULL

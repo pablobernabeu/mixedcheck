@@ -32,6 +32,7 @@ from mixedcheck import (
     declare_unit,
     declare_variable,
     design_plan,
+    draft_design,
     keyed_commitment,
     new_commitment_key,
     read_json_strict,
@@ -1084,8 +1085,11 @@ def test_labels_that_are_not_exact_numbers_are_refused_wherever_they_are_declare
         units=[declare_unit("subject", ["subject"], role="participant")],
         observation=declare_observation(key=["session"]),
     )
+    for function in (audit, design_plan):
+        with pytest.raises(ValueError, match="The column 'session' of 'data' holds labels beyond"):
+            function(data, "y ~ 1 + (1 | subject)", declared)
     with pytest.raises(ValueError, match="The column 'session' of 'data' holds labels beyond"):
-        audit(data, "y ~ 1 + (1 | subject)", declared)
+        draft_design(data, "y ~ 1 + (1 | subject) + (1 | session)")
     data["session"] = data["session"].astype(str)
     assert isinstance(audit(data, "y ~ 1 + (1 | subject)", declared), Results)
 
@@ -1105,8 +1109,10 @@ def test_an_outcome_measured_as_numbers_must_be_a_column_of_numbers() -> None:
 
     with pytest.raises(ValueError, match="its declared measurement 'count' needs numbers"):
         run("count", "T1")
-    with pytest.warns(UserWarning, match="so no check describes its values. Text such as 'NA'"):
+    with pytest.warns(UserWarning, match="no check counts the scores at its bounds. Text such as"):
         assert isinstance(run("bounded_score", "T1", bounds=[0, 2]), Results)
+    with pytest.warns(UserWarning, match="'positive_duration' needs numbers. Text such as 'NA'"):
+        assert isinstance(run("positive_duration", "T1"), Results)
     assert isinstance(run("count", "T0"), Results)
     assert isinstance(run("ordinal", "T1"), Results)
 
@@ -1158,6 +1164,21 @@ def test_counts_and_scores_outside_their_range_give_a_warning(recwarn: Any) -> N
         UserWarning, match="'score' of 'data' holds scores outside its declared bounds, 0 and 30"
     ):
         score_audit([0, 30, 12, 99], score)
+
+
+def test_bounds_that_provenance_inferred_lists_rule_out_no_score(
+    recwarn: pytest.WarningsRecorder,
+) -> None:
+    data = pd.DataFrame({"child": list("aabbcc"), "score": [0, 11, 3, 4, 9, 10]})
+    declared = declaration(
+        units=[declare_unit("child", ["child"], role="participant")],
+        variables={
+            "score": declare_variable("outcome", measurement="bounded_score", bounds=[0, 10])
+        },
+        provenance={"inferred": ["/variables/score/bounds"]},
+    )
+    audit(data, "score ~ 1 + (1 | child)", declared, outcome_access="T1", reason="a test")
+    assert len(recwarn) == 0
 
 
 def test_a_field_that_the_data_frame_lacks_is_refused() -> None:
@@ -1264,3 +1285,15 @@ def test_an_observation_unit_with_several_rows_gives_a_warning_and_no_exemption(
     ):
         design_plan(data, formula, declared("subject"))
     assert raised.value.issues[0]["code"] == "E7316"
+
+
+def test_two_nan_labels_are_one_member_of_a_unit() -> None:
+    data = pd.DataFrame(
+        {"person": [1.0, 2, 3, 4, math.nan, math.nan], "school": list("aaabbb"), "y": range(6)}
+    )
+    declared = declaration(
+        units=[declare_unit("person", ["person"], role="participant")],
+        observation=declare_observation(unit="person"),
+    )
+    with pytest.warns(UserWarning, match="but some members have several rows"):
+        audit(data, "y ~ 1 + (1 | school)", declared)

@@ -692,8 +692,10 @@ test_that("labels that are not exact numbers are refused wherever they are decla
     units = list(declare_unit("subject", "subject", role = "participant")),
     observation = declare_observation(key = "session")
   )
-  expect_error(audit(data, "y ~ 1 + (1 | subject)", declared),
-               "The column 'session' of 'data' holds labels beyond", fixed = TRUE)
+  refused <- "The column 'session' of 'data' holds labels beyond"
+  expect_error(audit(data, "y ~ 1 + (1 | subject)", declared), refused, fixed = TRUE)
+  expect_error(design_plan(data, "y ~ 1 + (1 | subject)", declared), refused, fixed = TRUE)
+  expect_error(draft_design(data, "y ~ 1 + (1 | subject) + (1 | session)"), refused, fixed = TRUE)
   data$session <- format(data$session, digits = 17)
   expect_s3_class(audit(data, "y ~ 1 + (1 | subject)", declared), "mixedcheck_results")
 })
@@ -710,7 +712,8 @@ test_that("an outcome measured as numbers must be a column of numbers", {
   }
   expect_error(run("count", "T1"), "its declared measurement 'count' needs numbers", fixed = TRUE)
   expect_warning(score <- run("bounded_score", "T1", bounds = c(0, 2)),
-                 "needs numbers, so no check describes its values. Text such as 'NA'", fixed = TRUE)
+                 "so no check counts the scores at its bounds. Text such as 'NA'", fixed = TRUE)
+  expect_warning(run("positive_duration", "T1"), "needs numbers. Text such as 'NA'", fixed = TRUE)
   expect_s3_class(score, "mixedcheck_results")
   expect_s3_class(run("count", "T0"), "mixedcheck_results")
   expect_s3_class(run("ordinal", "T1"), "mixedcheck_results")
@@ -751,6 +754,18 @@ test_that("counts and scores outside their range give a warning", {
   expect_warning(score_audit(c(0, 30, 12, 99), score),
                  "The column 'score' of 'data' holds scores outside its declared bounds, 0 and 30",
                  fixed = TRUE)
+})
+
+test_that("bounds that /provenance/inferred lists rule out no score", {
+  data <- data.frame(child = rep(c("a", "b", "c"), each = 2L), score = c(0, 11, 3, 4, 9, 10))
+  declared <- declaration(
+    units = list(declare_unit("child", "child", role = "participant")),
+    variables = list(score = declare_variable("outcome", measurement = "bounded_score",
+                                              bounds = c(0, 10))),
+    provenance = list(inferred = list("/variables/score/bounds"))
+  )
+  expect_silent(audit(data, "score ~ 1 + (1 | child)", declared, outcome_access = "T1",
+                      reason = "a test"))
 })
 
 test_that("a field that the data frame lacks is refused", {
@@ -843,4 +858,14 @@ test_that("an observation unit with several rows gives a warning and no exemptio
     text, fixed = TRUE
   )
   expect_identical(issue$code, "E7316")
+})
+
+test_that("two NaN labels are one member of a unit", {
+  data <- data.frame(person = c(1:4, NaN, NaN), school = rep(c("a", "b"), each = 3L), y = 1:6)
+  declared <- declaration(
+    units = list(declare_unit("person", "person", role = "participant")),
+    observation = declare_observation(unit = "person")
+  )
+  expect_warning(audit(data, "y ~ 1 + (1 | school)", declared),
+                 "but some members have several rows", fixed = TRUE)
 })

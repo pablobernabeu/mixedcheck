@@ -4,6 +4,7 @@ and docs/spec/documents.md, Results document)."""
 
 from __future__ import annotations
 
+import math
 import os
 import platform
 import unicodedata
@@ -704,9 +705,9 @@ def check_measured_as_numbers(ir: Mapping[str, Any], declaration: Any, table: Mo
     """The message for a response whose declared measurement needs numbers while
     its column holds something else (declarations.md, variables), as text such
     as 'NA' among the numbers of a file makes it do. A count is refused with a
-    ValueError, since outcome.zero_shares would report no zeros. For the other
-    measurements, no check describes the values, so that a warning says why
-    none does."""
+    ValueError, since outcome.zero_shares would report no zeros. The other
+    measurements give a warning, which for a bounded score says that
+    outcome.boundary_shares has nothing to count."""
     measurement = response_measurement(ir, declaration)
     if measurement not in ("continuous", "count", "bounded_score", "positive_duration"):
         return
@@ -721,7 +722,9 @@ def check_measured_as_numbers(ir: Mapping[str, Any], declaration: Any, table: Mo
         if kind == "string"
         else ""
     )
-    effect = "" if measurement == "count" else ", so no check describes its values"
+    effect = ""
+    if measurement == "bounded_score":
+        effect = ", so no check counts the scores at its bounds"
     text = (
         f"The column '{display_text(name)}' of 'data' holds {held}, and its declared measurement "
         f"'{measurement}' needs numbers{effect}.{advice}"
@@ -742,8 +745,10 @@ def check_measured_range(
 
     values = table.values[table.keys.index(variable)]
     values = values[np.isfinite(values)]
-    declared = {comparison_form(k): v for k, v in declaration["variables"].items()}
-    bounds = declared[variable].get("bounds")
+    name = next(k for k in declaration["variables"] if comparison_form(k) == variable)
+    bounds = declaration["variables"][name].get("bounds")
+    if declaration_inferred(declaration, path_pointer("variables", name, "bounds")):
+        bounds = None
     text = None
     if measurement == "count" and bool(((values < 0) | (values != np.floor(values))).any()):
         text = "numbers that are negative or not whole, and its declared measurement is 'count'"
@@ -806,6 +811,10 @@ def label_rows(table: ModelTable, columns: Sequence[str]) -> dict[int, int]:
         values = table.values[j].tolist()
         if table.types[j] == "string":
             values = [None if v is None else comparison_form(v) for v in values]
+        elif table.types[j] == "number":
+            # One object for every NaN, since NaN equals NaN here (registry.md,
+            # Terms) and a dictionary compares its keys by identity first.
+            values = [math.nan if v != v else v for v in values]
         held.append(values)
     codes: dict[tuple[Any, ...], int] = {}
     found = {}

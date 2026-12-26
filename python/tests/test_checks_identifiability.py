@@ -3,15 +3,18 @@ the Gram matrix against its definition on dense matrices, at extreme
 magnitudes, with weights that differ by many orders of magnitude and in chunks
 of levels, the proximity band of rank_tolerance and the bounds on rounding
 errors that make a value near it, with fixed-effects columns far from
-orthogonal and on confounded designs that stay clear, a level of many rows
+orthogonal and on confounded designs that stay clear, predictors far from 0
+beside their centred versions, a level of many rows
 beside a level of one row, the limits of max_z_columns and max_parameters, the
-budget against the literal sequential rule, the rank of each level and the
+budget against the literal sequential rule, the rank of each level, the
+equations on the cells of each level in pieces of several sizes and the
 smallest eigenvalue of 1e5 rows against the value of the R package.
 """
 
 from __future__ import annotations
 
 import copy
+import itertools
 import math
 from typing import Any
 
@@ -21,8 +24,9 @@ import pytest
 from audit_helpers import AUDIT_KEY, reals_match
 
 from mixedcheck import _checks as machinery
-from mixedcheck import audit, design_matrices, formula_ir
+from mixedcheck import audit, design_matrices, design_plan, formula_ir
 from mixedcheck._checks_identifiability import (
+    cells_as_errors,
     check_identifiability_gram_rank,
     covariance_bases,
     gram_of_bases,
@@ -77,8 +81,9 @@ def gram_by_definition(
     data: pd.DataFrame, formula: str, weights: str | None = None, gaussian: bool = True
 ) -> dict[str, Any]:
     """The Gram matrix of identifiability.gram_rank by its definition, with P,
-    D, Z, the bases A_k and their parts A_kL in the levels as dense matrices,
-    and its rank and smallest eigenvalue as the entry decides them."""
+    D, Z, whose columns in a term of several columns are made orthonormal by a
+    QR decomposition, the bases A_k and their parts A_kL in the levels as dense
+    matrices, and its rank and smallest eigenvalue as the entry decides them."""
     ir = formula_ir(formula, data=data, weights=weights)
     m = design_matrices(ir, data)
     z = m["z"].toarray()
@@ -86,10 +91,18 @@ def gram_by_definition(
     n = z.shape[0]
     p = np.eye(n) - x @ np.linalg.solve(x.T @ x, x.T)
     d = np.eye(n) if weights is None else np.diag(1 / m["weights"])
-    w = z.T @ p @ z if gaussian else z.T @ z
-    w0 = z.T @ z
     columns_of_z = z.shape[1]
     term_of = m["z_columns"]["term"].to_numpy()
+    for t, term in enumerate(ir["random"]):
+        q = len(term["columns"])
+        positions = np.flatnonzero(term_of == t)
+        if q > 1:
+            values = np.column_stack([z[:, positions[c::q]].sum(axis=1) for c in range(q)])
+            turn = np.linalg.inv(np.linalg.qr(values)[1])
+            for start in range(0, len(positions), q):
+                z[:, positions[start : start + q]] = z[:, positions[start : start + q]] @ turn
+    w = z.T @ p @ z if gaussian else z.T @ z
+    w0 = z.T @ z
     parts = []
     for t, term in enumerate(ir["random"]):
         q = len(term["columns"])
@@ -112,12 +125,13 @@ def gram_by_definition(
     vanishing = []
     for k, levels in enumerate(parts):
         projected = np.array([np.trace(a @ w @ a @ w) for a in levels])
-        unprojected = np.array([np.trace(a @ w0 @ a @ w0) for a in levels])
-        held = unprojected > 0
+        shares = []
+        for a in levels:
+            own = np.flatnonzero(a.any(axis=0))
+            if (np.diag(w0)[own] > 0).all():
+                shares.append((np.diag(w)[own] / np.diag(w0)[own]).min())
         vanishing.append(
-            not held.any()
-            or (projected[held] / unprojected[held]).max() <= 1e-10
-            or gram[k, k] <= 1e-10 * projected.sum()
+            not shares or max(shares) <= 1e-10 or gram[k, k] <= 1e-10 * projected.sum()
         )
     if gaussian:
         cross = np.array([np.trace(a @ z.T @ p @ d @ p @ z) for a in bases])
@@ -207,9 +221,10 @@ def test_gram_rank_is_near_threshold_for_values_in_the_band_of_rank_tolerance() 
 
 
 def test_gram_rank_is_near_threshold_for_a_largest_level_ratio_in_the_band() -> None:
-    # The fixed part g * x holds x in every level, so that the column of
-    # x2 = x + eps * noise in a level keeps eps * noise, orthogonal to X, and
-    # its level ratio is (eps^2 * 4 / 30)^2 in each level.
+    # The fixed part g * x holds x and the intercept in every level, so that
+    # the column of x2 = x + eps * noise in a level loses its mean and keeps
+    # eps * noise, orthogonal to X, and its level ratio is
+    # 4 eps^2 / (5 + 4 eps^2) in each level.
     x = np.tile([1.0, 2, 3, 4], 3)
     noise = np.tile([1.0, -1, -1, 1], 3)
 
@@ -226,18 +241,262 @@ def test_gram_rank_is_near_threshold_for_a_largest_level_ratio_in_the_band() -> 
             data, "y ~ g * x + (0 + x2 | g)", "identifiability.gram_rank"
         )
 
-    found = slope(5e-3)
+    found = slope(5e-6)
     assert found["status"]["threshold_proximity"]["value"] == "near_threshold"
     assert values_of(found)["vanishing_parameters"] == ["0 + x2 | g: var(x2)"]
-    found = slope(1e-2)
+    found = slope(2e-5)
     assert found["status"]["threshold_proximity"]["value"] == "near_threshold"
     assert values_of(found)["verdict"] == "identified"
-    found = slope(2e-2)
+    found = slope(1e-4)
     assert found["status"]["threshold_proximity"]["value"] == "clear"
     assert values_of(found)["verdict"] == "identified"
-    found = slope(1e-3)
+    found = slope(1e-6)
     assert found["status"]["threshold_proximity"]["value"] == "clear"
     assert values_of(found)["verdict"] == "not_identified"
+
+
+def school_years(years: list[int], rows: int = 1) -> pd.DataFrame:
+    """Eight schools with some rows in each year, the year less 2016, a copy of
+    the school, and an indicator of half of the schools."""
+    data = pd.DataFrame(
+        [(f"s{s}", year) for s in range(8) for year in years for _ in range(rows)],
+        columns=["school", "year"],
+    )
+    data["centred"] = data["year"] - 2016
+    data["copy"] = data["school"].str.replace("s", "c")
+    data["urban"] = data["school"].isin(["s0", "s3", "s4", "s6"]).astype(int)
+    data["w"] = np.resize([1.0, 2.0, 4.0], len(data))
+    data["y"] = np.resize([1.0, 4.0, 2.0, 5.0, 3.0], len(data))
+    data["passed"] = np.resize([0, 1, 1, 0, 1], len(data))
+    return data
+
+
+@pytest.mark.parametrize(
+    ("formula", "arguments"),
+    [
+        ("y ~ {0} + (1 + {0} | school)", {}),
+        ("y ~ {0} + (1 + {0} | school)", {"weights": "w"}),
+        ("passed ~ {0} + (1 + {0} | school)", {"family": "binomial"}),
+        ("y ~ school + {0} + (0 + {0} | school)", {}),
+        ("y ~ school + {0} + (1 + {0} | school)", {}),
+        ("y ~ school * {0} + (1 + {0} | school)", {}),
+        ("y ~ {0} + (1 + {0} | school) + (1 | copy)", {}),
+        ("y ~ {0} + (1 + {0} | school) + (1 + {0} | copy)", {}),
+    ],
+)
+def test_gram_rank_is_the_same_for_a_calendar_year_and_the_centred_year(
+    formula: str, arguments: dict[str, Any]
+) -> None:
+    # The year lies about 600 standard deviations from 0. Each formula has the
+    # same fixed-effects and random-effects spaces with either variable.
+    data = school_years(list(range(2012, 2022)))
+    year, centred = (
+        values_of(
+            identifiability_finding(
+                data, formula.format(name), "identifiability.gram_rank", **arguments
+            )
+        )
+        for name in ("year", "centred")
+    )
+    assert (year["rank"], year["verdict"]) == (centred["rank"], centred["verdict"])
+    assert abs(year["smallest_eigenvalue"] - centred["smallest_eigenvalue"]) <= 1e-9
+    for name in ("vanishing_parameters", "confounded_parameters"):
+        assert year[name] == [text.replace("centred", "year") for text in centred[name]]
+
+
+def test_gram_rank_identifies_the_slope_of_a_calendar_year() -> None:
+    data = school_years(list(range(2012, 2022)))
+    for formula, parameters in (
+        ("y ~ year + (1 + year | school)", 4),
+        ("y ~ school + year + (0 + year | school)", 2),
+    ):
+        found = identifiability_finding(data, formula, "identifiability.gram_rank")
+        assert values_of(found)["rank"] == values_of(found)["parameters"] == parameters
+        assert values_of(found)["verdict"] == "identified"
+        assert found["status"]["threshold_proximity"]["value"] == "clear"
+
+
+def test_gram_rank_keeps_confounded_parameters_confounded_with_a_calendar_year() -> None:
+    term = "1 + year | school: "
+    block = [term + "var((Intercept))", term + "cov((Intercept), year)", term + "var(year)"]
+    copy = [name.replace("school", "copy") for name in block]
+    years = list(range(2012, 2022))
+    urban = "1 + urban | school: "
+    cases: list[tuple[pd.DataFrame, str, int, list[str], list[str]]] = [
+        # Two rows of two years give each school as many effects as rows.
+        (school_years([2016, 2017]), "y ~ 1 + (1 + year | school)", 3, [], [*block, "residual"]),
+        (
+            school_years([2016, 2017]),
+            "y ~ school + (0 + year | school)",
+            1,
+            [],
+            ["0 + year | school: var(year)", "residual"],
+        ),
+        # One row for each level.
+        (
+            school_years([2016]),
+            "y ~ 1 + (1 | school)",
+            1,
+            [],
+            ["1 | school: var((Intercept))", "residual"],
+        ),
+        # Two factors with the same levels.
+        (
+            school_years(years),
+            "y ~ year + (1 + year | school) + (1 | copy)",
+            4,
+            [],
+            [block[0], "1 | copy: var((Intercept))"],
+        ),
+        (
+            school_years(years),
+            "y ~ year + (1 + year | school) + (1 + year | copy)",
+            4,
+            [],
+            block + copy,
+        ),
+        # A binary predictor that is constant within the levels.
+        (
+            school_years(years),
+            "y ~ urban + (1 + urban | school)",
+            3,
+            [],
+            [urban + "cov((Intercept), urban)", urban + "var(urban)"],
+        ),
+        # Fixed effects that absorb the slope as well.
+        (school_years(years), "y ~ school * year + (1 + year | school)", 1, block, []),
+        (school_years(years), "y ~ school + year + (1 + year | school)", 2, block[:2], []),
+    ]
+    for data, formula, rank, vanishing, confounded in cases:
+        values = values_of(identifiability_finding(data, formula, "identifiability.gram_rank"))
+        assert values["verdict"] == "not_identified", formula
+        assert values["rank"] == rank, formula
+        assert values["vanishing_parameters"] == vanishing, formula
+        assert values["confounded_parameters"] == confounded, formula
+
+
+def test_a_plan_keeps_the_slope_of_a_calendar_year() -> None:
+    data = school_years(list(range(2012, 2022)), rows=2)
+    plan = design_plan(data, "y ~ year + (1 | school)")
+    names = [term["name"] for term in plan["design"]["rungs"][0]["ir"]["random"]]
+    assert names == ["1 + year | school"]
+
+
+def test_the_plan_of_two_factors_with_one_row_per_cell_is_not_called_confounded() -> None:
+    rows = [(f"p{i:02d}", a, b) for i in range(12) for a in "AB" for b in "CD"]
+    data = pd.DataFrame(rows, columns=["subject", "a", "b"])
+    data["y"] = np.resize([1.0, 4.0, 2.0, 5.0, 3.0], len(data))
+    plan = design_plan(data, "y ~ a * b + (1 | subject)")
+    names = [term["name"] for term in plan["design"]["rungs"][0]["ir"]["random"]]
+    assert names == ["1 + a + b | subject"]
+    formula = "y ~ a * b + (1 + a + b | subject)"
+    rank = values_of(identifiability_finding(data, formula, "identifiability.gram_rank"))
+    assert rank["verdict"] == "identified"
+    found = identifiability_finding(data, formula, "identifiability.residual_confounding")
+    assert found["status"]["finding"]["value"] == "consistent"
+    assert found["message"]["id"] == "shared_effects"
+    # Uncorrelated terms of the same columns share effects among the cells too,
+    # whereas the slope of the interaction gives each cell one of its own.
+    coding = {name: {"contrast": "treatment", "frozen": True} for name in ("a", "b")}
+    found = identifiability_finding(
+        data,
+        "y ~ a * b + (1 + a + b || subject)",
+        "identifiability.residual_confounding",
+        coding=coding,
+    )
+    assert found["message"]["id"] == "shared_effects"
+    assert values_of(found)["patterns"] == "dependent"
+    found = identifiability_finding(
+        data, "y ~ a * b + (1 + a * b | subject)", "identifiability.residual_confounding"
+    )
+    assert found["message"]["id"] == "confounded"
+
+
+def test_single_rows_are_judged_by_the_cells_that_one_level_holds() -> None:
+    check = "identifiability.residual_confounding"
+    # Each subject sees one half of a 2 x 2 x 2 design, whose eight cells are
+    # dependent, but not the four of any subject.
+    cells = [(a, b, c) for a in "AB" for b in "CD" for c in "mn"]
+    rows = [
+        (f"p{i:02d}", *cell)
+        for i in range(12)
+        for k, cell in enumerate(cells)
+        if (k.bit_count() + i) % 2 == 0
+    ]
+    data = pd.DataFrame(rows, columns=["subject", "a", "b", "c"])
+    data["y"] = np.resize([1.0, 4.0, 2.0, 5.0, 3.0], len(data))
+    data["z"] = np.resize([0.0, 1.0, 1.0, 0.0, 1.0], len(data))
+    formula = "y ~ a + b + c + (1 + a + b + c | subject)"
+    found = identifiability_finding(data, formula, check)
+    assert values_of(found)["patterns"] == "independent"
+    assert found["message"]["id"] == "confounded"
+    rank = values_of(identifiability_finding(data, formula, "identifiability.gram_rank"))
+    assert rank["verdict"] == "not_identified"
+    found = identifiability_finding(
+        data, "z ~ a + b + c + (1 + a + b + c | subject)", check, family="binomial"
+    )
+    assert found["message"]["id"] == "bernoulli"
+    # One subject who sees every cell separates the slopes from the residual.
+    whole = pd.DataFrame([("p99", *cell) for cell in cells], columns=["subject", "a", "b", "c"])
+    whole["y"] = whole["z"] = 1.0
+    found = identifiability_finding(pd.concat([data, whole], ignore_index=True), formula, check)
+    assert found["message"]["id"] == "shared_effects"
+    # Two groups of subjects, each with one row for each condition.
+    pairs = [(f"p{i:02d}", "pat" if i % 2 else "con", c) for i in range(12) for c in "xz"]
+    data = pd.DataFrame(pairs, columns=["subject", "group", "cond"])
+    data["y"] = np.resize([1.0, 4.0, 2.0, 5.0, 3.0], len(data))
+    formula = "y ~ group * cond + (1 + group + cond | subject)"
+    assert identifiability_finding(data, formula, check)["message"]["id"] == "confounded"
+    # Three conditions in pairs, so that no level holds every cell.
+    data = pd.DataFrame(
+        {
+            "subject": [f"p{i:02d}" for i in range(12) for _ in range(2)],
+            "cond": ["a", "b", "b", "c", "a", "c"] * 4,
+        }
+    )
+    data["y"] = np.resize([1.0, 4.0, 2.0, 5.0, 3.0], len(data))
+    found = identifiability_finding(data, "y ~ cond + (1 + cond | subject)", check)
+    assert values_of(found)["patterns"] == "independent"
+
+
+def test_the_equations_on_the_cells_give_one_answer_in_pieces_of_any_size() -> None:
+    # The cells of two factors of two levels without their interaction, and of
+    # three, as rows of an intercept and one indicator for each factor.
+    two = [(1, a, b) for a in (0, 1) for b in (0, 1)]
+    three = [(1, a, b, c) for a in (0, 1) for b in (0, 1) for c in (0, 1)]
+    halves = [[cell for cell in three if sum(cell) % 2 == odd] for odd in (0, 1)]
+    # A factorial survey: 60 respondents who each rate eight of the 4,096
+    # combinations of six attributes of four values.
+    survey = []
+    for respondent in range(60):
+        chosen = [(respondent * 8 + k) * 2654435761 % 2**32 // 2**20 for k in range(8)]
+        survey.append(
+            [(1, *(int(c // 4**i % 4 == v) for i in range(6) for v in (1, 2, 3))) for c in chosen]
+        )
+    designs: list[tuple[list[Any], bool | None]] = [
+        (halves, True),
+        ([*halves, three], False),
+        ([[two[0], two[3]], [two[1], two[2]]], True),
+        # No matrix serves all six pairs of cells, although each level holds
+        # cells that share no random effect.
+        ([list(pair) for pair in itertools.combinations(two, 2)], False),
+        ([[cell] for cell in three], True),
+        (survey, False),
+    ]
+    for levels, expected in designs:
+        cells = [cell for level in levels for cell in level]
+        distinct = sorted(set(cells))
+        arguments = (
+            np.array(distinct, dtype=float),
+            np.ones(len(distinct), dtype=bool),
+            np.array([i for i, level in enumerate(levels) for _ in level]),
+            np.array([distinct.index(cell) for cell in cells]),
+        )
+        for piece in (None, 7, 1) if len(cells) < 100 else (None, 191):
+            assert cells_as_errors(*arguments, max_parameters=500, piece=piece) is expected
+        # The limit leaves undecided what the ranks alone do not settle.
+        ranks_alone = expected if levels[-1] is three else None
+        assert cells_as_errors(*arguments, max_parameters=5) is ranks_alone
 
 
 def test_gram_rank_keeps_a_variance_that_a_level_of_many_rows_would_hide() -> None:
@@ -266,7 +525,7 @@ def compared_with_tolerance(run: machinery.Run) -> tuple[Any, machinery.CheckEle
 def test_gram_rank_bounds_the_rounding_error_of_every_value_it_compares(n: int) -> None:
     # One level of n - 1 rows and one of one row beside the fixed part 1 + x,
     # with x = 1, -1, 1, ... and n even, give PZ of rank 1 and W = a vv' with
-    # a = 1 - 2 / n, so that every largest level ratio is a^2, every
+    # a = 1 - 2 / n, so that every largest level ratio is a, every
     # cancellation ratio is 2 and C has the eigenvalues 2 + s, 2 - s, 0 and 0
     # for s = sqrt(1 + 3 / (n - 2)). The elements of W cancel to within about
     # 2^-52 n^2 / 5, so that an eigenvalue of 0 is computed with an error of
@@ -288,7 +547,7 @@ def test_gram_rank_bounds_the_rounding_error_of_every_value_it_compares(n: int) 
     compared, element = compared_with_tolerance(run)
     a = 1 - 2 / n
     s = math.sqrt(1 + 3 / (n - 2))
-    exact = np.array([a**2] * 3 + [2.0] * 3 + [2 + s, 2 - s, 0, 0])
+    exact = np.array([a] * 3 + [2.0] * 3 + [2 + s, 2 - s, 0, 0])
     values = np.asarray(compared.values)
     assert len(values) == len(exact)
     assert bool((np.abs(values - exact) <= np.asarray(compared.bound)).all()), n
@@ -514,11 +773,11 @@ def test_gram_rank_sums_the_gram_matrix_over_chunks_of_levels() -> None:
     ):
         for family_class in ("gaussian", "other"):
             run = gram_rank_run(data, formula, family_class=family_class)
-            scaled = scaled_random_columns(run)
-            zq = None
+            q = None
             if family_class == "gaussian":
                 q = np.linalg.qr(run.x[:, np.flatnonzero(run.x_kept)])[0]
-                zq = np.asarray(scaled.z.T @ q)
+            scaled = scaled_random_columns(run, q, 1e-10)
+            zq = None if q is None else np.asarray(scaled.z.T @ q)
             bases = covariance_bases(run)
             whole = gram_of_bases(scaled, zq, bases)
             for chunk in (1, 7, 40):

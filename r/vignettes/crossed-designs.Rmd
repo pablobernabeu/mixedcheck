@@ -242,7 +242,7 @@ plot_plan(plan, which = "ladder")
 A binding records, for each rung, whether a fitting engine can express it. In
 R, the plan carries a binding for lme4 when lme4 is installed, and lme4 can
 express every rung of this ladder. It also carries a binding for brms when brms
-is installed, and brms can express every rung of any plan.
+is installed, and brms too can express every rung of this one.
 
 ```{r, eval = has_lme4, purl = FALSE}
 binding <- plan$bindings[[1]]$binding

@@ -39,8 +39,10 @@ class Results:
     ``results_hash``, which only :func:`write_results` sets. Printing it, or
     its ``repr()``, shows the banner of its privacy mode and one line for each
     finding with its check, its scope and either its finding status and
-    message or the reason it is not available. :func:`write_results` writes it
-    and :func:`validate_results` validates it.
+    message or the reason it is not available. For an internal document of a
+    run at T1 or T2 with a finding on the analysis sample, a line after the
+    banner gives the rows of the design sample and of the analysis sample.
+    :func:`write_results` writes it and :func:`validate_results` validates it.
 
     Each finding of the document has a status. Its finding is 'consistent'
     when the check found no departure from the model,
@@ -78,8 +80,9 @@ class Results:
         """Return the lines that printing the results shows.
 
         Returns:
-            A list of strings: the banner, then one line for each finding,
-            or the line 'No findings.' when there is none.
+            A list of strings: the banner, for an internal document of a run
+            at T1 or T2 the line with the rows of its samples, then one line
+            for each finding, or the line 'No findings.' when there is none.
 
         Examples:
             >>> fixture = pathology_zoo("Z08")
@@ -89,7 +92,7 @@ class Results:
         """
         findings = self.document.get("findings", [])
         lines = [finding_line(finding) for finding in findings] or ["No findings."]
-        return [results_banner(self.document)] + lines
+        return [results_banner(self.document)] + samples_lines(self.document) + lines
 
     def __str__(self) -> str:
         return "\n".join(self.lines())
@@ -103,6 +106,30 @@ def results_banner(document: dict[str, Any]) -> str:
     mode is 'shareable', and the internal banner otherwise."""
     mode = document.get("privacy", {}).get("mode") if isinstance(document, dict) else None
     return RESULTS_BANNERS["shareable" if mode == "shareable" else "internal"]
+
+
+def samples_lines(document: dict[str, Any]) -> list[str]:
+    """The line of an internal document of a run at T1 or T2 that sets the rows
+    of the analysis sample beside those of the design sample, from the support
+    of its first finding on the analysis sample and rows_kept of
+    sample.raw_vs_analysis, as a list, which is empty for any other document.
+    The rows of a shareable document follow the privacy filter, so it has no
+    such line."""
+    if document.get("privacy", {}).get("mode") != "internal":
+        return []
+    design = None
+    analysis = None
+    for finding in document.get("findings", []):
+        if finding["check"] == "sample.raw_vs_analysis":
+            design = finding.get("statistics", {}).get("rows_kept", {}).get("value")
+        elif analysis is None and finding["tier"] in ("T1", "T2"):
+            analysis = finding.get("support", {}).get("rows", {}).get("value")
+    if design is None or analysis is None:
+        return []
+    return [
+        f"Rows of the design sample: {design:.0f}. Rows of the analysis sample, without those "
+        f"that lack an outcome or any trials: {analysis:.0f}."
+    ]
 
 
 def finding_line(finding: dict[str, Any]) -> str:

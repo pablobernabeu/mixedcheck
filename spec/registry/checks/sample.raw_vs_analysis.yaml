@@ -1,15 +1,17 @@
 id: sample.raw_vs_analysis
 version: 1
-title: Differences between the raw data and the analysis sample
+title: Differences between the raw data and the design sample
 tier: T0
 summary: >-
-  Every audit runs on the analysis sample, and this check reports how it
-  differs from the raw table: the rows that a missing value removes, the levels
-  of factors that lose all their rows and the grouping factors whose levels
+  The T0 checks run on the design sample, and this check reports how it differs
+  from the raw table: the rows that a missing value removes, the levels of
+  factors that lose all their rows and the grouping factors whose levels
   disappear or become singletons. A level emptied in this way can change the
   reference level of a factor without notice or leave a column of zeros. As a
-  T0 check, it compares the raw table with the design sample and does not read
-  the outcome.
+  T0 check, it reads neither the outcome nor its trials column, so it does not
+  report the rows that a missing outcome or 0 trials remove from the analysis
+  sample, which the T1 and T2 checks read and whose rows the support of their
+  findings counts.
 reads: [declaration, formula, grouping_factors, predictors]
 fitted_model: false
 sample: table
@@ -117,9 +119,13 @@ messages:
       singletons: {source: statistic, name: new_singletons}
   complete:
     template: >-
-      Every row of the table is complete in the columns that the model reads
-      ({raw} in all).
-    fallback: Every row of the table is complete in the columns that the model reads.
+      Every row of the table is complete in the columns that the model reads,
+      apart from the outcome and any trials column, which this check does not
+      read ({raw} in all).
+    fallback: >-
+      Every row of the table is complete in the columns that the model reads,
+      apart from the outcome and any trials column, which this check does not
+      read.
     args:
       raw: {source: statistic, name: rows_raw}
 remedies:

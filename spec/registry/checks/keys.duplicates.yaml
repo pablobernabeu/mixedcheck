@@ -6,11 +6,14 @@ summary: >-
   Checks that every row of the table has its own value of the declared
   observation key. Identical rows are legitimate in trial-level data without a
   trial index, so duplicates are judged against the key and never against
-  whole rows, and rows are never removed automatically. A key value shared by
-  rows that differ elsewhere is an error in the data, and one shared by
-  identical rows suggests rows imported twice. The check runs on the whole
-  table, before rows with missing values are removed, and compares the columns
-  it may read at T0, which exclude the outcome.
+  whole rows, and rows are never removed automatically. The check runs on the
+  whole table, before rows with missing values are removed, and compares the
+  columns of the model and the declared variables other than the outcomes and
+  their trials columns, which a T0 check does not read. A key value shared by rows that differ in a
+  compared column is an error in the data or in the key. One shared by rows
+  that are equal in every compared column has two explanations that the check
+  cannot tell apart: rows imported twice, or repeated measurements whose key
+  lacks a column, such as a session, a block or a trial number.
 reads: [declaration, formula, grouping_factors, keys, other_columns, predictors]
 fitted_model: false
 sample: table
@@ -58,9 +61,11 @@ statistics:
     count_class: person
     suppress_with: [conflicting_keys]
     definition: >-
-      duplicated_keys minus conflicting_keys. Either of the two is suppressed
-      with the other, so that the written duplicated_keys cannot give back a
-      suppressed one.
+      duplicated_keys minus conflicting_keys, the number of duplicated key
+      values whose rows are equal in every compared column. These rows can
+      still differ in an outcome or in another column that is not compared.
+      Either of the two is suppressed with the other, so that the written
+      duplicated_keys cannot give back a suppressed one.
   duplicate_rows:
     kind: count
     count_class: person
@@ -95,9 +100,9 @@ messages:
   conflicting:
     template: >-
       Values of the observation key {key} shared by rows that differ in other
-      columns: {conflicting}. Values shared only by identical rows:
-      {identical}. Rows with a shared value: {rows}. Each row must have its own
-      key value.
+      columns: {conflicting}. Values shared only by rows that are equal in
+      every column compared: {identical}. Rows with a shared value: {rows}.
+      Each row must have its own key value.
     fallback: >-
       Some values of the observation key {key} are shared by rows that differ
       in other columns. Each row must have its own key value.
@@ -108,12 +113,19 @@ messages:
       rows: {source: statistic, name: duplicate_rows}
   double_import:
     template: >-
-      Values of the observation key {key} shared by identical rows: {identical},
-      with {rows} in all, which suggests rows imported twice. Remove the copies
-      at the source.
+      Values of the observation key {key} shared by rows that are equal in every
+      column compared: {identical}, with {rows} in all. Outcomes, any trials
+      column, and columns that are neither in the model nor among the declared
+      variables, were not compared. Either rows were imported twice, or the key lacks a column, such
+      as a session, a block or a trial number. Compare the whole rows before
+      removing any.
     fallback: >-
-      Some values of the observation key {key} are shared by identical rows,
-      which suggests rows imported twice. Remove the copies at the source.
+      Some values of the observation key {key} are shared by rows that are equal
+      in every column compared. Outcomes, any trials column, and columns that
+      are neither in the model nor among the declared variables, were not
+      compared. Either rows
+      were imported twice, or the key lacks a column, such as a session, a block
+      or a trial number. Compare the whole rows before removing any.
     args:
       identical: {source: statistic, name: identical_keys}
       key: {source: statistic, name: key_columns}
@@ -129,11 +141,19 @@ messages:
     args:
       key: {source: statistic, name: key_columns}
 remedies:
+  - id: complete_key
+    description: >-
+      If the rows are separate measurements, add to the declared key the column
+      that tells them apart, such as a session, a block or a trial number.
+    uses_outcome: false
+    changes_estimand: false
+    software: []
   - id: correct_source
     description: >-
-      Correct the duplicated or missing key values at the source. The packages
-      never remove rows automatically.
-    uses_outcome: false
+      Correct wrong or missing key values at the source, and remove rows there
+      only when a comparison of the whole rows, with every column of the source,
+      shows them to be copies. The packages never remove rows automatically.
+    uses_outcome: true
     changes_estimand: false
     software: []
 links:

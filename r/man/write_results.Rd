@@ -37,7 +37,9 @@ name of each file written. Existing files are replaced.
 A results object is a list of class 'mixedcheck_results' with the elements
 \code{document}, the results document in the form that \code{\link[=read_json_strict]{read_json_strict()}}
 returns, and \code{sidecar}, the sidecar without \code{results_hash}. Printing it
-shows the banner of its privacy mode and one line for each finding.
+shows the banner of its privacy mode, for an internal document of a run at T1
+or T2 with a finding on the analysis sample the rows of the design sample
+and of the analysis sample, and one line for each finding.
 }
 \section{Errors}{
  A file name whose suffix does not match gives an error of

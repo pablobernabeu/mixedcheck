@@ -171,6 +171,12 @@ statistics:
       The kept columns whose largest value in bounds is above
       involvement_tolerance or whose smallest value is below minus
       involvement_tolerance, in column order, absent when bounds is absent.
+      Each has a value other than 0 in some direction of separation, which
+      does not make its own estimate diverge: when separation is complete, a
+      small change of any other coefficient still separates the outcome. A
+      coefficient that diverges can be missing, since bounds holds the sum of
+      the first program at its optimum, where two directions of separation
+      that compete for one coefficient cannot both be used.
 thresholds: {}
 parameters:
   separation_tolerance:
@@ -420,8 +426,8 @@ messages:
   complete:
     template: >-
       The fixed effects separate the events from the non-events completely,
-      through {columns}, so the estimates of these coefficients diverge and
-      their Wald statistics are unreliable.
+      in a direction that involves at least {columns}, so maximum-likelihood
+      estimates diverge and Wald statistics are unreliable.
     fallback: >-
       The fixed effects separate the events from the non-events completely, so
       the estimates of some coefficients diverge and their Wald statistics are
@@ -431,8 +437,8 @@ messages:
   quasi:
     template: >-
       The fixed effects separate the events from the non-events
-      quasi-completely, through {columns}, so the estimates of these
-      coefficients diverge and their Wald statistics are unreliable.
+      quasi-completely, in a direction that involves at least {columns}, so
+      maximum-likelihood estimates diverge and Wald statistics are unreliable.
     fallback: >-
       The fixed effects separate the events from the non-events
       quasi-completely, so the estimates of some coefficients diverge and

@@ -41,7 +41,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', which the fixed part does not include. 'class', to which 'arm' was assigned at a level between units that is declared, leaves 2 degrees of freedom between its 4 levels after the fixed effects."},
+            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', whose levels the fixed part does not separate, for example because it leaves them out or reads their labels as numbers. 'class', to which 'arm' was assigned at a level between units that is declared, leaves 2 degrees of freedom between its 4 levels after the fixed effects."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "design_df": {"kind": "count", "value": 2, "count_class": "non_person"},
@@ -56,7 +56,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_present", "text": "A random intercept of the model is on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is declared."},
+            "message": {"id": "unit_present", "text": "A random term on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is declared, has an intercept or equivalent columns."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "coverage": {"kind": "category", "value": "present"},
@@ -185,7 +185,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', which the fixed part does not include. 'class', to which 'arm' was assigned at a level between units that is declared, leaves 3 degrees of freedom between its 4 levels after the fixed effects."},
+            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', whose levels the fixed part does not separate, for example because it leaves them out or reads their labels as numbers. 'class', to which 'arm' was assigned at a level between units that is declared, leaves 3 degrees of freedom between its 4 levels after the fixed effects."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "design_df": {"kind": "count", "value": 3, "count_class": "non_person"},
@@ -200,7 +200,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_present", "text": "A random intercept of the model is on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is declared."},
+            "message": {"id": "unit_present", "text": "A random term on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is declared, has an intercept or equivalent columns."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "coverage": {"kind": "category", "value": "present"},
@@ -252,7 +252,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', which the fixed part does not include. 'class', to which 'arm' was assigned at a level between units that is inferred from the data, leaves 2 degrees of freedom between its 4 levels after the fixed effects."},
+            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'school', whose levels the fixed part does not separate, for example because it leaves them out or reads their labels as numbers. 'class', to which 'arm' was assigned at a level between units that is inferred from the data, leaves 2 degrees of freedom between its 4 levels after the fixed effects."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "design_df": {"kind": "count", "value": 2, "count_class": "non_person"},
@@ -267,7 +267,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_present", "text": "A random intercept of the model is on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is inferred from the data."},
+            "message": {"id": "unit_present", "text": "A random term on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is inferred from the data, has an intercept or equivalent columns."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "coverage": {"kind": "category", "value": "present"},
@@ -468,7 +468,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_missing", "text": "'arm' was randomised by 'class', at a level between units that is declared, but no random intercept of the model is on a grouping factor that matches the 4 levels of 'class'. Grouping factors at higher levels, which do not account for the dependence between rows of one 'class': 'school'. Add a random intercept for 'class', analyse 'class' means or use cluster-robust inference at that level."},
+            "message": {"id": "unit_missing", "text": "'arm' was randomised by 'class', at a level between units that is declared, but no random term on a grouping factor that matches the 4 levels of 'class' has an intercept or equivalent columns. Grouping factors at higher levels, which do not account for the dependence between rows of one 'class': 'school'. Add a random intercept for 'class', analyse 'class' means or use cluster-robust inference at that level."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "coverage": {"kind": "category", "value": "absent"},
@@ -506,7 +506,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_missing_alone", "text": "'arm' was randomised by 'class', at a level between units that is declared, but no random intercept of the model is on a grouping factor that matches the 4 levels of 'class', so the model ignores the dependence between rows of one 'class'. Add a random intercept for 'class', analyse 'class' means or use cluster-robust inference at that level."},
+            "message": {"id": "unit_missing_alone", "text": "'arm' was randomised by 'class', at a level between units that is declared, but no random term on a grouping factor that matches the 4 levels of 'class' has an intercept or equivalent columns, so the model ignores the dependence that an intercept gives the rows of one 'class'. Add a random intercept for 'class', analyse 'class' means or use cluster-robust inference at that level."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "coverage": {"kind": "category", "value": "absent"},
@@ -545,7 +545,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_present", "text": "A random intercept of the model is on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is declared."},
+            "message": {"id": "unit_present", "text": "A random term on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is declared, has an intercept or equivalent columns."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "coverage": {"kind": "category", "value": "present"},
@@ -612,7 +612,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_present", "text": "A random intercept of the model is on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is declared."},
+            "message": {"id": "unit_present", "text": "A random term on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is declared, has an intercept or equivalent columns."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "coverage": {"kind": "category", "value": "present"},
@@ -650,7 +650,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "class"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_missing", "text": "'arm' was randomised by 'class', at a level between units that is declared, but no random intercept of the model is on a grouping factor that matches the 4 levels of 'class'. Grouping factors at higher levels, which do not account for the dependence between rows of one 'class': 'school' and 'class'. Add a random intercept for 'class', analyse 'class' means or use cluster-robust inference at that level."},
+            "message": {"id": "unit_missing", "text": "'arm' was randomised by 'class', at a level between units that is declared, but no random term on a grouping factor that matches the 4 levels of 'class' has an intercept or equivalent columns. Grouping factors at higher levels, which do not account for the dependence between rows of one 'class': 'school' and 'class'. Add a random intercept for 'class', analyse 'class' means or use cluster-robust inference at that level."},
             "statistics": {
               "units": {"kind": "count", "value": 4, "count_class": "non_person"},
               "coverage": {"kind": "category", "value": "absent"},
@@ -891,7 +891,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'class', which the fixed part does not include. 'pupil', to which 'arm' was assigned at a level between units that is declared, leaves 5 degrees of freedom between its 8 levels after the fixed effects."},
+            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'class', whose levels the fixed part does not separate, for example because it leaves them out or reads their labels as numbers. 'pupil', to which 'arm' was assigned at a level between units that is declared, leaves 5 degrees of freedom between its 8 levels after the fixed effects."},
             "statistics": {
               "units": {"kind": "count", "value": 8, "count_class": "person"},
               "design_df": {"kind": "count", "value": 5, "count_class": "person"},
@@ -906,7 +906,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_present", "text": "A random intercept of the model is on a grouping factor that matches 'pupil', the unit by which 'arm' was randomised, at a level between units that is declared."},
+            "message": {"id": "unit_present", "text": "A random term on a grouping factor that matches 'pupil', the unit by which 'arm' was randomised, at a level between units that is declared, has an intercept or equivalent columns."},
             "statistics": {
               "units": {"kind": "count", "value": 8, "count_class": "person"},
               "coverage": {"kind": "category", "value": "present"},
@@ -1082,6 +1082,44 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "not_available", "reason": "declaration_missing", "detail": "/assignment"}}
+          }
+        ]
+      }
+    },
+    {
+      "id": "audits-assignment-027",
+      "description": "class has a random term without an intercept whose columns are the indicators of the factor cue. They add up to 1 in every row, so the term is another form of (1 + cue | class) and coverage is present, unlike in audits-assignment-012, where the only column of the term is a numeric x.",
+      "checks": ["assignment.unit_in_random_part"],
+      "data": {
+        "y": [3.1, 4.2, 3.8, 2.9, 3.5, 2.6, 4.4, 3.9, 4.1, 2.7, 3.3, 3],
+        "cue": ["n", "v", "n", "v", "n", "v", "v", "n", "v", "n", "v", "n"],
+        "arm": ["T", "T", "T", "C", "C", "C", "T", "T", "T", "C", "C", "C"],
+        "school": ["S1", "S1", "S1", "S1", "S1", "S1", "S2", "S2", "S2", "S2", "S2", "S2"],
+        "class": ["c1", "c1", "c1", "c2", "c2", "c2", "c3", "c3", "c3", "c4", "c4", "c4"],
+        "pupil": ["p01", "p02", "p03", "p04", "p05", "p06", "p07", "p08", "p09", "p10", "p11", "p12"]
+      },
+      "formula": "y ~ arm + cue + (0 + cue | class)",
+      "declaration": {
+        "vocabulary": "0.1.0",
+        "units": [{"name": "school", "columns": ["school"], "role": "cluster"}, {"name": "class", "columns": ["class"], "nested_in": "school", "id_scope": "global", "role": "cluster"}, {"name": "pupil", "columns": ["pupil"], "nested_in": "class", "id_scope": "global", "role": "participant"}],
+        "assignment": [{"column": "arm", "unit": "class", "randomised": true, "level": "between_unit", "blocks": ["school"]}]
+      },
+      "expected": {
+        "findings": [
+          {
+            "check": "assignment.unit_in_random_part",
+            "check_version": 1,
+            "tier": "T0",
+            "scope": {"column": "arm", "unit": "class"},
+            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "unit_present", "text": "A random term on a grouping factor that matches 'class', the unit by which 'arm' was randomised, at a level between units that is declared, has an intercept or equivalent columns."},
+            "statistics": {
+              "units": {"kind": "count", "value": 4, "count_class": "non_person"},
+              "coverage": {"kind": "category", "value": "present"},
+              "coarser_factors": {"kind": "names", "value": []},
+              "level_source": {"kind": "category", "value": "declared"}
+            },
+            "support": {"rows": {"value": 12}, "contributors": {"basis": "disclosure_unit", "distinct": {"value": 12}, "dominated": false}}
           }
         ]
       }

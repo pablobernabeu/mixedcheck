@@ -141,7 +141,9 @@ declared_relation <- function(declaration, first, second) {
 # structure.id_scope_evidence: for a crossed pair that the declaration does
 # not relate and the IR does not combine, the attributes that are constant
 # within most combinations of the two columns, in each direction, and how
-# many shared labels of the labels column change them.
+# many shared labels of the labels column change them. A direction is
+# reported as changing only beside an attribute that stays constant in the
+# other one.
 audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
   incidence <- run$results[["structure.label_incidence"]]
   agreement <- agreement_fraction(entry)
@@ -157,8 +159,10 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
     second <- element$second
     pair <- column_pair_rows(run, first, second)
     candidates <- setdiff(pool, c(first, second))
-    forward <- scope_direction(run, pair$first, pair$second, pair$rows, candidates, agreement)
-    backward <- scope_direction(run, pair$second, pair$first, pair$rows, candidates, agreement)
+    forward <- scope_direction(run, pair$first, pair$second, pair$rows, candidates, agreement,
+                               stated = stated_columns(run, first))
+    backward <- scope_direction(run, pair$second, pair$first, pair$rows, candidates, agreement,
+                                stated = stated_columns(run, second))
     has_forward <- length(forward$attributes) > 0L
     has_backward <- length(backward$attributes) > 0L
     reverse <- if (has_forward != has_backward) {
@@ -166,6 +170,8 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
     } else {
       has_forward && backward$changing > 0 && forward$changing == 0
     }
+    tied <- (has_forward || has_backward) &&
+      (!has_forward || forward$changing > 0) && (!has_backward || backward$changing > 0)
     reported <- if (reverse) backward else forward
     statistics <- list(
       labels_column = if (reverse) second else first,
@@ -173,7 +179,7 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
       levels = if (reverse) found$values$levels_second else found$values$levels_first,
       shared_labels = reported$shared,
       attributes = reported$attributes,
-      tied = has_forward && has_backward && forward$changing > 0 && backward$changing > 0
+      tied = tied
     )
     if (length(reported$attributes)) {
       statistics$changing_labels <- reported$changing
@@ -193,30 +199,80 @@ audit_check_structure_id_scope_evidence <- function(run, entry, elements) {
   })
 }
 
+# What the model and the declaration state about columns in the direction of a
+# labels column. varying are the columns stated to vary within its units: the
+# variables of the random terms whose grouping factor includes it and the
+# columns whose assignment declares the level within_unit for a unit that it
+# labels. An assignment without a level, like the role assigned, states nothing
+# about the level. timeless are the variables of time, the time column and the
+# columns with the role time or time_varying_covariate, which are attributes of
+# no unit. When time runs within a unit that the labels column does not label,
+# they are returned as timed instead, apart from a trial index, the position of a
+# trial in the list of a unit.
+stated_columns <- function(run, labels_column) {
+  slopes <- lapply(run$ir$random, function(term) {
+    if (labels_column %in% unlist(term$grouping)) {
+      lapply(term$terms, function(t) vapply(t$variables, function(v) v$variable, ""))
+    }
+  })
+  declaration <- run$declaration
+  labels <- function(unit) labels_column %in% unit_label_columns(declaration, unit)
+  assigned <- Filter(function(a) {
+    identical(assignment_member(declaration, a$column, "level"), "within_unit") && labels(a$unit)
+  }, assignment_elements(declaration))
+  time <- declaration[["observation"]][["time"]]
+  stated <- function(member) {
+    if (!declaration_inferred(declaration, paste0("/observation/time/", member))) time[[member]]
+  }
+  column <- comparison_form(as.character(stated("column")))
+  of_time <- c(comparison_form(role_columns(declaration, c("time", "time_varying_covariate"))),
+               column)
+  timeless <- if (is.null(stated("within")) || labels(stated("within"))) {
+    of_time
+  } else if (identical(stated("kind"), "trial_index")) {
+    column
+  }
+  list(varying = c(unlist(slopes), comparison_form(vapply(assigned, function(a) a$column, ""))),
+       timeless = timeless, timed = setdiff(of_time, timeless))
+}
+
 # One direction of structure.id_scope_evidence, with labels and context the
 # codes of the two columns in the given rows: the shared labels, the
 # candidate attributes in code-point order and the smallest number of shared
 # labels that change one of them, with the first attribute that gives it.
 # Attribute values are compared by value, with missing values equal to each
-# other.
-scope_direction <- function(run, labels, context, rows, candidates, agreement) {
+# other. stated is the list that stated_columns() returns for the labels column.
+# Its varying columns are candidates only when no shared label changes them, and
+# its timeless ones never. The timed ones are judged by the combinations with two
+# or more rows, when most combinations have them, and are no candidates
+# otherwise, because a combination with one row has one time whatever the column
+# is.
+scope_direction <- function(run, labels, context, rows, candidates, agreement, stated) {
   combination <- pair_codes(labels, context)
   combination <- match(combination, unique(combination))
   distinct <- !duplicated(combination)
   shared <- tabulate(labels[distinct], nbins = max(labels)) > 1L
   n <- max(combination)
+  repeated <- tabulate(combination, nbins = n) > 1L
   attributes <- character(0)
   counts <- numeric(0)
   for (key in candidates) {
+    if (key %in% stated$timeless || (key %in% stated$timed && 2 * sum(repeated) <= n)) {
+      next
+    }
+    judged <- if (key %in% stated$timed) repeated else rep(TRUE, n)
     values <- value_codes(run, key, rows, missing_level = TRUE)
     varies <- function(groups) {
       cells <- !duplicated(pair_codes(groups, values))
       tabulate(groups[cells], nbins = max(groups)) > 1L
     }
-    constant <- sum(!varies(combination))
-    if (constant * 10^agreement$d >= agreement$m * n && any(varies(context))) {
-      attributes <- c(attributes, key)
-      counts <- c(counts, sum(varies(labels) & shared))
+    constant <- sum(!varies(combination) & judged)
+    if (constant * 10^agreement$d >= agreement$m * sum(judged) && any(varies(context))) {
+      changing <- sum(varies(labels) & shared)
+      if (changing == 0 || !key %in% stated$varying) {
+        attributes <- c(attributes, key)
+        counts <- c(counts, changing)
+      }
     }
   }
   found <- list(shared = sum(shared), attributes = attributes)

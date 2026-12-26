@@ -8,8 +8,10 @@ summary: >-
   number of assigned units minus the unit-level fixed parameters computed by
   rank. The information on an effect assigned to units grows with this number
   rather than with the number of rows. The check also names declared blocking
-  units that the fixed part leaves out, since blocking factors used in the
-  assignment belong in the fixed part.
+  units whose levels the fixed part does not tell apart, since blocking
+  factors used in the assignment belong in the fixed part. A block whose
+  labels are numbers enters a formula as one linear trend, which does not
+  separate the blocks.
 reads: [declaration, formula, grouping_factors, predictors]
 fitted_model: false
 sample: design
@@ -73,9 +75,11 @@ statistics:
   missing_blocks:
     kind: names
     definition: >-
-      The declared blocks of the assignment of which some label column, by
-      the levels of a unit (registry.md, Terms), is not a variable of a term
-      of the fixed part, in declared order.
+      The declared blocks of the assignment, in declared order, whose levels
+      (registry.md, Terms) the fixed part does not separate: on the rows of
+      the assignment with a label of the block, the sequential rule, applied
+      to the fixed-effects columns followed by the indicator columns of the
+      levels of the block, keeps some of the latter.
   level_source:
     kind: category
     values: [declared, inferred_from_the_data]
@@ -135,14 +139,16 @@ messages:
       level: {source: statistic, name: level_source}
   blocks_missing:
     template: >-
-      The assignment of '{column}' was blocked by {blocks}, which the fixed
-      part does not include. '{unit}', to which '{column}' was assigned at a
-      level between units that is {level}, leaves {df} between its {units}
-      after the fixed effects.
+      The assignment of '{column}' was blocked by {blocks}, whose levels the
+      fixed part does not separate, for example because it leaves them out or
+      reads their labels as numbers. '{unit}', to which '{column}' was
+      assigned at a level between units that is {level}, leaves {df} between
+      its {units} after the fixed effects.
     fallback: >-
-      The assignment of '{column}' was blocked by {blocks}, which the fixed
-      part does not include. '{column}' was assigned to '{unit}' at a level
-      between units that is {level}.
+      The assignment of '{column}' was blocked by {blocks}, whose levels the
+      fixed part does not separate, for example because it leaves them out or
+      reads their labels as numbers. '{column}' was assigned to '{unit}' at a
+      level between units that is {level}.
     args:
       column: {source: scope, name: column}
       blocks: {source: statistic, name: missing_blocks}
@@ -167,7 +173,11 @@ messages:
       level: {source: statistic, name: level_source}
 remedies:
   - id: add_blocks
-    description: Add the blocking factors of the assignment to the fixed part.
+    description: >-
+      Add the blocking factors of the assignment to the fixed part. Give the
+      labels of a block as strings, so that it enters as a factor. For a block
+      of several label columns, add to the data one column of strings that
+      joins the labels, such as 's1.c1', and use that column.
     uses_outcome: false
     changes_estimand: false
     software: []

@@ -22,8 +22,8 @@
         "issues": [
           {
             "code": "E1201",
-            "message": "Invalid UTF-8 at byte 3629.",
-            "offset": 3629
+            "message": "Invalid UTF-8 at byte 3707.",
+            "offset": 3707
           }
         ]
       }
@@ -36,8 +36,8 @@
         "issues": [
           {
             "code": "E1201",
-            "message": "Invalid UTF-8 at byte 3629.",
-            "offset": 3629
+            "message": "Invalid UTF-8 at byte 3707.",
+            "offset": 3707
           }
         ]
       }
@@ -92,8 +92,8 @@
         "issues": [
           {
             "code": "E1022",
-            "message": "Unexpected character ']' at byte 3371.",
-            "offset": 3371
+            "message": "Unexpected character ']' at byte 3449.",
+            "offset": 3449
           }
         ]
       }
@@ -106,8 +106,8 @@
         "issues": [
           {
             "code": "E1027",
-            "message": "'NaN' at byte 2371 is not a JSON value.",
-            "offset": 2371
+            "message": "'NaN' at byte 2449 is not a JSON value.",
+            "offset": 2449
           }
         ]
       }
@@ -120,8 +120,8 @@
         "issues": [
           {
             "code": "E1105",
-            "message": "The number 1e400 at byte 2371 is too large to be held as a double.",
-            "offset": 2371
+            "message": "The number 1e400 at byte 2449 is too large to be held as a double.",
+            "offset": 2449
           }
         ]
       }
@@ -134,8 +134,8 @@
         "issues": [
           {
             "code": "E1106",
-            "message": "The number 2e-400 at byte 2371 is too small to be held as a double and would become zero.",
-            "offset": 2371
+            "message": "The number 2e-400 at byte 2449 is too small to be held as a double and would become zero.",
+            "offset": 2449
           }
         ]
       }
@@ -148,8 +148,8 @@
         "issues": [
           {
             "code": "E1202",
-            "message": "The string at byte 4071 contains the character U+0000.",
-            "offset": 4071
+            "message": "The string at byte 4149 contains the character U+0000.",
+            "offset": 4149
           }
         ]
       }
@@ -190,8 +190,8 @@
         "issues": [
           {
             "code": "E1026",
-            "message": "Unpaired surrogate escape in a string at byte 4071.",
-            "offset": 4071
+            "message": "Unpaired surrogate escape in a string at byte 4149.",
+            "offset": 4149
           }
         ]
       }
@@ -204,8 +204,8 @@
         "issues": [
           {
             "code": "E1024",
-            "message": "Unescaped control character U+0009 in a string at byte 4073.",
-            "offset": 4073
+            "message": "Unescaped control character U+0009 in a string at byte 4151.",
+            "offset": 4151
           }
         ]
       }
@@ -218,8 +218,8 @@
         "issues": [
           {
             "code": "E1023",
-            "message": "Unexpected content after the JSON value at byte 4167.",
-            "offset": 4167
+            "message": "Unexpected content after the JSON value at byte 4245.",
+            "offset": 4245
           }
         ]
       }
@@ -232,8 +232,8 @@
         "issues": [
           {
             "code": "E1030",
-            "message": "The JSON value is nested more than 64 levels deep at byte 2430.",
-            "offset": 2430
+            "message": "The JSON value is nested more than 64 levels deep at byte 2508.",
+            "offset": 2508
           }
         ]
       }
@@ -246,8 +246,8 @@
         "issues": [
           {
             "code": "E1022",
-            "message": "Unexpected character '}' at byte 4181.",
-            "offset": 4181
+            "message": "Unexpected character '}' at byte 4259.",
+            "offset": 4259
           }
         ]
       }
@@ -260,8 +260,8 @@
         "issues": [
           {
             "code": "E1201",
-            "message": "Invalid UTF-8 at byte 4174.",
-            "offset": 4174
+            "message": "Invalid UTF-8 at byte 4252.",
+            "offset": 4252
           }
         ]
       }

@@ -142,8 +142,10 @@
 #'   defines them. Each finding has the members `check`, `check_version`,
 #'   `tier`, `scope` and `status` and, when it is available, `message`,
 #'   `statistics` and `support`. Printing the results object shows the banner
-#'   of its privacy mode and one line for each finding. [write_results()]
-#'   writes it and [validate_results()] validates it.
+#'   of its privacy mode, for an internal document of a run at T1 or T2 with a
+#'   finding on the analysis sample the rows of the design sample and of the
+#'   analysis sample, and one line for each finding. [write_results()] writes
+#'   it and [validate_results()] validates it.
 #' @section Status of a finding: Each finding has the element `status`,
 #'   whose fields each hold a `value`. `availability` is 'available' when the
 #'   check ran and 'not_available' when it did not, with a `reason` such as

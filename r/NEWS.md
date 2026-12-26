@@ -5,6 +5,21 @@ Make it again if one of them applies to its formula, declaration or data.
 
 ## Planning before the outcome
 
+* `design_plan()` keeps the random slope of a predictor that lies far from 0
+  in its raw units, such as a calendar year or a time stamp. The check
+  identifiability.gram_rank judged its variance from the raw values, so that
+  `score ~ year + (1 | school)` had a plan without the slope of `year` by
+  `school`, and a declaration with `year` as the focal effect gave E7311.
+  The correlated slope now has the verdict of the centred predictor. A rung
+  without correlations can still be missing when the mean of the predictor
+  is some 100,000 standard deviations from 0, as for times of one day in
+  seconds since 1970, so centre such a predictor.
+
+* A predictor that varies within every subject, but in one row in a hundred
+  or fewer, such as a rare target, counts as varying within them. It counted
+  as constant, so that the plan had no random slope of it and `audit()`
+  called it a predictor between subjects.
+
 * `design_plan()` refuses with E7320 a fixed part whose factors need
   indicators, such as `freq/prime`, `freq + freq:prime` or `0 + cond`. The
   plan codes every factor by its contrasts, which cannot stand in for the cell
@@ -50,6 +65,15 @@ Make it again if one of them applies to its formula, declaration or data.
   levels without rows gives. brms's default priors leave their coefficients
   undetermined and MixedLM stops at a singular matrix.
 
+* No rung is available to brms for a plan with weights of the family
+  'gaussian', 'gamma' or 'inverse_gaussian'. The encoding wrote
+  `weights(w)`, which brms reads as w copies of each row, while a plan
+  specifies precision weights, as lme4 takes them. The standard errors of
+  such a brms model depended on the scale of the weights: they were too small
+  for weights above 1 on average and too large for weights below it.
+  None is available for trials or an event level outside the binomial family
+  either, which brms refuses.
+
 * A declared level of an assignment decides whether a predictor varies within
   a nested grouping factor such as `school:class`, as the protected set
   already matched units with factors.
@@ -91,6 +115,56 @@ Make it again if one of them applies to its formula, declaration or data.
   beside `rater`.
 
 ## Auditing a design
+
+* identifiability.residual_confounding no longer reports the additive slopes
+  of two factors with one row per cell, `(1 + a + b | subject)`, as
+  confounded with the residual. The model is identified, and `design_plan()`
+  itself writes it. For a term of more than 31 columns, the check may answer
+  that it cannot tell.
+
+* keys.duplicates no longer calls rows with a shared key identical when only
+  the columns that it reads are equal. It named repeated measurements as
+  rows imported twice and advised removing them. The message now names what
+  was not compared, gives a missing key column, such as a session, as a
+  second explanation and asks for a comparison of the whole rows first.
+
+* structure.id_scope_evidence no longer takes a condition that varies within
+  the subjects as evidence that their labels denote different people, when a
+  random slope by subject or an assignment within subjects states that it
+  varies. Nor does it take a variable declared as time or as a covariate that
+  varies over time, unless time is declared to run within other units, most
+  combinations of the two labels have several rows, and the variable keeps its
+  value within them, as a year does in classes that are new every year. A time
+  column declared as a trial index is never evidence. The data can therefore
+  leave open whether labels are reused where version 0.1.1 took one year for
+  each school as a sign that they are, so declare the scope of the labels. Where
+  nothing states that a condition varies within the units of the labels, the
+  message gives both explanations.
+
+* assignment.unit_in_random_part accepts a random term whose columns span an
+  intercept. `(0 + cond | subject)`, which is the same model as `(1 + cond |
+  subject)` for a factor `cond`, was reported as a model without the
+  subjects.
+
+* assignment.design_df counts a declared block as included when the fixed
+  part separates its levels, and names any other. It went by the name of the
+  column, so that blocks with numeric labels, which enter as one linear
+  trend, counted as included and were not named.
+
+* design.rank_deficiency says that a focal effect is affected when a dropped
+  column depends on its columns, as with an empty reference cell. It said
+  only that no dropped column belonged to a focal term. outcome.separation
+  names columns that a direction of separation involves, where it said that
+  the estimates of all of them diverge.
+
+* sample.raw_vs_analysis says that it does not read the outcome or the
+  trials, where it called every row complete. Printed results of an internal
+  run at T1 or T2 show the rows of the design sample beside those of the
+  analysis sample.
+
+* identifiability.levels_vs_dimension says that a singular fit is possible,
+  not likely, when all the columns of a random term vary in no more levels
+  of its factor than the term has columns.
 
 * `audit()` and `design_matrices()` no longer count every row as a non-event
   when the declared event level has another type than the column or occurs in

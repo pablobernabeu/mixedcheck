@@ -55,21 +55,36 @@ def check_design_rank_deficiency(
     return [check_element(statistics, rules=[focal_dropped, len(dropped) > 0])]
 
 
+def estimand_counts(declaration: Any, i: int, response_key: str | None) -> bool:
+    """Whether the estimand at position i of a declaration counts for a model
+    with the given response (registry.md, Terms): when its outcome, the one it
+    names or else the one declared outcome, is the response, when it names
+    none and no outcome is declared, and always for a one-sided formula, whose
+    response is None. An outcome that is inferred counts as absent."""
+    if response_key is None:
+        return True
+    outcome = declaration["estimands"][i].get("outcome")
+    if declaration_inferred(declaration, path_pointer("estimands", i, "outcome")):
+        outcome = None
+    outcomes = role_columns(declaration, ["outcome"])
+    if outcome is not None:
+        return comparison_form(outcome) == response_key
+    if len(outcomes) == 1:
+        return comparison_form(outcomes[0]) == response_key
+    return not outcomes
+
+
 def focal_terms(run: Run) -> list[bool]:
-    """Whether each fixed term of the IR is focal (registry.md, Terms). An
-    estimand counts for the model when its outcome, the one it names or else
-    the one declared outcome, is the response, when it names none and no
-    outcome is declared, and always for a one-sided formula. A focal estimand
-    that counts makes focal the term whose set of variables equals that of its
-    term. When no estimand counts, every term with variables is focal. An
-    estimand, or a member of one, that /provenance/inferred lists counts as
-    absent."""
+    """Whether each fixed term of the IR is focal (registry.md, Terms). A focal
+    estimand that counts for the model (estimand_counts()) makes focal the
+    term whose set of variables equals that of its term. When no estimand
+    counts, every term with variables is focal. An estimand, or a member of
+    one, that /provenance/inferred lists counts as absent."""
     declaration = run.declaration
     terms = run.ir["fixed"]["terms"]
     response = run.ir.get("response")
     response_key = None if response is None else response["variable"]
     has_variables = [len(term["variables"]) > 0 for term in terms]
-    outcomes = role_columns(declaration, ["outcome"])
     counting = False
     wanted: list[set[str]] = []
     estimands = declaration.get("estimands", []) if isinstance(declaration, dict) else []
@@ -82,16 +97,7 @@ def focal_terms(run: Run) -> list[bool]:
                 return None
             return estimand.get(member)
 
-        outcome = present("outcome")
-        if response_key is None:
-            counts = True
-        elif outcome is not None:
-            counts = comparison_form(outcome) == response_key
-        elif len(outcomes) == 1:
-            counts = comparison_form(outcomes[0]) == response_key
-        else:
-            counts = not outcomes
-        if not counts:
+        if not estimand_counts(declaration, i, response_key):
             continue
         counting = True
         if present("focal") is not False:

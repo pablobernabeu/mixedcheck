@@ -2352,7 +2352,7 @@
       "args": {
         "term": "text",
         "factor": "text",
-        "reason": "text"
+        "reason": "words"
       }
     },
     {
@@ -2420,6 +2420,41 @@
       "location": "pointer",
       "template": "The family at {location} is taken from the declared measurement of the response, but rung 0 has no response.",
       "args": {}
+    },
+    {
+      "code": "E7320",
+      "name": "plan_fixed_marginality",
+      "area": "plan",
+      "location": "none",
+      "template": "A plan codes every categorical predictor by its contrasts, and without {missing} in the fixed part, the contrasts of '{variable}' in the term '{term}' would leave columns of the model out. Add what is missing, or add the comparisons that the model tests to the data as numeric columns and write those in place of the factors.",
+      "args": {
+        "missing": "text",
+        "variable": "text",
+        "term": "text"
+      }
+    },
+    {
+      "code": "E7321",
+      "name": "plan_terminal_family",
+      "area": "plan",
+      "location": "none",
+      "template": "The terminal state 'cluster_robust_cr2' needs a linear mixed model, and the family of the plan is '{family}'. Choose the terminal state 'no_confirmatory_model'.",
+      "args": {
+        "family": "text"
+      },
+      "languages": [
+        "R"
+      ]
+    },
+    {
+      "code": "E7322",
+      "name": "plan_focal_dropped",
+      "area": "plan",
+      "location": "none",
+      "template": "The design cannot separate the focal term '{term}' from the other fixed effects, because its columns are 0 in every row of the design sample or depend on theirs.",
+      "args": {
+        "term": "text"
+      }
     },
     {
       "code": "E7601",

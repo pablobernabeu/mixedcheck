@@ -684,3 +684,188 @@ test_that("check functions that break the machinery's contract are internal erro
   expect_match(tryCatch(assemble_finding(run, entry, scope, check_element(
     list(floor_share = 0.5))), error = conditionMessage), "not a valid ratio")
 })
+
+test_that("labels that are not exact numbers are refused wherever they are declared", {
+  data <- data.frame(session = 20241224093015000 + 1:12 * 8, subject = rep(c("s1", "s2", "s3"), 4L),
+                     y = 1:12)
+  declared <- declaration(
+    units = list(declare_unit("subject", "subject", role = "participant")),
+    observation = declare_observation(key = "session")
+  )
+  refused <- "The column 'session' of 'data' holds labels beyond"
+  expect_error(audit(data, "y ~ 1 + (1 | subject)", declared), refused, fixed = TRUE)
+  expect_error(design_plan(data, "y ~ 1 + (1 | subject)", declared), refused, fixed = TRUE)
+  expect_error(draft_design(data, "y ~ 1 + (1 | subject) + (1 | session)"), refused, fixed = TRUE)
+  data$session <- format(data$session, digits = 17)
+  expect_s3_class(audit(data, "y ~ 1 + (1 | subject)", declared), "mixedcheck_results")
+})
+
+test_that("an outcome measured as numbers must be a column of numbers", {
+  data <- data.frame(subject = rep(c("s1", "s2", "s3"), each = 4L), errors = c("0", "2", "NA", "1"))
+  run <- function(measurement, tier, ...) {
+    declared <- declaration(
+      units = list(declare_unit("subject", "subject", role = "participant")),
+      variables = list(errors = declare_variable("outcome", measurement = measurement, ...))
+    )
+    audit(data, "errors ~ 1 + (1 | subject)", declared, outcome_access = tier,
+          reason = if (tier != "T0") "a test")
+  }
+  expect_error(run("count", "T1"), "its declared measurement 'count' needs numbers", fixed = TRUE)
+  expect_warning(score <- run("bounded_score", "T1", bounds = c(0, 2)),
+                 "so no check counts the scores at its bounds. Text such as 'NA'", fixed = TRUE)
+  expect_warning(run("positive_duration", "T1"), "needs numbers. Text such as 'NA'", fixed = TRUE)
+  expect_s3_class(score, "mixedcheck_results")
+  expect_s3_class(run("count", "T0"), "mixedcheck_results")
+  expect_s3_class(run("ordinal", "T1"), "mixedcheck_results")
+})
+
+# The audit of an outcome with these values, repeated for each of four
+# children.
+score_audit <- function(values, variable, tier = "T1") {
+  data <- data.frame(child = rep(c("a", "b", "c", "d"), each = length(values)), score = values)
+  declared <- declaration(
+    units = list(declare_unit("child", "child", role = "participant")),
+    variables = list(score = variable)
+  )
+  audit_at_zero(data, "score ~ 1 + (1 | child)", declaration = declared, outcome_access = tier,
+                reason = if (tier != "T0") "a test")
+}
+
+test_that("a binary outcome with a third value gives a warning", {
+  binary <- declare_variable("outcome", measurement = "binary", event_level = 1)
+  expect_silent(score_audit(c(0, 1, 1, 9), binary, tier = "T0"))
+  expect_silent(score_audit(c(0, 1, 1, 0), binary))
+  expect_warning(score_audit(c(0, 1, 1, 9), binary), paste0(
+    "The column 'score' of 'data' holds 3 values, although its declared measurement is 'binary', ",
+    "and every value other than the event level '1' counts as a non-event"), fixed = TRUE)
+})
+
+test_that("counts and scores outside their range give a warning", {
+  count <- declare_variable("outcome", measurement = "count")
+  score <- declare_variable("outcome", measurement = "bounded_score", bounds = c(0, 30))
+  expect_silent(score_audit(c(0, 3, 2, -9), count, tier = "T0"))
+  expect_silent(score_audit(c(0, 3, 2, 9), count))
+  expect_silent(score_audit(c(0, 30, 12.5, 7), score))
+  for (values in list(c(0, 3, 2, -9), c(0, 3, 2.5, 1))) {
+    expect_warning(score_audit(values, count),
+                   "The column 'score' of 'data' holds numbers that are negative or not whole",
+                   fixed = TRUE)
+  }
+  expect_warning(score_audit(c(0, 30, 12, 99), score),
+                 "The column 'score' of 'data' holds scores outside its declared bounds, 0 and 30",
+                 fixed = TRUE)
+})
+
+test_that("bounds that /provenance/inferred lists rule out no score", {
+  data <- data.frame(child = rep(c("a", "b", "c"), each = 2L), score = c(0, 11, 3, 4, 9, 10))
+  declared <- declaration(
+    units = list(declare_unit("child", "child", role = "participant")),
+    variables = list(score = declare_variable("outcome", measurement = "bounded_score",
+                                              bounds = c(0, 10))),
+    provenance = list(inferred = list("/variables/score/bounds"))
+  )
+  expect_silent(audit(data, "score ~ 1 + (1 | child)", declared, outcome_access = "T1",
+                      reason = "a test"))
+})
+
+test_that("a field that the data frame lacks is refused", {
+  field <- function(name, type) list(name = name, type = type)
+  declared <- list(vocabulary = "0.1.0", table = list(fields = list(
+    field("y", "number"), field("x", "number"), field("pre score", "number"),
+    field("trial", "number"), field("subject", "string")
+  )))
+  data <- audit_data()
+  data$pre.score <- 1
+  issue <- audit_issue(data, declaration = declared)
+  expect_identical(issue$code, "E5011")
+  expect_identical(issue$pointer, "/table/fields/2/name")
+})
+
+test_that("a declared type holds for a data frame as for a file", {
+  data <- data.frame(who = rep(c("a", "b", "c", "d"), 3L), steps = rep(c(1, 2, 3), 4L),
+                     day = "2026-02-28", y = 0:11)
+  fields <- list(
+    list(name = "who", type = "string"),
+    list(name = "steps", type = "integer", missingValues = list("-0.5")),
+    list(name = "day", type = "date", missingValues = list("none")),
+    list(name = "y", type = "number")
+  )
+  run <- function(name = "y", value = 5) {
+    data[[name]][6L] <- value
+    audit_at_zero(data, "y ~ steps + (1 | who)",
+                  declaration = list(vocabulary = "0.1.0", table = list(fields = fields)))
+  }
+  expect_s3_class(run(), "mixedcheck_results")
+  expect_s3_class(run("steps", -0.5), "mixedcheck_results")
+  expect_s3_class(run("day", "none"), "mixedcheck_results")
+  expect_error(run("steps", 2.5),
+               "holds the value '2.5', but the table block declares the type 'integer'",
+               fixed = TRUE)
+  expect_error(run("steps", 2^60), "declares the type 'integer'", fixed = TRUE)
+  expect_error(run("day", "2026-02-30"), "declares the type 'date'", fixed = TRUE)
+  expect_error(run("day", "28/02/2026"), "declares the type 'date'", fixed = TRUE)
+})
+
+# Twelve subjects who each read six items in both conditions, with a group of
+# their own.
+assignment_data <- function() {
+  data <- expand.grid(item = 1:6, subject = 1:12)
+  data.frame(subject = sprintf("s%02d", data$subject), item = sprintf("i%d", data$item),
+             cond = c("a", "b")[(data$subject + data$item) %% 2 + 1],
+             group = c("x", "y")[data$subject %% 2 + 1], rt = as.double(seq_len(nrow(data))))
+}
+
+test_that("declared levels that the data contradict give a warning", {
+  data <- assignment_data()
+  run <- function(call, column, level) {
+    declared <- declaration(
+      units = list(declare_unit("subject", "subject", role = "participant")),
+      assignment = list(declare_assignment(column, "subject", randomised = TRUE, level = level)),
+      observation = declare_observation(key = c("subject", "item")),
+      variables = stats::setNames(list(declare_variable("assigned")), column)
+    )
+    with_audit_time(call(data, sprintf("rt ~ %s + (1 | subject) + (1 | item)", column), declared))
+  }
+  checked <- function(...) audit(..., key = audit_key)
+  for (call in list(checked, design_plan)) {
+    expect_silent(run(call, "cond", "within_unit"))
+    expect_silent(run(call, "group", "between_unit"))
+    expect_warning(run(call, "group", "within_unit"),
+                   "the level 'within_unit', but each member has one value of it", fixed = TRUE)
+  }
+  # The audit reports this contradiction as a finding.
+  expect_silent(run(checked, "cond", "between_unit"))
+  expect_warning(run(design_plan, "cond", "between_unit"),
+                 "the level 'between_unit', but it varies within the members", fixed = TRUE)
+})
+
+test_that("an observation unit with several rows gives a warning and no exemption", {
+  data <- assignment_data()
+  declared <- declaration(
+    units = list(declare_unit("subject", "subject", role = "participant")),
+    assignment = list(declare_assignment("cond", "subject", randomised = TRUE)),
+    observation = declare_observation(key = c("subject", "item"), unit = "subject"),
+    variables = list(rt = declare_variable("outcome", measurement = "continuous"),
+                     cond = declare_variable("assigned")),
+    estimands = list(declare_estimand("effect", "cond", kind = "total_effect"))
+  )
+  formula <- "rt ~ cond + (1 | item)"
+  text <- "The declaration gives 'subject' as the unit of observation"
+  expect_warning(audit_at_zero(data, formula, declaration = declared), text, fixed = TRUE)
+  expect_warning(
+    issue <- tryCatch(design_plan(data, formula, declared),
+                      mixedcheck_error = function(e) e$issues[[1L]]),
+    text, fixed = TRUE
+  )
+  expect_identical(issue$code, "E7316")
+})
+
+test_that("two NaN labels are one member of a unit", {
+  data <- data.frame(person = c(1:4, NaN, NaN), school = rep(c("a", "b"), each = 3L), y = 1:6)
+  declared <- declaration(
+    units = list(declare_unit("person", "person", role = "participant")),
+    observation = declare_observation(unit = "person")
+  )
+  expect_warning(audit(data, "y ~ 1 + (1 | school)", declared),
+                 "but some members have several rows", fixed = TRUE)
+})

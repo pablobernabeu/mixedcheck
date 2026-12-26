@@ -145,7 +145,7 @@ freedom. The ladder decorrelates the terms of the schools and then those of the
 classes, and it drops the slope of `pre` by school and then by class. What is
 left is the protected set. The random intercept of the schools is protected
 because the schools are the randomisation unit, and without it the arms would be
-compared as if the pupils had been randomised one by one. The random intercept
+compared as if the classes had been randomised one by one. The random intercept
 of the classes is protected because the classes are a declared unit of
 replication.
 

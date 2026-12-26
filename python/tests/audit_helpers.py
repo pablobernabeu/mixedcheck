@@ -63,11 +63,24 @@ def audit_case_arguments(case: dict[str, Any], privacy: str) -> dict[str, Any]:
     return args
 
 
+# The cases whose declarations contradict their data, with a part of the
+# warning that audit() gives.
+CONTRADICTIONS = {
+    "audits-assignment-007": "'within_unit', but each member has one value of it",
+    "audits-outcome-005": "holds 3 values, although its declared measurement is 'binary'",
+    "audits-outcome-019": "holds scores outside its declared bounds",
+    "audits-outcome-023": "so no check counts the scores at its bounds",
+}
+
+
 def run_audit(case: dict[str, Any], privacy: str) -> dict[str, Any]:
     """Run a case with MIXEDCHECK_TIME set to 0, by the caller, and return
     {'value': results} or {'issues': ...} for a MixedcheckError."""
     try:
-        return {"value": mixedcheck.audit(**audit_case_arguments(case, privacy))}
+        with warnings.catch_warnings():
+            if case.get("id") in CONTRADICTIONS:
+                warnings.filterwarnings("ignore", message=".*" + CONTRADICTIONS[case["id"]])
+            return {"value": mixedcheck.audit(**audit_case_arguments(case, privacy))}
     except mixedcheck.MixedcheckError as err:
         return {"issues": err.issues}
 

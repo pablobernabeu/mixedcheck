@@ -50,7 +50,8 @@ field's type and be one of its categories, and after the last record the
 primary key and each unique key of the block are checked. A field without a
 type is read as text. Without a table block, every column has the missing
 value \code{""} and the type number, boolean or string, inferred from its values
-in that order. R's \code{write.csv()} writes a missing value as 'NA' unless told
+in that order. Labels that look like numbers thus become numbers, so that
+'3.1' and '3.10' are one label, which a warning says. R's \code{write.csv()} writes a missing value as 'NA' unless told
 otherwise, and without a table block the reader takes 'NA' as text. A numeric
 column with a missing value then becomes a column of strings and enters a
 model as a categorical predictor. Write such files with

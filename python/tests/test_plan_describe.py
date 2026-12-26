@@ -188,16 +188,16 @@ CLUSTER_TEXT = (
     "effects describe a typical group, one whose random effects are all zero.\n"
     "\n"
     "For 'school', 10 degrees of freedom remain between the groups: the\n"
-    "number of groups less one for each fixed-effects column, the intercept\n"
-    "included, that does not vary within them. The effect of a predictor that\n"
-    "does not vary within these groups, such as 'arm', can be estimated only\n"
-    "from the differences between the groups, so these degrees of freedom\n"
-    "limit its precision.\n"
+    "number of groups less one for each independent combination of the\n"
+    "fixed-effects columns, the intercept included, that does not vary within\n"
+    "them. The effect of a predictor that does not vary within these groups,\n"
+    "such as 'arm', can be estimated only from the differences between the\n"
+    "groups, so these degrees of freedom limit its precision.\n"
     "\n"
     "For the combinations of 'school' and 'class', 22 degrees of freedom\n"
     "remain between the groups: the number of groups less one for each\n"
-    "fixed-effects column, the intercept included, that does not vary within\n"
-    "them.\n"
+    "independent combination of the fixed-effects columns, the intercept\n"
+    "included, that does not vary within them.\n"
     "\n"
     "Random effects of rung 0\n"
     "\n"
@@ -298,8 +298,8 @@ SITE_TEXT = (
     "group, one whose random effects are all zero.\n"
     "\n"
     "For 'school', 7 degrees of freedom remain between the groups: the number\n"
-    "of groups less one for each fixed-effects column, the intercept\n"
-    "included, that does not vary within them.\n"
+    "of groups less one for each independent combination of the fixed-effects\n"
+    "columns, the intercept included, that does not vary within them.\n"
     "\n"
     "Random effects of rung 0\n"
     "\n"
@@ -388,12 +388,13 @@ CROSSED_TEXT = (
     "all zero.\n"
     "\n"
     "For 'subject', 15 degrees of freedom remain between the groups: the\n"
-    "number of groups less one for each fixed-effects column, the intercept\n"
-    "included, that does not vary within them.\n"
+    "number of groups less one for each independent combination of the\n"
+    "fixed-effects columns, the intercept included, that does not vary within\n"
+    "them.\n"
     "\n"
     "For 'item', 11 degrees of freedom remain between the groups: the number\n"
-    "of groups less one for each fixed-effects column, the intercept\n"
-    "included, that does not vary within them.\n"
+    "of groups less one for each independent combination of the fixed-effects\n"
+    "columns, the intercept included, that does not vary within them.\n"
     "\n"
     "Random effects of rung 0\n"
     "\n"
@@ -424,10 +425,10 @@ CROSSED_TEXT = (
     "- Rung 3: the random slope of 'cond' for 'subject' is removed.\n"
     "- Rung 4: the random slope of 'cond' for 'item' is removed.\n"
     "\n"
-    "The declaration names no focal estimand, so no random effect is\n"
-    "protected and no rule chooses between the rungs. The rungs are simpler\n"
-    "models to compare, and every rung keeps the random intercept of each\n"
-    "grouping of rung 0.\n"
+    "The declaration names no focal estimand for this model, so no random\n"
+    "effect is protected and no rule chooses between the rungs. The rungs are\n"
+    "simpler models to compare, and every rung keeps the random intercept of\n"
+    "each grouping of rung 0.\n"
     "\n"
     "Engines\n"
     "\n"
@@ -636,8 +637,7 @@ COND = (
 INTERCEPT_AND_COND = "The model estimates an intercept and the effect of 'cond'."
 BY_DEFAULT = "No family was given, so the plan uses the Gaussian family, the default."
 FROM_DECLARATION = (
-    "No family was given, so the plan takes it from the measurement that the declaration"
-    " gives 'y'."
+    "No family was given, so the plan takes it from the measurement that the declaration gives 'y'."
 )
 SUBJECT_GROUPS = (
     "The observations are grouped by 'subject' (12 groups). Observations in the same group"
@@ -753,10 +753,7 @@ def test_sentences_of_each_family(case: str) -> None:
         + " A random intercept lets "
         + LEVELS[family]
         + " differ between the groups, and a random slope lets the effect of a predictor differ"
-        " between them. "
-        + CORRELATIONS
-        + " "
-        + keeps
+        " between them. " + CORRELATIONS + " " + keeps
     )
 
 
@@ -766,13 +763,13 @@ def test_degrees_of_freedom_of_a_cumulative_model() -> None:
 
     assert paragraph("gaussian") == (
         "For 'subject', 11 degrees of freedom remain between the groups: the number of groups"
-        " less one for each fixed-effects column, the intercept included, that does not vary"
-        " within them."
+        " less one for each independent combination of the fixed-effects columns, the intercept"
+        " included, that does not vary within them."
     )
     assert paragraph("cumulative") == (
         "For 'subject', 11 degrees of freedom remain between the groups: the number of groups"
-        " less one for each fixed-effects column, the thresholds counted as one, that does not"
-        " vary within them."
+        " less one for each independent combination of the fixed-effects columns, the thresholds"
+        " counted as one, that does not vary within them."
     )
 
 
@@ -880,19 +877,20 @@ def test_coding_of_categorical_predictors() -> None:
 
 
 def test_a_model_without_an_intercept() -> None:
-    text = describe(design_plan(layout(), "y ~ 0 + cond + (1 | subject)"))
+    formula = "y ~ 0 + days + cond:days + (1 | subject)"
+    text = describe(design_plan(layout(), formula))
     assert block(text, "The model is").endswith(
-        "The outcome is 'y'. The model has no intercept and estimates the effect of 'cond'. The"
-        " categorical predictor 'cond', with the levels 'a' and 'b', enters the model as one"
-        " column of treatment (dummy) coding with the reference level 'a'."
+        "The outcome is 'y'. The model has no intercept and estimates the effects of 'days' and"
+        " the interaction of 'days' and 'cond'. The categorical predictor 'cond', with the levels"
+        " 'a' and 'b', enters the model as one column of treatment (dummy) coding with the"
+        " reference level 'a'."
     )
     assert block(text, "For 'subject'") == (
         "For 'subject', 12 degrees of freedom remain between the groups: the number of groups"
-        " less one for each fixed-effects column that does not vary within them."
+        " less one for each independent combination of the fixed-effects columns that does not"
+        " vary within them."
     )
-    summed = design_plan(
-        layout(), "y ~ 0 + cond + (1 | subject)", coding={"cond": {"contrast": "sum"}}
-    )
+    summed = design_plan(layout(), formula, coding={"cond": {"contrast": "sum"}})
     assert block(describe(summed), "The model is").endswith(
         "enters the model as one column of sum (effect) coding with the reference level 'a'."
     )
@@ -928,8 +926,8 @@ COUNTS_BLOCKS = [
     ),
     (
         "For 'item', 1 degree of freedom remains between the groups: the number of groups"
-        " less one for each fixed-effects column, the intercept included, that does not vary"
-        " within them."
+        " less one for each independent combination of the fixed-effects columns, the intercept"
+        " included, that does not vary within them."
     ),
 ]
 
@@ -971,17 +969,17 @@ COMBINATION_GROUPS = (
 NESTED_LEFT_OUT = (
     "Rung 0 leaves out the random slope of 'cond' for the combinations of 'subject' and"
     " 'item' and any random effect for the combinations of 'subject', 'item' and 'rep',"
-    " because the design does not hold enough information to estimate them."
+    " because this design cannot determine every parameter of rung 0 with any of them added."
 )
 
 CROSSED_LEFT_OUT = (
     "Rung 0 leaves out any random effect for the combinations of 'subject' and 'item',"
-    " because the design does not hold enough information to estimate it."
+    " because this design cannot determine every parameter of rung 0 with it added."
 )
 
 SLOPE_LEFT_OUT = (
-    "Rung 0 leaves out the random slope of 'cond' for 'subject', because the design does"
-    " not hold enough information to estimate it."
+    "Rung 0 leaves out the random slope of 'cond' for 'subject', because this design cannot"
+    " determine every parameter of rung 0 with it added."
 )
 
 CLASS_CONSTANT = (
@@ -1113,8 +1111,8 @@ NO_REDUCTION_RULE = (
 )
 
 DECLARED_EXPLORATORY = (
-    "The declaration names no focal estimand, so no random effect is protected and no"
-    " rule chooses between the rungs. The rungs are simpler models to compare, and every"
+    "The declaration names no focal estimand for this model, so no random effect is protected"
+    " and no rule chooses between the rungs. The rungs are simpler models to compare, and every"
     " rung keeps the random intercept of each grouping of rung 0."
 )
 
@@ -1293,8 +1291,7 @@ def test_a_binding_without_a_function() -> None:
     assert block(describe_plan(binomial), "An engine") == (
         ENGINES_OPENING
         + " statsmodels 0.15.0 (Python) has no function for the binomial family, so it cannot"
-        " express any rung. "
-        + ENGINES_CLOSING
+        " express any rung. " + ENGINES_CLOSING
     )
     beta = unbound(design_plan(layout(), FORMULA, family="beta"))
     beta = with_r_binding(beta, "lme4", "2.1-0", rungs=[UNAVAILABLE] * len(beta["design"]["rungs"]))

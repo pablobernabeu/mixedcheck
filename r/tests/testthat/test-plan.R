@@ -540,3 +540,380 @@ test_that("a caller's centring replaces the plan's with its members", {
                        coding = list(freq = list(centring = "none")))
   expect_identical(issue$code, "E7310")
 })
+
+test_that("a fixed part whose contrasts would leave columns out gives E7320", {
+  data <- crossed_data()
+  refused <- list(
+    list("0 + cond", "the intercept", "cond", "cond"),
+    list("block/cond", "the term 'cond'", "block", "block:cond"),
+    list("block:cond", "the term 'cond'", "block", "block:cond"),
+    list("cond + cond:freq", "the term 'freq'", "cond", "cond:freq")
+  )
+  for (case in refused) {
+    issue <- plan_issue(data, paste("rt ~", case[[1L]], "+ (1 | subject)"))
+    expect_identical(issue$code, "E7320", info = case[[1L]])
+    expect_match(issue$message, paste("without", case[[2L]], "in the fixed part"), fixed = TRUE)
+    expect_match(issue$message, sprintf("the contrasts of '%s' in the term '%s'", case[[3L]],
+                                        case[[4L]]), fixed = TRUE)
+  }
+  # Predictors that the caller froze have their contrasts already, as in the
+  # model without the main effect of cond against which it is tested.
+  frozen <- list(contrast = "simple", frozen = TRUE)
+  plan <- plan_at_zero(data, "rt ~ block + block:cond + (1 | subject)",
+                       coding = list(block = frozen, cond = frozen))
+  expect_identical(vapply(plan$design$rungs[[1L]]$ir$fixed$columns, function(c) c$name, ""),
+                   c("(Intercept)", "block[y]", "block[z]", "block[y]:cond[b]", "block[z]:cond[b]"))
+  # These formulas keep every dimension under contrasts.
+  for (fixed in c("block * cond", "cond * freq", "freq + freq:cond", "0 + freq + freq:cond")) {
+    expect_null(plan_issue(data, paste("rt ~", fixed, "+ (1 | subject)")), info = fixed)
+  }
+})
+
+test_that("only the focal estimands of the model's outcome protect slopes", {
+  skip_on_cran()
+  data <- crossed_data()
+  data$acc <- NA_real_
+  two_outcomes <- function(...) {
+    declaration(
+      units = list(declare_unit("subject", "subject", role = "participant"),
+                   declare_unit("item", "item", role = "item")),
+      observation = declare_observation(key = c("subject", "item", "rep")),
+      variables = list(rt = declare_variable("outcome", measurement = "continuous"),
+                       acc = declare_variable("outcome", measurement = "binary"),
+                       cond = declare_variable("assigned")),
+      estimands = list(...)
+    )
+  }
+  rt <- declare_estimand("speed", "cond", kind = "total_effect", outcome = "rt")
+  acc <- declare_estimand("accuracy", "block", kind = "total_effect", outcome = "acc")
+  formula <- "rt ~ cond + block + (1 | subject)"
+  both <- plan_at_zero(data, formula, two_outcomes(rt, acc))
+  alone <- plan_at_zero(data, formula, two_outcomes(rt))
+  expect_identical(both$design$protected, alone$design$protected)
+  expect_identical(length(both$design$rungs), length(alone$design$rungs))
+  # An estimand of the other outcome need not be a term of the formula.
+  expect_null(plan_issue(data, "rt ~ cond + (1 | subject)", two_outcomes(rt, acc)))
+  # Without an estimand of the outcome, the ladder is exploratory, and a
+  # warning says so.
+  expect_warning(plan <- plan_at_zero(data, formula, two_outcomes(acc)),
+                 "No focal estimand of the declaration concerns the outcome 'rt'", fixed = TRUE)
+  expect_identical(plan$design$ladder, "exploratory")
+  expect_null(plan$design$protected)
+  expect_match(preregistration_text(plan), "Without a focal estimand for this model, ",
+               fixed = TRUE)
+})
+
+test_that("a variable that only a random slope holds does not enter the plan", {
+  data <- crossed_data()
+  data$order <- seq_len(nrow(data))
+  data$order[data$subject == "s01"] <- NA
+  plain <- plan_at_zero(data, "rt ~ freq + (1 | subject)")
+  for (slope in c("cond", "order", "freq:block")) {
+    formula <- paste0("rt ~ freq + (1 + ", slope, " | subject)")
+    expect_identical(plan_at_zero(data, formula)$design_plan_hash, plain$design_plan_hash)
+  }
+  coded <- plan_at_zero(data, "rt ~ freq + (1 + cond | subject)",
+                        coding = list(cond = list(contrast = "sum")))
+  expect_identical(coded$design_plan_hash, plain$design_plan_hash)
+  # The formula is still checked as written.
+  expect_identical(plan_issue(data, "rt ~ freq + (1 + ordr | subject)")$code, "E6051")
+})
+
+test_that("log() accepts an outcome without values, whatever its type", {
+  data <- crossed_data()
+  numeric <- plan_at_zero(data, "log(rt) ~ cond + (1 | subject)")
+  data$rt <- NA
+  expect_identical(plan_at_zero(data, "log(rt) ~ cond + (1 | subject)")$design_plan_hash,
+                   numeric$design_plan_hash)
+  data$rt <- NA_character_
+  expect_identical(plan_at_zero(data, "log(rt) ~ cond + (1 | subject)")$design_plan_hash,
+                   numeric$design_plan_hash)
+  # A predictor or an offset without values stays an error, as does text.
+  data$none <- NA
+  expect_identical(plan_issue(data, "rt ~ cond + offset(log(none)) + (1 | subject)")$code, "E6052")
+  data$rt[1L] <- "fast"
+  expect_identical(plan_issue(data, "log(rt) ~ cond + (1 | subject)")$code, "E6052")
+})
+
+test_that("a protected slope refused for levels without rows names them", {
+  data <- crossed_data()
+  declared <- crossed_declaration()
+  types <- c(item = "string", subject = "string", rep = "number", cond = "string",
+             freq = "number", block = "string", rt = "number")
+  declared$table <- list(fields = unname(Map(function(n, t) list(name = n, type = t),
+                                             names(types), types)))
+  declared$table$fields[[4L]]$categories <- list("a", "b", "filler")
+  for (contrast in c("treatment", "sum", "simple")) {
+    issue <- plan_issue(data, "rt ~ cond + (1 | subject)", validate_declaration(declared),
+                        coding = list(cond = list(contrast = contrast)))
+    expect_identical(issue$code, "E7311")
+    expect_match(issue$message, "because the category 'filler' of 'cond' has no rows: drop it.",
+                 fixed = TRUE)
+  }
+  # A combination without rows, under a declaration of the interaction.
+  data <- data[!(data$cond == "b" & data$block == "y"), ]
+  declared <- crossed_declaration()
+  declared$estimands[[1L]]$term <- "cond:block"
+  for (contrast in c("treatment", "sum")) {
+    issue <- plan_issue(data, "rt ~ cond * block + (1 | subject)", declared,
+                        coding = list(cond = list(contrast = contrast)))
+    expect_identical(issue$code, "E7311")
+    expect_match(issue$message, paste("because no row combines 'b' of 'cond' with 'y' of 'block':",
+                                      "recode the combinations of levels that have rows as one",
+                                      "factor."), fixed = TRUE)
+  }
+  # Rows that the table has, but the design sample has not.
+  data <- crossed_data()
+  data$freq[data$cond == "b"] <- NA
+  issue <- plan_issue(data, "rt ~ block + cond + freq + (1 | subject)", crossed_declaration())
+  expect_identical(issue$code, "E7322")
+  expect_match(issue$message, "0 in every row of the design sample", fixed = TRUE)
+  declared <- crossed_declaration()
+  declared$estimands[[1L]]$term <- "cond:block"
+  data <- crossed_data()
+  data$cond[data$rep == 1] <- "c"
+  data$freq[data$cond == "c"] <- NA
+  issue <- plan_issue(data, "rt ~ cond + freq + (1 | subject)", crossed_declaration())
+  expect_identical(issue$code, "E7311")
+  expect_match(issue$message,
+               "because every row of the category 'c' of 'cond' lacks a value of 'freq'.",
+               fixed = TRUE)
+  data <- crossed_data()
+  data$freq[data$cond == "b" & data$block == "y"] <- NA
+  issue <- plan_issue(data, "rt ~ freq + cond * block + (1 | subject)", declared)
+  expect_identical(issue$code, "E7311")
+  expect_match(issue$message, paste("because every row that combines 'b' of 'cond' with 'y' of",
+                                    "'block' lacks a value of 'freq'."), fixed = TRUE)
+})
+
+test_that("a declared level decides for a unit written with '/' as for its own column", {
+  skip_on_cran()
+  data <- expand.grid(pupil = 1:8, class = 1:4, school = 1:6)
+  data$class <- sprintf("s%dc%d", data$school, data$class)
+  data$arm <- ifelse(match(data$class, unique(data$class)) %% 2 == 0, "new", "usual")
+  # Miscoded rows, more than the parameter agreement allows.
+  data$arm[c(1, 2, 90, 91)] <- "new"
+  data$arm[c(9, 10)] <- "usual"
+  data$score <- NA_real_
+  declared <- declaration(
+    units = list(declare_unit("school", "school"),
+                 declare_unit("class", "class", nested_in = "school", id_scope = "global")),
+    variables = list(score = declare_variable("outcome", measurement = "continuous"),
+                     arm = declare_variable("assigned")),
+    assignment = list(declare_assignment("arm", "class", randomised = TRUE, level = "between_unit"))
+  )
+  ceiling <- function(random) {
+    expect_warning(plan <- plan_at_zero(data, paste("score ~ arm +", random), declared),
+                   "'between_unit', but it varies within the members", fixed = TRUE)
+    vapply(plan$ceiling$ir$random, function(term) length(term$columns), 0L)
+  }
+  expect_identical(ceiling("(1 | school) + (1 | class)"), c(2L, 1L))
+  expect_identical(ceiling("(1 | school/class)"), c(2L, 1L))
+})
+
+# The lines of the preregistration text of a plan.
+plan_text_lines <- function(plan) strsplit(preregistration_text(plan), "\n", fixed = TRUE)[[1L]]
+
+test_that("the texts name the centring and the sample columns, which no formula writes", {
+  data <- crossed_data()
+  data$vocab <- as.numeric(match(data$subject, unique(data$subject)))
+  data$vocab[1:2] <- NA
+  formula <- "rt ~ freq + (1 + freq | subject)"
+  written <- function(plan) grep("^(Centring|Sample)", plan_text_lines(plan), value = TRUE)
+  expect_length(written(plan_at_zero(data, formula)), 0L)
+  centred <- plan_at_zero(data, formula, sample_columns = "vocab",
+                          coding = list(freq = list(centring = "mean")))
+  expect_identical(written(centred), c(
+    paste("Centring of 'freq': at its mean over the design sample, rounded to 6 significant",
+          "digits, in every formula below."),
+    paste("Sample: every rung leaves out the rows with a missing value in 'vocab', which rung 0",
+          "does not read.")
+  ))
+  text <- gsub("\n", " ", describe_plan(centred), fixed = TRUE)
+  expect_match(text, paste("The numeric predictor 'freq' is centred at its mean over the design",
+                           "sample, rounded to 6 significant digits, so that 0 stands for that",
+                           "value."), fixed = TRUE)
+  expect_match(text, paste("Every model of the plan leaves out the observations with a missing",
+                           "value in 'vocab', which rung 0 does not use."), fixed = TRUE)
+  fixed <- plan_at_zero(data, formula, coding = list(freq = list(centring = "value", value = "2.5")))
+  expect_identical(written(fixed), "Centring of 'freq': at 2.5, in every formula below.")
+})
+
+test_that("the preregistration text names the trials and the event level", {
+  data <- subject_data()
+  data$hits <- 1
+  data$tries <- 10
+  response <- function(plan) grep("^Response", plan_text_lines(plan), value = TRUE)
+  trials <- declaration(units = list(declare_unit("subject", "subject")), variables = list(
+    hits = declare_variable("outcome", measurement = "binomial", trials = "tries")))
+  expect_identical(
+    response(plan_at_zero(data, "hits ~ cond + (1 | subject)", trials)),
+    "Response: 'hits' counts the events out of the trials in 'tries', which no formula below writes."
+  )
+  data$ans <- rep(c("yes", "no"), length.out = nrow(data))
+  event <- function(level) {
+    plan_at_zero(data, "ans ~ cond + (1 | subject)", binary_declaration("ans", level))
+  }
+  expect_identical(response(event("yes")),
+                   "Response: 'yes' is the modelled event of 'ans', which no formula below writes.")
+  expect_identical(response(event("no")),
+                   "Response: 'no' is the modelled event of 'ans', which no formula below writes.")
+  expect_length(response(plan_at_zero(data, "tries ~ cond + (1 | subject)")), 0L)
+})
+
+test_that("a ladder of one rung has no other rung to select or report", {
+  data <- expand.grid(trial = 1:9, id = 1:20)
+  data$grp <- ifelse(data$id %% 2 == 0, "old", "young")
+  data$id <- sprintf("p%02d", data$id)
+  data$rt <- NA_real_
+  declared <- declaration(
+    units = list(declare_unit("id", "id", role = "participant")),
+    observation = declare_observation(key = c("id", "trial")),
+    features = "observational",
+    variables = list(rt = declare_variable("outcome", measurement = "continuous")),
+    estimands = list(declare_estimand("age", "grp", kind = "association"))
+  )
+  plan <- plan_at_zero(data, "rt ~ grp + (1 | id)", declared)
+  expect_length(plan$design$rungs, 1L)
+  text <- preregistration_text(plan)
+  expect_match(text, paste("The ladder has one rung, so the confirmatory model is rung 0 and the",
+                           "stopping rule localised_backoff, version 1, has no other to select."),
+               fixed = TRUE)
+  expect_no_match(text, "sensitivity analyses", fixed = TRUE)
+})
+
+test_that("a step to complex random intercepts names the factor whose slope it replaces", {
+  data <- expand.grid(rep = 1:6, accent = c("a", "b", "c", "d"), who = 1:18,
+                      stringsAsFactors = FALSE)
+  data$dur <- (data$rep * 7 + data$who * 3) %% 11
+  data$who <- sprintf("w%02d", data$who)
+  data$rt <- NA_real_
+  lines <- plan_text_lines(plan_at_zero(data, "rt ~ accent + dur + (1 | who)"))
+  expect_match(grep("^Rung 1", lines, value = TRUE), paste(
+    "replacing the slope of 'accent' in '1 + accent + dur | who' by complex random intercepts,",
+    "which restrict the correlations between the levels of 'accent' to be non-negative"
+  ), fixed = TRUE)
+})
+
+test_that("a slope lost beside another random term is refused with that term's factor", {
+  data <- expand.grid(rep = 1:6, cond = c("a", "b", "c"), subject = 1:16, stringsAsFactors = FALSE)
+  data$subject <- sprintf("s%02d", data$subject)
+  data$rt <- NA_real_
+  declared <- function(estimands = NULL) {
+    declaration(
+      units = list(declare_unit("subject", "subject", role = "participant")),
+      observation = declare_observation(key = c("subject", "cond", "rep")),
+      variables = list(rt = declare_variable("outcome", measurement = "continuous"),
+                       cond = declare_variable("assigned")),
+      estimands = estimands
+    )
+  }
+  formula <- "rt ~ cond + (1 | subject) + (1 | subject:cond)"
+  focal <- list(declare_estimand("effect", "cond", kind = "total_effect"))
+  issue <- plan_issue(data, formula, declared(focal))
+  expect_identical(issue$code, "E7311")
+  expect_match(issue$message, paste0("the design identifies it only without the random effects of ",
+                                     "'subject:cond'"), fixed = TRUE)
+  # Without a focal estimand, the description states the budget of the finer
+  # groups, 48 - 3, and that 'cond' is compared within the subjects.
+  text <- gsub("\n", " ", describe_plan(plan_at_zero(data, formula, declared())), fixed = TRUE)
+  expect_match(text, "45 degrees of freedom remain between the groups", fixed = TRUE)
+  expect_match(text, paste("The effect of 'cond', which does not vary within these groups but",
+                           "varies within those of 'subject', has fewer degrees of freedom than",
+                           "these."), fixed = TRUE)
+  expect_match(text, "because this design cannot determine every parameter", fixed = TRUE)
+})
+
+test_that("cluster_robust_cr2 needs a linear mixed model and names its clusters", {
+  data <- school_data()
+  formula <- "y ~ arm + (1 | school/class)"
+  plan <- plan_at_zero(data, formula, school_declaration(), terminal = "cluster_robust_cr2")
+  expect_match(preregistration_text(plan), paste("CR2 cluster-robust inference, clustered on",
+                                                 "'school', which is engine-specific"),
+               fixed = TRUE)
+  issue <- plan_issue(data, formula, school_declaration(), family = "gamma",
+                      terminal = "cluster_robust_cr2")
+  expect_identical(issue$code, "E7321")
+})
+
+test_that("a run bound to a plan has the family of the plan", {
+  data <- subject_data()
+  data$acc <- rep(c(1, 0, 1, 1, 0), length.out = nrow(data))
+  formula <- "acc ~ cond + (1 | subject)"
+  plan <- plan_at_zero(data, formula, family = "binomial")
+  rung <- plan_text_lines(plan)
+  rung <- sub("^Rung 0: (.*) \\([a-z_ ]*\\)\\.$", "\\1", grep("^Rung 0", rung, value = TRUE)[1L])
+  bound <- audit_at_zero(data, rung, plan = plan)
+  expect_identical(bound$document$inputs$model$family_class, "bernoulli")
+  issue <- audit_issue(data, rung, family = "poisson", plan = plan)
+  expect_identical(issue$code, "E7310")
+  expect_match(issue$message, "its family differs", fixed = TRUE)
+})
+
+test_that("fixed-effects columns that the engines leave out are named", {
+  data <- school_data()
+  data$region <- ifelse(data$school %in% c("s1", "s2"), "north", "south")
+  data$place <- paste("the", data$region)
+  expect_warning(
+    plan <- design_plan(data, "y ~ region + place + (1 | school)"),
+    paste("The engines fit every rung without the columns of the fixed part that are 0 in every",
+          "row of the design sample or depend on earlier columns, and the coefficients of any",
+          "columns on which they depend include their effects. Columns left out:",
+          "'place[the south]'."),
+    fixed = TRUE
+  )
+  expect_length(plan$design$rungs[[1L]]$ir$fixed$columns, 3L)
+  # A focal term that the others determine, whatever the order of the formula.
+  for (fixed in c("class + arm", "arm + class")) {
+    issue <- plan_issue(data, paste("y ~", fixed, "+ (1 | school) + (1 | class)"),
+                        school_declaration())
+    expect_identical(issue$code, "E7322")
+    expect_match(issue$message, "cannot separate the focal term 'arm' from the other fixed effects",
+                 fixed = TRUE)
+  }
+  # A factor of which the others determine one column.
+  data <- crossed_data()
+  data$type <- ifelse(data$cond == "b" & data$rep == 1, "c", data$cond)
+  declared <- crossed_declaration()
+  declared$estimands[[1L]]$term <- "type"
+  expect_warning(design_plan(data, "rt ~ type + cond + (1 | subject)", declared),
+                 "depend on the other fixed effects: 'type'. Columns left out: 'cond[b]'.",
+                 fixed = TRUE)
+  # An arm that loses every row to a missing covariate gives a column of 0,
+  # which no other effect determines.
+  schools <- school_data()
+  schools$arm <- c("control", "mentoring", "tutoring")[as.integer(substr(schools$class, 2, 3)) %%
+                                                         3 + 1]
+  schools$base <- ifelse(schools$arm == "tutoring", NA, seq_len(nrow(schools)) %% 7)
+  expect_warning(design_plan(schools, "y ~ arm + base + (1 | class)", school_declaration()),
+                 paste("that are 0 in every row or depend on the other fixed effects: 'arm'.",
+                       "Columns left out: 'arm[tutoring]'."), fixed = TRUE)
+  # The main effects of an incomplete factorial are not refused.
+  data <- data[!(data$cond == "b" & data$block == "y"), ]
+  expect_warning(design_plan(data, "rt ~ cond * block + (1 | subject)", crossed_declaration()),
+                 "effects. Columns left out: 'cond[b]:block[y]'.", fixed = TRUE)
+})
+
+test_that("the budget of classes with unique labels is not that of an effect within schools", {
+  # Twelve schools, whose number the privacy filter shows.
+  data <- rbind(school_data(), school_data())
+  second <- rep(c("", "b"), each = nrow(data) / 2)
+  data$school <- paste0(data$school, second)
+  data$class <- paste0(data$class, second)
+  data$region <- ifelse(second == "b", "north", "south")
+  text <- function(formula) {
+    gsub("\n", " ", describe_plan(plan_at_zero(data, formula)), fixed = TRUE)
+  }
+  expect_match(text("y ~ arm + (1 | school) + (1 | class)"),
+               paste("so these degrees of freedom limit its precision. If these groups lie within",
+                     "those of 'school', it has fewer degrees of freedom than these."), fixed = TRUE)
+  expect_match(text("y ~ arm + region + (1 | school) + (1 | class)"),
+               paste("such as 'arm' and 'region', can be estimated only from the differences",
+                     "between the groups, so these degrees of freedom limit their precision. If",
+                     "these groups lie within those of 'school', they have fewer degrees of",
+                     "freedom than these."), fixed = TRUE)
+  # Schools do not lie within classes, of which there are more.
+  region <- text("y ~ region + (1 | school) + (1 | class)")
+  expect_length(gregexpr("If these groups lie within", region, fixed = TRUE)[[1L]], 1L)
+  expect_match(region, "If these groups lie within those of 'school', it has fewer", fixed = TRUE)
+})

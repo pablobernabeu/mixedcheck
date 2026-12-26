@@ -15,6 +15,7 @@ import math
 from importlib.resources import as_file
 from typing import Any
 
+import pytest
 from corpus_helpers import (
     capture,
     corpus_cases,
@@ -118,6 +119,8 @@ def expect_samples(frame: Any, case: dict[str, Any], label: str) -> None:
     assert samples["analysis_sample"].tolist() == expected["analysis_sample"], f"{label} analysis"
 
 
+# One case holds two texts of one number, which give a warning.
+@pytest.mark.filterwarnings("ignore:.*are read as the same number:UserWarning")
 @parametrize_cases("tables", *TABLE_FILES)
 def test_table_corpus(case, tmp_path):
     result = read_case(case, tmp_path)

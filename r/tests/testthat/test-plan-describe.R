@@ -248,16 +248,16 @@ cluster_text <- c(
     "effects describe a typical group, one whose random effects are all zero.",
     "",
     "For 'school', 10 degrees of freedom remain between the groups: the",
-    "number of groups less one for each fixed-effects column, the intercept",
-    "included, that does not vary within them. The effect of a predictor that",
-    "does not vary within these groups, such as 'arm', can be estimated only",
-    "from the differences between the groups, so these degrees of freedom",
-    "limit its precision.",
+    "number of groups less one for each independent combination of the",
+    "fixed-effects columns, the intercept included, that does not vary within",
+    "them. The effect of a predictor that does not vary within these groups,",
+    "such as 'arm', can be estimated only from the differences between the",
+    "groups, so these degrees of freedom limit its precision.",
     "",
     "For the combinations of 'school' and 'class', 22 degrees of freedom",
     "remain between the groups: the number of groups less one for each",
-    "fixed-effects column, the intercept included, that does not vary within",
-    "them.",
+    "independent combination of the fixed-effects columns, the intercept",
+    "included, that does not vary within them.",
     "",
     "Random effects of rung 0",
     "",
@@ -357,8 +357,8 @@ site_text <- c(
     "group, one whose random effects are all zero.",
     "",
     "For 'school', 7 degrees of freedom remain between the groups: the number",
-    "of groups less one for each fixed-effects column, the intercept",
-    "included, that does not vary within them.",
+    "of groups less one for each independent combination of the fixed-effects",
+    "columns, the intercept included, that does not vary within them.",
     "",
     "Random effects of rung 0",
     "",
@@ -446,12 +446,13 @@ crossed_text <- c(
     "all zero.",
     "",
     "For 'subject', 15 degrees of freedom remain between the groups: the",
-    "number of groups less one for each fixed-effects column, the intercept",
-    "included, that does not vary within them.",
+    "number of groups less one for each independent combination of the",
+    "fixed-effects columns, the intercept included, that does not vary within",
+    "them.",
     "",
     "For 'item', 11 degrees of freedom remain between the groups: the number",
-    "of groups less one for each fixed-effects column, the intercept",
-    "included, that does not vary within them.",
+    "of groups less one for each independent combination of the fixed-effects",
+    "columns, the intercept included, that does not vary within them.",
     "",
     "Random effects of rung 0",
     "",
@@ -482,10 +483,10 @@ crossed_text <- c(
     "- Rung 3: the random slope of 'cond' for 'subject' is removed.",
     "- Rung 4: the random slope of 'cond' for 'item' is removed.",
     "",
-    "The declaration names no focal estimand, so no random effect is",
-    "protected and no rule chooses between the rungs. The rungs are simpler",
-    "models to compare, and every rung keeps the random intercept of each",
-    "grouping of rung 0.",
+    "The declaration names no focal estimand for this model, so no random",
+    "effect is protected and no rule chooses between the rungs. The rungs are",
+    "simpler models to compare, and every rung keeps the random intercept of",
+    "each grouping of rung 0.",
     "",
     "Engines",
     "",
@@ -852,12 +853,12 @@ test_that("the degrees of freedom of a cumulative model count its thresholds as 
   }
   expect_identical(df_paragraph("gaussian"), paste(
     "For 'subject', 11 degrees of freedom remain between the groups: the number of groups",
-    "less one for each fixed-effects column, the intercept included, that does not vary",
-    "within them."))
+    "less one for each independent combination of the fixed-effects columns, the intercept",
+    "included, that does not vary within them."))
   expect_identical(df_paragraph("cumulative"), paste(
     "For 'subject', 11 degrees of freedom remain between the groups: the number of groups",
-    "less one for each fixed-effects column, the thresholds counted as one, that does not",
-    "vary within them."))
+    "less one for each independent combination of the fixed-effects columns, the thresholds",
+    "counted as one, that does not vary within them."))
 })
 
 test_that("the outcome and the fixed effects are stated", {
@@ -942,15 +943,18 @@ test_that("the coding of each categorical predictor is stated", {
 
 test_that("a model without an intercept is stated as such", {
   skip_on_cran()
-  text <- describe_unbound(plan_at_zero(layout_data(), "y ~ 0 + cond + (1 | subject)"))
+  formula <- "y ~ 0 + days + cond:days + (1 | subject)"
+  text <- describe_unbound(plan_at_zero(layout_data(), formula))
   expect_true(endsWith(description_block(text, "The model is"), paste(
-    "The outcome is 'y'. The model has no intercept and estimates the effect of 'cond'. The",
-    "categorical predictor 'cond', with the levels 'a' and 'b', enters the model as one",
-    "column of treatment (dummy) coding with the reference level 'a'.")))
+    "The outcome is 'y'. The model has no intercept and estimates the effects of 'days' and",
+    "the interaction of 'days' and 'cond'. The categorical predictor 'cond', with the levels",
+    "'a' and 'b', enters the model as one column of treatment (dummy) coding with the",
+    "reference level 'a'.")))
   expect_identical(description_block(text, "For 'subject'"), paste(
     "For 'subject', 12 degrees of freedom remain between the groups: the number of groups",
-    "less one for each fixed-effects column that does not vary within them."))
-  summed <- plan_at_zero(layout_data(), "y ~ 0 + cond + (1 | subject)",
+    "less one for each independent combination of the fixed-effects columns that does not",
+    "vary within them."))
+  summed <- plan_at_zero(layout_data(), formula,
                          coding = list(cond = list(contrast = "sum")))
   expect_true(endsWith(description_block(describe_unbound(summed), "The model is"), paste(
     "enters the model as one column of sum (effect) coding with the reference level",
@@ -987,8 +991,8 @@ counts_blocks <- c(
   ),
   paste(
     "For 'item', 1 degree of freedom remains between the groups: the number of groups",
-    "less one for each fixed-effects column, the intercept included, that does not vary",
-    "within them."
+    "less one for each independent combination of the fixed-effects columns, the intercept",
+    "included, that does not vary within them."
   )
 )
 
@@ -1030,17 +1034,17 @@ combination_groups <- paste(
 nested_left_out <- paste(
   "Rung 0 leaves out the random slope of 'cond' for the combinations of 'subject' and",
   "'item' and any random effect for the combinations of 'subject', 'item' and 'rep',",
-  "because the design does not hold enough information to estimate them."
+  "because this design cannot determine every parameter of rung 0 with any of them added."
 )
 
 crossed_left_out <- paste(
   "Rung 0 leaves out any random effect for the combinations of 'subject' and 'item',",
-  "because the design does not hold enough information to estimate it."
+  "because this design cannot determine every parameter of rung 0 with it added."
 )
 
 slope_left_out <- paste(
-  "Rung 0 leaves out the random slope of 'cond' for 'subject', because the design does",
-  "not hold enough information to estimate it."
+  "Rung 0 leaves out the random slope of 'cond' for 'subject', because this design cannot",
+  "determine every parameter of rung 0 with it added."
 )
 
 class_constant <- paste(
@@ -1179,21 +1183,21 @@ cr2_rule <- paste(
   "and otherwise it keeps the rung. It never moves past the protected rung. How well",
   "the rule works is known only from simulations until its validation study has run. If",
   "even the protected rung cannot be estimated, the analysis instead uses",
-  "cluster-robust standard errors with the small-sample correction called CR2, which",
-  "allow for observations in the same group being alike, and which the R package",
-  "clubSandwich computes."
+  "cluster-robust standard errors with the small-sample correction called CR2, clustered",
+  "on 'school', which allow for observations in the same group being alike, and which",
+  "the R package clubSandwich computes."
 )
 
 cr2_one_rung <- paste(
   "The confirmatory analysis uses rung 0. If it cannot be estimated, the analysis",
   "instead uses cluster-robust standard errors with the small-sample correction called",
-  "CR2, which allow for observations in the same group being alike, and which the R",
-  "package clubSandwich computes."
+  "CR2, clustered on 'group', which allow for observations in the same group being",
+  "alike, and which the R package clubSandwich computes."
 )
 
 declared_exploratory <- paste(
-  "The declaration names no focal estimand, so no random effect is protected and no",
-  "rule chooses between the rungs. The rungs are simpler models to compare, and every",
+  "The declaration names no focal estimand for this model, so no random effect is protected",
+  "and no rule chooses between the rungs. The rungs are simpler models to compare, and every",
   "rung keeps the random intercept of each grouping of rung 0."
 )
 

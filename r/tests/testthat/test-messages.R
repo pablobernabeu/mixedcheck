@@ -106,3 +106,14 @@ test_that("a positive real whose rounding has only zeros renders as under the sm
     "The outcome has 1 event and 20 non-events, or under 0.1 minority events per fixed-effects column."
   )
 })
+
+test_that("a long list of names ends with the number of those left out", {
+  names <- sprintf("name%04d", 1:300)
+  text <- mixedcheck:::names_text(names)
+  # Each quoted name has 10 characters, so 167 names joined by ', ' have 2,002.
+  expect_identical(text, paste0("'", paste(names[1:166], collapse = "', '"), "' and 134 more"))
+  expect_identical(mixedcheck:::names_text(names[1:166]),
+                   paste0("'", paste(names[1:165], collapse = "', '"), "' and 'name0166'"))
+  long <- strrep("x", 3000)
+  expect_identical(mixedcheck:::names_text(c(long, "y")), paste0("'", long, "' and 1 more"))
+})

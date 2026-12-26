@@ -520,3 +520,15 @@ test_that("the text of a plot is ASCII", {
   expect_identical(factor, paste0("`", name, "`"))
   expect_identical(mixedcheck:::plot_factor_label(plan, factor), "<U+00E9>l<U+00E8>ve (12 groups)")
 })
+
+test_that("a factor that the formula writes beside its parent has one row for each rung", {
+  data <- expand.grid(rep = 1:5, scene = c("a", "b", "c", "d"), rater = 1:16,
+                      stringsAsFactors = FALSE)
+  data$z <- (data$rep * 7 + data$rater * 3) %% 11
+  data$rater <- sprintf("r%02d", data$rater)
+  data$score <- NA_real_
+  plan <- plot_plan_at_zero(data, "score ~ scene + z + (1 | rater) + (1 | rater:scene)")
+  cells <- mixedcheck:::plan_plot_cells(plan, "ladder")$cells
+  expect_identical(anyDuplicated(cell_text(cells, "rung", "factor", "term")), 0L)
+  expect_length(cells, 4L * length(plan$design$rungs))
+})

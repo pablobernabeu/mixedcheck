@@ -485,3 +485,37 @@ test_that("a table of 10,000 rows and 12 columns is read in seconds", {
   expect_identical(table$note[1L], "a, \"b\"")
   expect_identical(sum(is.na(table$x2)), 200L)
 })
+
+test_that("two texts of one number give a warning in a column without a declared type", {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path))
+  writeLines(c("section,x,y", "3.1,0.00,1", "3.10,-0.00,2", "3.2,NaN,3", "3.20,nan,4"), path)
+  expect_warning(table <- read_table(path), paste0(
+    "The column 'section' of the file holds different texts that are read as the same number, as ",
+    "'3.1' and '3.10' would be. If they are labels, give the column the type 'string'"),
+    fixed = TRUE)
+  expect_identical(table$section, c(3.1, 3.1, 3.2, 3.2))
+  declared <- list(vocabulary = "0.1.0", table = list(fields = list(
+    list(name = "section", type = "string"), list(name = "x", type = "number"),
+    list(name = "y", type = "number"))))
+  expect_silent(table <- read_table(path, declared))
+  expect_identical(table$section, c("3.1", "3.10", "3.2", "3.20"))
+})
+
+test_that("a missing value written as another number gives a warning", {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path))
+  writeLines(c("pre,y", "10.0,1", "-99.0,2", ",3", "-99,4"), path)
+  declared <- function(...) {
+    list(vocabulary = "0.1.0", table = list(fields = list(
+      list(name = "pre", type = "number", missingValues = list("", ...)),
+      list(name = "y", type = "number"))))
+  }
+  expect_warning(table <- read_table(path, declared("-99")), paste0(
+    "The column 'pre' of the file holds '-99.0', which is read as a number, although it equals ",
+    "the declared missing value '-99'. Add '-99.0' to the missing values of the column if it ",
+    "stands for one."), fixed = TRUE)
+  expect_identical(table$pre, c(10, -99, NA, NA))
+  expect_silent(table <- read_table(path, declared("-99", "-99.0")))
+  expect_identical(table$pre, c(10, NA, NA, NA))
+})

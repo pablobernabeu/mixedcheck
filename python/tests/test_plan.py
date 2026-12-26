@@ -567,3 +567,429 @@ def test_caller_centring_replaces_plan_centring() -> None:
             key=AUDIT_KEY,
         )
     assert raised.value.issues[0]["code"] == "E7310"
+
+
+def test_a_fixed_part_whose_contrasts_would_leave_columns_out() -> None:
+    data = crossed_data()
+    for fixed, missing, variable, term in (
+        ("0 + cond", "the intercept", "cond", "cond"),
+        ("block/cond", "the term 'cond'", "block", "block:cond"),
+        ("block:cond", "the term 'cond'", "block", "block:cond"),
+        ("cond + cond:freq", "the term 'freq'", "cond", "cond:freq"),
+    ):
+        found = issue(data, f"rt ~ {fixed} + (1 | subject)")
+        assert found["code"] == "E7320", fixed
+        assert f"without {missing} in the fixed part" in found["message"], fixed
+        assert f"the contrasts of '{variable}' in the term '{term}'" in found["message"], fixed
+    # Predictors that the caller froze have their contrasts already, as in the
+    # model without the main effect of cond against which it is tested.
+    frozen = {"contrast": "simple", "frozen": True}
+    plan = design_plan(
+        data,
+        "rt ~ block + block:cond + (1 | subject)",
+        coding={"block": frozen, "cond": frozen},
+    )
+    assert [c["name"] for c in plan["design"]["rungs"][0]["ir"]["fixed"]["columns"]] == [
+        "(Intercept)",
+        "block[y]",
+        "block[z]",
+        "block[y]:cond[b]",
+        "block[z]:cond[b]",
+    ]
+    # These formulas keep every dimension under contrasts.
+    for fixed in ("block * cond", "cond * freq", "freq + freq:cond", "0 + freq + freq:cond"):
+        design_plan(data, f"rt ~ {fixed} + (1 | subject)")
+
+
+def test_only_the_focal_estimands_of_the_outcome_protect_slopes() -> None:
+    data = crossed_data()
+    data["acc"] = float("nan")
+
+    def two_outcomes(*estimands: Any) -> Any:
+        return declaration(
+            units=[
+                declare_unit("subject", ["subject"], role="participant"),
+                declare_unit("item", ["item"], role="item"),
+            ],
+            observation=declare_observation(key=["subject", "item", "rep"]),
+            variables={
+                "rt": declare_variable("outcome", measurement="continuous"),
+                "acc": declare_variable("outcome", measurement="binary"),
+                "cond": declare_variable("assigned"),
+            },
+            estimands=list(estimands),
+        )
+
+    rt = declare_estimand("speed", "cond", kind="total_effect", outcome="rt")
+    acc = declare_estimand("accuracy", "block", kind="total_effect", outcome="acc")
+    formula = "rt ~ cond + block + (1 | subject)"
+    both = design_plan(data, formula, two_outcomes(rt, acc))
+    alone = design_plan(data, formula, two_outcomes(rt))
+    assert both["design"]["protected"] == alone["design"]["protected"]
+    assert len(both["design"]["rungs"]) == len(alone["design"]["rungs"])
+    # An estimand of the other outcome need not be a term of the formula.
+    design_plan(data, "rt ~ cond + (1 | subject)", two_outcomes(rt, acc))
+    # Without an estimand of the outcome, the ladder is exploratory, and a
+    # warning says so.
+    with pytest.warns(UserWarning, match="No focal estimand .* concerns the outcome 'rt'"):
+        plan = design_plan(data, formula, two_outcomes(acc))
+    assert plan["design"]["ladder"] == "exploratory"
+    assert "protected" not in plan["design"]
+    assert "Without a focal estimand for this model, " in preregistration_text(plan)
+
+
+def test_a_variable_that_only_a_random_slope_holds_does_not_enter_the_plan() -> None:
+    data = crossed_data()
+    data["order"] = pd.Series(range(len(data)), dtype="Int64").mask(data["subject"] == "s01")
+    plain = design_plan(data, "rt ~ freq + (1 | subject)")["design_plan_hash"]
+    for slope in ("cond", "order", "freq:block"):
+        plan = design_plan(data, f"rt ~ freq + (1 + {slope} | subject)")
+        assert plan["design_plan_hash"] == plain, slope
+    coded = design_plan(
+        data, "rt ~ freq + (1 + cond | subject)", coding={"cond": {"contrast": "sum"}}
+    )
+    assert coded["design_plan_hash"] == plain
+    # The formula is still checked as written.
+    assert issue(data, "rt ~ freq + (1 + ordr | subject)")["code"] == "E6051"
+
+
+def test_log_accepts_an_outcome_without_values_whatever_its_type() -> None:
+    data = crossed_data()
+    formula = "log(rt) ~ cond + (1 | subject)"
+    numeric = design_plan(data, formula)["design_plan_hash"]
+    data["rt"] = None
+    assert design_plan(data, formula)["design_plan_hash"] == numeric
+    data["rt"] = pd.Series([None] * len(data), dtype="string")
+    assert design_plan(data, formula)["design_plan_hash"] == numeric
+    # A predictor or an offset without values stays an error, as does text.
+    data["none"] = None
+    assert issue(data, "rt ~ cond + offset(log(none)) + (1 | subject)")["code"] == "E6052"
+    data.loc[0, "rt"] = "fast"
+    assert issue(data, formula)["code"] == "E6052"
+
+
+def test_a_protected_slope_refused_for_levels_without_rows_names_them() -> None:
+    declared = crossed_declaration()
+    types = {"item": "string", "subject": "string", "rep": "number", "cond": "string"}
+    types.update({"freq": "number", "block": "string", "rt": "number"})
+    fields: list[dict[str, Any]] = [{"name": n, "type": t} for n, t in types.items()]
+    fields[3]["categories"] = ["a", "b", "filler"]
+    declared["table"] = {"fields": fields}
+    for contrast in ("treatment", "sum", "simple"):
+        coding = {"cond": {"contrast": contrast}}
+        found = issue(crossed_data(), "rt ~ cond + (1 | subject)", declared, coding=coding)
+        assert found["code"] == "E7311"
+        assert "because the category 'filler' of 'cond' has no rows: drop it." in found["message"]
+    # A combination without rows, under a declaration of the interaction.
+    data = crossed_data()
+    data = data[~((data["cond"] == "b") & (data["block"] == "y"))]
+    declared = crossed_declaration()
+    declared["estimands"][0]["term"] = "cond:block"
+    for contrast in ("treatment", "sum"):
+        coding = {"cond": {"contrast": contrast}}
+        found = issue(data, "rt ~ cond * block + (1 | subject)", declared, coding=coding)
+        assert found["code"] == "E7311"
+        assert (
+            "because no row combines 'b' of 'cond' with 'y' of 'block': recode the combinations"
+            " of levels that have rows as one factor."
+        ) in found["message"]
+    # Rows that the table has, but the design sample has not.
+    data = crossed_data()
+    data["freq"] = data["freq"].astype("Float64").mask(data["cond"] == "b")
+    found = issue(data, "rt ~ block + cond + freq + (1 | subject)", crossed_declaration())
+    assert found["code"] == "E7322"
+    assert "0 in every row of the design sample" in found["message"]
+    data = crossed_data()
+    data.loc[data["rep"] == 1, "cond"] = "c"
+    data["freq"] = data["freq"].astype("Float64").mask(data["cond"] == "c")
+    found = issue(data, "rt ~ cond + freq + (1 | subject)", crossed_declaration())
+    assert found["code"] == "E7311"
+    assert (
+        "because every row of the category 'c' of 'cond' lacks a value of 'freq'."
+        in found["message"]
+    )
+    data = crossed_data()
+    data["freq"] = (
+        data["freq"].astype("Float64").mask((data["cond"] == "b") & (data["block"] == "y"))
+    )
+    found = issue(data, "rt ~ freq + cond * block + (1 | subject)", declared)
+    assert found["code"] == "E7311"
+    assert (
+        "because every row that combines 'b' of 'cond' with 'y' of 'block' lacks a value of"
+        " 'freq'." in found["message"]
+    )
+
+
+def test_a_declared_level_decides_for_a_unit_written_with_a_slash() -> None:
+    classes = [f"s{s}c{c}" for s in range(1, 7) for c in range(1, 5)]
+    data = pd.DataFrame(
+        [{"school": c[:2], "class": c, "pupil": p} for c in classes for p in range(8)]
+    )
+    data["arm"] = ["new" if classes.index(c) % 2 else "usual" for c in data["class"]]
+    # Miscoded rows, more than the parameter agreement allows.
+    data.loc[[0, 1, 80, 81], "arm"] = "new"
+    data.loc[[8, 9], "arm"] = "usual"
+    data["score"] = float("nan")
+    declared = declaration(
+        units=[
+            declare_unit("school", ["school"]),
+            declare_unit("class", ["class"], nested_in="school", id_scope="global"),
+        ],
+        variables={
+            "score": declare_variable("outcome", measurement="continuous"),
+            "arm": declare_variable("assigned"),
+        },
+        assignment=[declare_assignment("arm", "class", randomised=True, level="between_unit")],
+    )
+    for random in ("(1 | school) + (1 | class)", "(1 | school/class)"):
+        with pytest.warns(UserWarning, match="'between_unit', but it varies within the members"):
+            plan = design_plan(data, f"score ~ arm + {random}", declared)
+        assert [len(t["columns"]) for t in plan["ceiling"]["ir"]["random"]] == [2, 1], random
+
+
+def test_the_mixedlm_encoding_leaves_out_columns_that_depend_on_others() -> None:
+    data = crossed_data()
+    data["freq2"] = 2 * data["freq"]
+    with pytest.warns(UserWarning, match="Columns left out: 'freq2'"):
+        plan = design_plan(data, "rt ~ freq + freq2 + (1 | subject)")
+    rung = plan["design"]["rungs"][0]["ir"]
+    assert [c["name"] for c in rung["fixed"]["columns"]] == ["(Intercept)", "freq", "freq2"]
+    encoding = _plan.statsmodels_encoding(rung, ["freq2"])
+    assert encoding is not None and '"fixed":["(Intercept)","freq"]' in encoding
+    for binding in plan["bindings"]:
+        for bound in binding["binding"]["rungs"]:
+            assert '"freq2"' not in bound.get("encoding", "")
+
+
+def text_lines(plan: Any, start: str) -> list[str]:
+    """The lines of the preregistration text of a plan that begin with a text."""
+    return [line for line in preregistration_text(plan).split("\n") if line.startswith(start)]
+
+
+def words(plan: Any) -> str:
+    """The description of a plan, unwrapped."""
+    return mixedcheck.describe_plan(plan).replace("\n", " ")
+
+
+def test_the_texts_name_the_centring_and_the_sample_columns() -> None:
+    data = crossed_data()
+    vocab = [float(sorted(set(data["subject"])).index(s) + 1) for s in data["subject"]]
+    data["vocab"] = pd.Series([None, None, *vocab[2:]], dtype=object)
+    formula = "rt ~ freq + (1 + freq | subject)"
+    plain = design_plan(data, formula)
+    assert text_lines(plain, "Centring") + text_lines(plain, "Sample") == []
+    centred = design_plan(
+        data,
+        formula,
+        sample_columns=["vocab"],
+        coding={"freq": {"centring": "mean"}},
+    )
+    assert text_lines(centred, "Centring") == [
+        "Centring of 'freq': at its mean over the design sample, rounded to 6 significant"
+        " digits, in every formula below."
+    ]
+    assert text_lines(centred, "Sample") == [
+        "Sample: every rung leaves out the rows with a missing value in 'vocab', which rung 0"
+        " does not read."
+    ]
+    text = words(centred)
+    assert (
+        "The numeric predictor 'freq' is centred at its mean over the design sample, rounded to 6"
+        " significant digits, so that 0 stands for that value."
+    ) in text
+    assert (
+        "Every model of the plan leaves out the observations with a missing value in 'vocab',"
+        " which rung 0 does not use."
+    ) in text
+    fixed = design_plan(data, formula, coding={"freq": {"centring": "value", "value": "2.5"}})
+    assert text_lines(fixed, "Centring") == ["Centring of 'freq': at 2.5, in every formula below."]
+
+
+def test_the_preregistration_text_names_the_trials_and_the_event_level() -> None:
+    data = crossed_data()
+    data["hits"] = 1.0
+    data["tries"] = 10.0
+    data["ans"] = ["yes" if i % 2 == 0 else "no" for i in range(len(data))]
+
+    def response(formula: str, **members: Any) -> list[str]:
+        name = formula.split(" ")[0]
+        declared = declaration(
+            units=[declare_unit("subject", ["subject"])],
+            variables={name: declare_variable("outcome", **members)},
+        )
+        return text_lines(design_plan(data, formula, declared), "Response")
+
+    assert response("hits ~ cond + (1 | subject)", measurement="binomial", trials="tries") == [
+        "Response: 'hits' counts the events out of the trials in 'tries', which no formula below"
+        " writes."
+    ]
+    for level in ("yes", "no"):
+        assert response("ans ~ cond + (1 | subject)", measurement="binary", event_level=level) == [
+            f"Response: '{level}' is the modelled event of 'ans', which no formula below writes."
+        ]
+    assert response("tries ~ cond + (1 | subject)", measurement="continuous") == []
+
+
+def test_a_ladder_of_one_rung_has_no_other_to_select_or_report() -> None:
+    rows = [
+        (f"p{i:02d}", "old" if i % 2 == 0 else "young", trial)
+        for i in range(1, 21)
+        for trial in range(1, 10)
+    ]
+    data = pd.DataFrame(rows, columns=["id", "grp", "trial"])
+    data["rt"] = None
+    declared = declaration(
+        units=[declare_unit("id", ["id"], role="participant")],
+        observation=declare_observation(key=["id", "trial"]),
+        features=["observational"],
+        variables={"rt": declare_variable("outcome", measurement="continuous")},
+        estimands=[declare_estimand("age", "grp", kind="association")],
+    )
+    plan = design_plan(data, "rt ~ grp + (1 | id)", declared)
+    assert len(plan["design"]["rungs"]) == 1
+    text = preregistration_text(plan)
+    assert (
+        "The ladder has one rung, so the confirmatory model is rung 0 and the stopping rule"
+        " localised_backoff, version 1, has no other to select."
+    ) in text
+    assert "sensitivity analyses" not in text
+
+
+def test_a_step_to_complex_intercepts_names_the_factor() -> None:
+    rows = [
+        (f"w{who:02d}", accent, float((rep * 7 + who * 3) % 11))
+        for who in range(1, 19)
+        for accent in "abcd"
+        for rep in range(1, 7)
+    ]
+    data = pd.DataFrame(rows, columns=["who", "accent", "dur"])
+    data["rt"] = None
+    line = text_lines(design_plan(data, "rt ~ accent + dur + (1 | who)"), "Rung 1")[0]
+    assert (
+        "replacing the slope of 'accent' in '1 + accent + dur | who' by complex random intercepts,"
+        " which restrict the correlations between the levels of 'accent' to be non-negative"
+    ) in line
+
+
+def test_a_slope_lost_beside_another_random_term_names_its_factor() -> None:
+    rows = [(f"s{s:02d}", cond, rep) for s in range(1, 17) for cond in "abc" for rep in range(1, 7)]
+    data = pd.DataFrame(rows, columns=["subject", "cond", "rep"])
+    data["rt"] = None
+
+    def declared(estimands: Any = None) -> Any:
+        return declaration(
+            units=[declare_unit("subject", ["subject"], role="participant")],
+            observation=declare_observation(key=["subject", "cond", "rep"]),
+            variables={
+                "rt": declare_variable("outcome", measurement="continuous"),
+                "cond": declare_variable("assigned"),
+            },
+            estimands=estimands,
+        )
+
+    formula = "rt ~ cond + (1 | subject) + (1 | subject:cond)"
+    found = issue(
+        data, formula, declared([declare_estimand("effect", "cond", kind="total_effect")])
+    )
+    assert found["code"] == "E7311"
+    assert (
+        "the design identifies it only without the random effects of 'subject:cond'"
+        in found["message"]
+    )
+    # Without a focal estimand, the description states the budget of the finer
+    # groups, 48 - 3, and that 'cond' is compared within the subjects.
+    text = words(design_plan(data, formula, declared()))
+    assert "45 degrees of freedom remain between the groups" in text
+    assert (
+        "The effect of 'cond', which does not vary within these groups but varies within those"
+        " of 'subject', has fewer degrees of freedom than these."
+    ) in text
+    assert "because this design cannot determine every parameter" in text
+
+
+def test_a_run_bound_to_a_plan_has_the_family_of_the_plan() -> None:
+    data = crossed_data()
+    data["acc"] = [float(i % 5 not in (1, 4)) for i in range(len(data))]
+    plan = design_plan(data, "acc ~ cond + (1 | subject)", family="binomial")
+    rung = text_lines(plan, "Rung 0")[0].removeprefix("Rung 0: ").rsplit(" (", 1)[0]
+    bound = audit(data, rung, plan=plan, key=AUDIT_KEY)
+    assert bound.document["inputs"]["model"]["family_class"] == "bernoulli"
+    with pytest.raises(MixedcheckError) as raised:
+        audit(data, rung, family="poisson", plan=plan, key=AUDIT_KEY)
+    assert raised.value.issues[0]["code"] == "E7310"
+    assert "its family differs" in raised.value.issues[0]["message"]
+
+
+def test_fixed_effects_columns_that_the_engines_leave_out_are_named() -> None:
+    data = school_data()
+    data["region"] = ["north" if s in ("s1", "s2") else "south" for s in data["school"]]
+    data["place"] = "the " + data["region"]
+    with pytest.warns(UserWarning) as warned:
+        plan = design_plan(data, "y ~ region + place + (1 | school)")
+    assert [str(w.message) for w in warned] == [
+        "The engines fit every rung without the columns of the fixed part that are 0 in every row"
+        " of the design sample or depend on earlier columns, and the coefficients of any columns"
+        " on which they depend include their effects. Columns left out: 'place[the south]'."
+    ]
+    assert len(plan["design"]["rungs"][0]["ir"]["fixed"]["columns"]) == 3
+    # A focal term that the others determine, whatever the order of the formula.
+    for fixed in ("class + arm", "arm + class"):
+        formula = f"y ~ {fixed} + (1 | school) + (1 | class)"
+        found = issue(data, formula, school_declaration())
+        assert found["code"] == "E7322"
+        assert (
+            "cannot separate the focal term 'arm' from the other fixed effects" in found["message"]
+        )
+    # A factor of which the others determine one column.
+    data = crossed_data()
+    data["type"] = data["cond"].where((data["cond"] != "b") | (data["rep"] != 1), "c")
+    declared = crossed_declaration()
+    declared["estimands"][0]["term"] = "type"
+    with pytest.warns(UserWarning) as warned:
+        design_plan(data, "rt ~ type + cond + (1 | subject)", declared)
+    assert str(warned[-1].message).endswith(
+        "depend on the other fixed effects: 'type'. Columns left out: 'cond[b]'."
+    )
+    # An arm that loses every row to a missing covariate gives a column of 0,
+    # which no other effect determines.
+    schools = school_data()
+    schools["arm"] = [
+        ("control", "mentoring", "tutoring")[int(label[1:]) % 3] for label in schools["class"]
+    ]
+    schools["base"] = pd.array(
+        [None if arm == "tutoring" else row % 7 for row, arm in enumerate(schools["arm"])],
+        dtype="Int64",
+    )
+    with pytest.warns(UserWarning) as warned:
+        design_plan(schools, "y ~ arm + base + (1 | class)", school_declaration())
+    assert str(warned[-1].message).endswith(
+        "that are 0 in every row or depend on the other fixed effects: 'arm'."
+        " Columns left out: 'arm[tutoring]'."
+    )
+    # The main effects of an incomplete factorial are not refused.
+    data = data[~((data["cond"] == "b") & (data["block"] == "y"))]
+    with pytest.warns(UserWarning) as warned:
+        design_plan(data, "rt ~ cond * block + (1 | subject)", crossed_declaration())
+    assert str(warned[-1].message).endswith("effects. Columns left out: 'cond[b]:block[y]'.")
+
+
+def test_the_budget_of_classes_with_unique_labels_is_not_that_of_an_effect_within_schools() -> None:
+    # Twelve schools, whose number the privacy filter shows.
+    first = school_data().assign(region="south")
+    second = first.assign(
+        school=first["school"] + "b", region="north", **{"class": first["class"] + "b"}
+    )
+    data = pd.concat([first, second], ignore_index=True)
+    assert (
+        "so these degrees of freedom limit its precision. If these groups lie within those of"
+        " 'school', it has fewer degrees of freedom than these."
+    ) in words(design_plan(data, "y ~ arm + (1 | school) + (1 | class)"))
+    assert (
+        "such as 'arm' and 'region', can be estimated only from the differences between the"
+        " groups, so these degrees of freedom limit their precision. If these groups lie within"
+        " those of 'school', they have fewer degrees of freedom than these."
+    ) in words(design_plan(data, "y ~ arm + region + (1 | school) + (1 | class)"))
+    text = words(design_plan(data, "y ~ region + (1 | school) + (1 | class)"))
+    # Schools do not lie within classes, of which there are more.
+    assert text.count("If these groups lie within") == 1
+    assert "If these groups lie within those of 'school', it has fewer" in text

@@ -2181,7 +2181,8 @@ def test_only_the_rows_of_assignments_that_yield_findings_are_samples() -> None:
         return finding_of(found["shareable"], "assignment.design_df", column="arm")
 
     # 'dose' within units yields no finding, so its rows are not a sample.
-    assert written(design_df("within_unit"), "units") == 20
+    with pytest.warns(UserWarning, match="'within_unit', but each member has one value of it"):
+        assert written(design_df("within_unit"), "units") == 20
     assert detail(design_df("between_unit"), "units") == "secondary"
 
 

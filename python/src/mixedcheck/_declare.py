@@ -18,6 +18,7 @@ from mixedcheck._audit import audit_arguments
 from mixedcheck._checks import Run, column_codes, column_index, value_codes
 from mixedcheck._commitments import run_data
 from mixedcheck._declaration import path_pointer, validate_declaration
+from mixedcheck._design import check_labels
 from mixedcheck._formula_ir import build_formula_ir
 from mixedcheck._times import run_time, utc_timestamp
 
@@ -264,8 +265,12 @@ def declare_assignment(
         column: The assigned column.
         unit: The declared unit whose members were assigned.
         randomised: Whether the assignment was randomised.
-        level: ``None``, 'between_unit' or 'within_unit'. Without it, the level
-            is inferred from the data.
+        level: ``None``, 'between_unit' or 'within_unit'. It is 'between_unit'
+            when every member of the unit has one value of the column, and
+            'within_unit' when the column varies within the members, as in a
+            crossover design. Classes randomised within schools have the unit
+            class, the level 'between_unit' and the block school. Without it,
+            the level is inferred from the data.
         blocks: ``None`` or the declared units within whose members the
             assignment was made.
 
@@ -321,7 +326,11 @@ def declare_variable(
         derived_from: ``None`` or the columns the column was computed from.
         bounds: ``None`` or the lowest and highest possible values.
         event_level: ``None`` or the value of a binary outcome that counts as the
-            event.
+            event. It has the type of the column: a string for a column of
+            strings, and a number for a column of numbers. A boolean column
+            needs none, since true is its event. Every other value counts as
+            a non-event, so code answers that are missing, such as time-outs,
+            as missing values.
         trials: ``None`` or the column of the number of trials.
         exposure_column: ``None`` or the column of the exposure.
         exposure_scale: ``None``, 'raw' or 'log'.
@@ -512,6 +521,7 @@ def draft_design(
     columns: list[str] = []
     for term in ir["random"]:
         for column in term["grouping"]:
+            check_labels(table, column, column_index(run, column))
             if column not in columns and column not in ir["predictors"]:
                 columns.append(column)
     names = _unit_names(columns)
@@ -536,19 +546,6 @@ def draft_design(
 
     units: list[dict[str, Any]] = []
     parent_of: list[int | None] = [None] * len(columns)
-    for i, column in enumerate(columns):
-        unit: dict[str, Any] = {"name": names[i], "columns": [column]}
-        candidates = [
-            j
-            for j in range(len(columns))
-            if j != i and within(column, columns[j]) and not within(columns[j], column)
-        ]
-        if candidates:
-            counts = [label_count(columns[j]) for j in candidates]
-            parent_of[i] = candidates[counts.index(max(counts))]
-            unit["nested_in"] = names[candidates[counts.index(max(counts))]]
-            unit["id_scope"] = "global"
-        units.append(unit)
 
     def ancestors(i: int) -> list[int]:
         found: list[int] = []
@@ -558,6 +555,24 @@ def draft_design(
             parent = parent_of[parent]
         return found
 
+    for i, column in enumerate(columns):
+        unit: dict[str, Any] = {"name": names[i], "columns": [column]}
+        # Pairs of columns are compared on the rows that hold both, so with
+        # missing cells a column could nest in one that nests in it.
+        candidates = [
+            j
+            for j in range(len(columns))
+            if j != i
+            and i not in ancestors(j)
+            and within(column, columns[j])
+            and not within(columns[j], column)
+        ]
+        if candidates:
+            counts = [label_count(columns[j]) for j in candidates]
+            parent_of[i] = candidates[counts.index(max(counts))]
+            unit["nested_in"] = names[candidates[counts.index(max(counts))]]
+            unit["id_scope"] = "global"
+        units.append(unit)
     crossings = []
     for i in range(len(columns)):
         for j in range(i + 1, len(columns)):

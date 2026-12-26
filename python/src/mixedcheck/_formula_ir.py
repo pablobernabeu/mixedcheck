@@ -1035,6 +1035,7 @@ class ColumnInfo:
     digits: int = 6
     value_text: str | None = None
     constant: str | None = None
+    untyped: bool = False
 
 
 @dataclass
@@ -1123,6 +1124,15 @@ def formula_context(
             assert table is not None and j is not None
             type_name = table.types[j]
         info = ColumnInfo(key, j)
+        # Without a declared field, a column whose values are all missing has
+        # no type of its own, so an outcome not yet collected can stand for
+        # numbers.
+        info.untyped = (
+            declared_field is None
+            and table is not None
+            and j is not None
+            and bool(table.missing[j].all())
+        )
         if declared_field is not None and "categories" in declared_field:
             info.kind = "categorical"
             info.levels = [list_item_value(item) for item in declared_field["categories"]]
@@ -1183,7 +1193,11 @@ def formula_context(
         info = column(u.key)
         assert info is not None
         kind = info.kind
-        if u.use != "grouping" and kind not in allowed[u.use]:
+        if (
+            u.use != "grouping"
+            and kind not in allowed[u.use]
+            and not (u.use == "log_response" and info.untyped)
+        ):
             args = {"column": u.value, "kind": kind, "use": use_names[u.use]}
             found.append(("E6052", u.offset, args))
         if u.use == "predictor" and u.key in persons:
@@ -1208,9 +1222,13 @@ def formula_context(
         info = column(comparison_form(name))
         return info is not None and info.kind == "numeric"
 
+    def untyped_column(name: str) -> bool:
+        info = column(comparison_form(name))
+        return info is not None and info.untyped
+
     trials = declared.get("trials") if declared is not None else None
     exposure = declared.get("exposure") if declared is not None else None
-    if trials is not None and not numeric_column(trials):
+    if trials is not None and not numeric_column(trials) and not untyped_column(trials):
         raise_issue("E6065", {"column": trials, "member": "trials"})
     if exposure is not None and not numeric_column(exposure["column"]):
         raise_issue("E6065", {"column": exposure["column"], "member": "exposure"})

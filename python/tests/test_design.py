@@ -15,7 +15,14 @@ import pandas as pd
 import pytest
 from scipy import sparse
 
-from mixedcheck import MixedcheckError, design_matrices, design_samples, formula_ir
+from mixedcheck import (
+    MixedcheckError,
+    declaration,
+    declare_variable,
+    design_matrices,
+    design_samples,
+    formula_ir,
+)
 from mixedcheck._design import sequential_rule
 
 
@@ -80,7 +87,8 @@ def test_an_event_level_a_log_response_and_a_boolean_response_give_their_vectors
             "acc": {"role": "outcome", "measurement": "binary", "event_level": "correct"}
         },
     }
-    m = design_matrices(formula_ir("acc ~ x", declaration, data), data)
+    with pytest.warns(UserWarning, match="'acc' of 'data' holds 3 values"):
+        m = design_matrices(formula_ir("acc ~ x", declaration, data), data)
     assert m["response"].tolist() == [1.0, 0.0, 0.0]
     assert design_matrices(formula_ir("acc ~ x", data=data), data)["response"] is None
     m = design_matrices(formula_ir("log(rt) ~ x", data=data), data)
@@ -450,3 +458,59 @@ def test_design_samples_reports_the_samples_that_the_matrices_refuse():
     assert samples["analysis_sample"].tolist() == [0, 2]
     with pytest.raises(TypeError):
         design_samples(ir, data.to_dict())
+
+
+def test_an_event_level_that_no_row_can_match_is_refused():
+    correct = np.array([1.0, 1, 0, 1] * 3)
+    subject = np.repeat(["s1", "s2", "s3"], 4)
+
+    def response(values: Any, event: Any) -> list[float]:
+        data = pd.DataFrame({"subject": subject, "acc": values})
+        declared = declaration(
+            variables={"acc": declare_variable("outcome", measurement="binary", event_level=event)}
+        )
+        ir = formula_ir("acc ~ 1 + (1 | subject)", declared, data)
+        return design_matrices(ir, data)["response"].tolist()
+
+    assert response(correct, 1) == correct.tolist()
+    # A type other than that of the column.
+    with pytest.raises(ValueError, match="holds booleans, .* event level 1 is a number.*Leave"):
+        response(correct == 1, 1)
+    categories = pd.Categorical(np.where(correct == 1, "1", "0"))
+    with pytest.raises(ValueError, match="holds strings, .* event level 1 is a number"):
+        response(categories, 1)
+    with pytest.raises(ValueError, match="holds numbers, .* event level '1' is a string"):
+        response(correct, "1")
+    # A spelling that no row holds, among two values and among one.
+    text = np.where(correct == 1, "correct", "error")
+    assert response(text, "correct") == correct.tolist()
+    with pytest.raises(ValueError, match="holds the declared event level 'Correct'"):
+        response(text, "Correct")
+    with pytest.warns(UserWarning, match="every row counts as a non-event"):
+        assert response(["error"] * 12, "correct") == [0.0] * 12
+    # Data without outcomes are accepted, whatever the type of the column.
+    assert response([None] * 12, 1) == []
+
+
+def test_a_sample_column_with_nan_is_refused_and_one_without_values_removes_its_rows():
+    data = pd.DataFrame({"subject": np.repeat(["s1", "s2", "s3"], 4), "y": range(12)})
+    data["age"] = pd.array([None] * 4 + [30.0] * 8, dtype="Float64")
+    ir = formula_ir("y ~ 1 + (1 | subject)", data=data, sample_columns=["age"])
+    assert design_matrices(ir, data)["design_sample"].tolist() == list(range(4, 12))
+    data["age"] = data["age"].to_numpy(dtype=np.float64, na_value=np.nan)
+    assert issue_code(design_matrices, ir, data) == "E6073"
+    assert design_samples(ir, data)["design_sample"].tolist() == list(range(12))
+
+
+def test_a_number_that_cannot_be_an_exact_label_is_refused_as_one():
+    stamp = [20241224093015001 + i for i in range(12)]
+    data = pd.DataFrame({"subject": np.repeat(stamp[:3], 4), "stamp": stamp, "y": range(12)})
+    ir = formula_ir("y ~ 1 + (1 | subject)", data=data)
+    for dtype in ("int64", "Int64", "object"):
+        with pytest.raises(ValueError, match="holds labels beyond 9007199254740991"):
+            design_matrices(ir, data.astype({"subject": dtype}))
+    data["subject"] = np.repeat([9007199254740991 - i for i in range(3)], 4)
+    assert design_matrices(ir, data)["z"].shape[1] == 3
+    # Such numbers label nothing as a predictor.
+    slope = formula_ir("y ~ stamp + (1 | subject)", data=data)
+    assert design_matrices(slope, data)["x"].shape == (12, 2)

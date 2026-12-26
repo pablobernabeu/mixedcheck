@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 import re
+import warnings
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, TypeAlias
@@ -21,7 +22,7 @@ from mixedcheck._errors import MixedcheckError, display_text, finish_issues, rai
 from mixedcheck._formula_ir import ModelTable, design_rows, level_label, model_table
 from mixedcheck._json_read import parse_json_bytes
 from mixedcheck._json_write import canonical_bytes
-from mixedcheck._numbers import format_number
+from mixedcheck._numbers import MAX_INTEGER, format_number
 from mixedcheck._schema import schema_issues
 from mixedcheck._unicode import comparison_form, sort_identifiers
 
@@ -211,6 +212,11 @@ def design_build(ir: dict[str, Any], model: DesignModel, table: ModelTable) -> D
             ]
             + [o["variable"] for o in model.offsets]
             + ([model.weights] if model.weights is not None else [])
+            + [
+                key
+                for key in ir.get("sample_columns", [])
+                if table.types[model.column(key)] == "number"
+            ]
         )
     )
     for key in sort_identifiers(checked):
@@ -405,7 +411,11 @@ def design_model(ir: dict[str, Any], table: ModelTable, analysis: bool = True) -
     if response is not None and "trials" in response:
         numbers.append(response["trials"])
     for key in numbers:
-        if table.types[column(key)] != "number":
+        if table.types[column(key)] != "number" and not (
+            response is not None
+            and key == response.get("trials")
+            and bool(table.missing[column(key)].all())
+        ):
             raise ValueError(f"The column '{display_text(key)}' of 'data' does not hold numbers.")
     design = design_rows(table, read)
     return DesignModel(
@@ -468,7 +478,7 @@ def design_variable_values(model: DesignModel, table: ModelTable, rows: Array) -
                     v = v - float(p["centring"]["constant"]["value"])
             out[key] = v
             continue
-        positions = _level_positions(v, p["levels"])
+        positions = level_positions(v, p["levels"])
         if positions is None:
             raise ValueError(
                 f"The column '{display_text(key)}' of 'data' holds a value that is not one of "
@@ -478,7 +488,7 @@ def design_variable_values(model: DesignModel, table: ModelTable, rows: Array) -
     return _Values(out, model.predictors)
 
 
-def _level_positions(values: Array, levels: list[Any]) -> Array | None:
+def level_positions(values: Array, levels: list[Any]) -> Array | None:
     """The position of each value among the levels, from 0, comparing strings
     after NFC and numbers by value, or None when a value is not a level."""
     import numpy as np
@@ -614,6 +624,24 @@ def design_z(
     return z, described
 
 
+def check_labels(table: ModelTable, key: str, j: int, rows: Array | None = None) -> None:
+    """A ValueError for a column of numbers that labels the levels of a grouping
+    factor, a unit or an observation, in the rows given or all, and holds a
+    number beyond 9007199254740991 in magnitude (ir.md, Z). Double precision
+    cannot tell such integers from their neighbours, so that two persons could
+    share a label."""
+    import numpy as np
+
+    if table.types[j] != "number":
+        return
+    values = table.values[j][~table.missing[j]] if rows is None else table.values[j][rows]
+    if bool((np.isfinite(values) & (np.abs(values) > MAX_INTEGER)).any()):
+        raise ValueError(
+            f"The column '{display_text(key)}' of 'data' holds labels beyond {MAX_INTEGER}, which "
+            "numbers of double precision cannot tell apart. Read or give the column as strings."
+        )
+
+
 def grouping_levels(
     table: ModelTable, keys: list[str], rows: Array, column: Callable[[str], int]
 ) -> tuple[Array, list[str]]:
@@ -631,6 +659,7 @@ def grouping_levels(
     texts: list[list[str]] = []
     for key in keys:
         j = column(key)
+        check_labels(table, key, j, rows)
         v = table.values[j][rows]
         kind = table.types[j]
         if kind == "string":
@@ -697,20 +726,7 @@ def design_response(
         if not counts:
             raise_issue("E6078", {"column": response["variable"]})
     if "event_level" in response:
-        event = response["event_level"]
-        if isinstance(event, str):
-            if kind == "string":
-                form = comparison_form(event)
-                hit = np.fromiter(
-                    (comparison_form(value) == form for value in v.tolist()),
-                    dtype=bool,
-                    count=len(v),
-                )
-            else:
-                hit = np.zeros(len(v), dtype=bool)
-        else:
-            hit = v == float(event) if kind == "number" else np.zeros(len(v), dtype=bool)
-        return hit.astype(np.float64), trials
+        return event_indicator(v, kind, response), trials
     if kind == "boolean":
         return v.astype(np.float64), trials
     if kind == "string":
@@ -720,6 +736,61 @@ def design_response(
             raise_issue("E6071", {"column": response["variable"]})
         return platform_log(v), trials
     return v.copy(), trials
+
+
+def event_indicator(values: Array, kind: str, response: Mapping[str, Any]) -> Array:
+    """The indicator of the event for the values of a response with a declared
+    event level (ir.md, Response, offsets and weights). Two cases would make
+    every row a non-event although the declaration says otherwise, and each
+    gives a ValueError: values of another type than the event level, and two or
+    more distinct values among which the event level is not. A sample with one
+    value that is not the event may hold no events, so it gives a warning, as
+    do three or more values, whose non-events may include the code of a missing
+    answer."""
+    import numpy as np
+
+    event = response["event_level"]
+    if len(values) == 0:
+        return np.zeros(0, dtype=np.float64)
+    wanted = "string" if isinstance(event, str) else "number"
+    label = display_text(str(event))
+    name = display_text(response["variable"])
+    if kind != wanted:
+        held = {"string": "strings", "number": "numbers", "boolean": "booleans"}[kind]
+        quoted = f"'{label}'" if wanted == "string" else label
+        advice = (
+            "Leave the event level out, since True is then the event."
+            if kind == "boolean"
+            else "Give the event level in the type of the column."
+        )
+        raise ValueError(
+            f"The column '{name}' of 'data' holds {held}, and its declared event level {quoted} "
+            f"is a {wanted}, so no row would count as an event. {advice}"
+        )
+    held_values = [comparison_form(v) for v in values.tolist()] if wanted == "string" else values
+    form = comparison_form(event) if isinstance(event, str) else float(event)
+    hit = np.fromiter((v == form for v in held_values), dtype=bool, count=len(values))
+    others = len(set(held_values))
+    if not bool(hit.any()) and others > 1:
+        raise ValueError(
+            f"No row of the column '{name}' of 'data' holds the declared event level '{label}', "
+            f"and the column holds {others} other values. Check the spelling of the event level."
+        )
+    if not bool(hit.any()):
+        warnings.warn(
+            f"No row of the column '{name}' of 'data' holds the declared event level '{label}', "
+            "so every row counts as a non-event.",
+            stacklevel=4,
+        )
+    elif others > 2:
+        warnings.warn(
+            f"The column '{name}' of 'data' holds {others} values, although its declared "
+            f"measurement is 'binary', and every value other than the event level '{label}' "
+            "counts as a non-event. If one of them is a code for a missing answer, set it to "
+            "missing.",
+            stacklevel=4,
+        )
+    return hit.astype(np.float64)
 
 
 def platform_log(values: Array) -> Array:

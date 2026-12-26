@@ -114,6 +114,20 @@ Make it again if one of them applies to its formula, declaration or data.
   the rows of a grouping factor such as `rater:scene` that the formula writes
   beside `rater`.
 
+* The lme4 binding that `design_plan()` writes for a Gaussian plan names the
+  settings of its two optimisers, nloptwrap and, for the restart,
+  Nelder_Mead. They are lme4's defaults, written out so that a later lme4
+  with other defaults runs a plan as it was bound. The binding hash of such a
+  plan therefore changes, and its design-plan hash does not.
+
+* An internal function applies the stopping rule of a protected Gaussian
+  plan to data with lme4. It gives each fit an optimisation status from its
+  gap to the best objective that a derivative probe or a restart by the
+  second optimiser finds, and it finds zero-variance directions of the
+  random effects by a rank criterion that does not depend on the units of
+  the predictors. No exported function uses it yet, so plans are still
+  recorded and not run.
+
 ## Auditing a design
 
 * identifiability.residual_confounding no longer reports the additive slopes

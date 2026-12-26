@@ -10,3 +10,5 @@
 **For the record.** 02-decisions.md (Q9) and open_items_local_session.csv leave review times open. Only the Psychological Methods special issue gives a public figure, about two months to a Stage 1 decision.
 
 No further public source was found on 22 November 2026, and the paper route of Q9 no longer depends on these figures.
+
+**Rechecked, 4 December 2026.** The AMPPS guidelines, still marked 'Updated 10/29/26', say that, based on the review, the handling editor sends an action letter with the decision typically within 60 days. The reading of 21 November 2026 missed this, so AMPPS, like the special issue, gives a public figure.

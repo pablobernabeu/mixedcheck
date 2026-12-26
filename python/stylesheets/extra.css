@@ -1,0 +1,103 @@
+/* -------------------------------------------------------------------------
+   Rules of this site that are not in brand.css. brand.css is the family's
+   Meridian stylesheet, kept as a verbatim copy, and this file, loaded after
+   it, holds what mixedcheck's pages need beside it: the mending of a few
+   places where the shared rules fall short of the pkgdown twin, until the
+   family's copy carries the same fixes, and the card of a group lead of two
+   paragraphs on the API page.
+   ------------------------------------------------------------------------- */
+
+/* ---- Header -------------------------------------------------------------- */
+/* The black palette preset paints the tabs, the drawer's title and the
+   drawer's source row near-black, with selectors that outrank the bare
+   .md-tabs of brand.css, so the header read as two bands of different colour.
+   These rules restate the navy at the preset's weight, and the drawer's title
+   needs the html prefix to outrank it. */
+[data-md-color-primary] .md-tabs,
+html [data-md-color-primary] .md-nav--primary .md-nav__title[for="__drawer"] {
+  background-color: var(--brand-ink);
+}
+[data-md-color-primary] .md-nav__source {
+  background-color: var(--brand-ink-raised);
+}
+
+/* The version chip took the serif of the site title beside it, at a size
+   below that of the version in the pkgdown navbar. It is set in the body face
+   here, as the twin sets its version. */
+.mrd-version {
+  font-family: var(--md-text-font-family);
+  font-size: .7rem;
+  color: rgba(255, 255, 255, .62);
+}
+
+/* ---- Page titles --------------------------------------------------------- */
+/* A page title needs no permalink, and the titles of the pkgdown twin carry
+   none. On a title that filled its line, the hidden one wrapped onto a line of
+   its own and pushed the page down. */
+.md-typeset h1 > .headerlink { display: none; }
+
+/* ---- Blockquotes --------------------------------------------------------- */
+/* The callout of the pkgdown twin (extra.scss, 'Blockquotes / callouts'): an
+   amber rule and wash, in body ink, where Material sets a grey rule and grey
+   text. The About page gives the citation in a quote block, so the citation
+   reads the same on either site. Material sets the rule on
+   [dir=ltr] .md-typeset blockquote, which outranks the bare selector, so this
+   names it too. */
+.md-typeset blockquote,
+[dir=ltr] .md-typeset blockquote {
+  border-left: .15rem solid var(--brand-amber);
+  background: rgba(232, 163, 61, .07);
+  padding: .6rem 1rem;
+  border-radius: 0 8px 8px 0;
+  color: var(--md-typeset-color);
+}
+.md-typeset blockquote > :first-child { margin-top: 0; }
+.md-typeset blockquote > :last-child { margin-bottom: 0; }
+
+/* ---- API reference: a group lead of two paragraphs ----------------------- */
+/* brand.css draws the card of a group around its h2 and the paragraph after
+   it. Five groups of api.md add a second paragraph, which the reference index
+   of the pkgdown twin keeps inside the card as part of the lead, so the first
+   paragraph hands the card's rounded foot to the second. */
+.md-content:has(.doc-object) .md-typeset h2:not(.doc) + p:has(+ p) {
+  border-bottom: none;
+  border-radius: 0;
+  margin-bottom: 0;
+  padding-bottom: .5rem;
+}
+.md-content:has(.doc-object) .md-typeset h2:not(.doc) + p + p {
+  background: #FFFFFF;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  margin: 0 0 1.6rem;
+  padding: .35rem 1.3rem .9rem;
+  font-size: .95em;
+  color: var(--md-default-fg-color--light);
+  color: color-mix(in srgb,
+    var(--md-typeset-a-color) 68%, var(--md-default-fg-color--light));
+}
+[data-md-color-scheme="slate"] .md-content:has(.doc-object) .md-typeset h2:not(.doc) + p + p {
+  background: var(--brand-ink-raised);
+  border-color: rgba(255, 255, 255, .10);
+  color: color-mix(in srgb,
+    var(--brand-teal-light) 68%, var(--md-default-fg-color--light));
+}
+
+/* ---- Citation ------------------------------------------------------------ */
+/* The title line of the BibTeX entry on About is wider than the column. It
+   wraps, as on the R About page, where the scroll bar would otherwise hide
+   the end of the title. */
+.md-typeset .language-bibtex pre > code {
+  white-space: pre-wrap;
+}
+
+/* ---- Print --------------------------------------------------------------- */
+/* The slate colour of the second paragraph is stated directly, so it would
+   print near-white on white. As brand.css does for the first paragraph, it is
+   restated in black on paper. */
+@media print {
+  [data-md-color-scheme="slate"] .md-content:has(.doc-object) .md-typeset h2:not(.doc) + p + p {
+    color: rgba(0, 0, 0, .54) !important;
+  }
+}

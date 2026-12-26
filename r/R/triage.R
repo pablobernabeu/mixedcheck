@@ -247,7 +247,7 @@ walk_setting <- function(plan, data, declaration) {
   samples <- plan_sample_columns(plan)
   rungs <- lapply(plan$design$rungs, function(rung) {
     ir <- build_formula_ir(ir_formula(rung$ir), declaration, table, coding, weights, samples)
-    plan_run_belongs(plan, declaration, ir)
+    plan_run_belongs(plan, declaration, ir, plan$design$family$name)
     list(ir = ir, step = rung$step)
   })
   list(table = table, rungs = rungs, protected = plan$design$protected)

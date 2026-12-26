@@ -128,15 +128,22 @@ def test_messages_render_every_kind_of_argument_as_registry_md_describes() -> No
     entry = registry_entry("keys.duplicates")
     values: dict[str, Any] = {"key_columns": ["id"], "identical_keys": 1, "duplicate_rows": 1}
     assert render_message(entry, "double_import", {}, values) == (
-        "Values of the observation key 'id' shared by identical rows: 1, with 1 row in all, "
-        "which suggests rows imported twice. Remove the copies at the source."
+        "Values of the observation key 'id' shared by rows that are equal in every column "
+        "compared: 1, with 1 row in all. Outcomes, any trials column, and columns that are "
+        "neither in the model nor among the declared variables, were not compared. Either rows "
+        "were imported twice, or the key lacks a column, such as a session, a block or a trial "
+        "number. Compare the whole rows before removing any."
     )
     values["duplicate_rows"] = 2
     assert "with 2 rows in all" in render_message(entry, "double_import", {}, values)
     # A statistic that is not written gives the fallback.
     assert render_message(entry, "double_import", {}, values, written=["key_columns"]) == (
-        "Some values of the observation key 'id' are shared by identical rows, which suggests "
-        "rows imported twice. Remove the copies at the source."
+        "Some values of the observation key 'id' are shared by rows that are equal in every "
+        "column compared. Outcomes, any trials column, and columns that are neither in the model "
+        "nor among the "
+        "declared variables, were not compared. Either rows were imported twice, or the key lacks "
+        "a column, such as a session, a block or a trial number. Compare the whole rows before "
+        "removing any."
     )
     entry = registry_entry("outcome.boundary_shares")
     values = {
@@ -190,3 +197,11 @@ def test_a_scope_part_and_a_category_render_as_registry_md_describes() -> None:
         "'teacher_sex' changes between those levels for 3 of them. Check these units and "
         "declare the scope of the labels."
     ), message
+
+
+def test_a_long_list_of_names_ends_with_the_number_of_those_left_out() -> None:
+    names = [f"name{i:04d}" for i in range(1, 301)]
+    # Each quoted name has 10 characters, so 167 names joined by ', ' have 2,002.
+    assert names_text(names) == "'" + "', '".join(names[:166]) + "' and 134 more"
+    assert names_text(names[:166]) == "'" + "', '".join(names[:165]) + "' and 'name0166'"
+    assert names_text(["x" * 3000, "y"]) == "'" + "x" * 3000 + "' and 1 more"

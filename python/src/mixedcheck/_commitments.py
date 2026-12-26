@@ -7,18 +7,25 @@ missing values."""
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from mixedcheck._declaration import list_item_value
-from mixedcheck._errors import internal_error, raise_issue
+from mixedcheck._errors import display_text, internal_error, raise_issue
 from mixedcheck._formula_ir import ModelTable, _declared_column, input_string, model_table
 from mixedcheck._hash import keyed_commitment
 from mixedcheck._json_read import read_input_bytes
 from mixedcheck._json_write import json_pointer, quote_json_string
 from mixedcheck._numbers import format_number
-from mixedcheck._table import _BAD_TYPE, _number, read_table_bytes, table_frame
+from mixedcheck._table import (
+    _BAD_TYPE,
+    _number,
+    read_table_bytes,
+    table_frame,
+    value_has_form,
+)
 from mixedcheck._unicode import comparison_form
 
 if TYPE_CHECKING:
@@ -57,7 +64,33 @@ def run_data(data: Any, declaration: Any) -> RunData:
     table = model_table(data, [])
     apply_missing_values(table, table_block)
     declared_categories_held(table, fields)
+    declared_forms_held(table, fields)
     return RunData(table, None)
+
+
+def declared_forms_held(table: ModelTable, fields: list[dict[str, Any]]) -> None:
+    """A ValueError for the first value of a declared integer, date or datetime
+    column of a DataFrame that the table reader refuses in a file (tables.md,
+    Field types). NaN and the infinities give E6073 where the model uses
+    them."""
+    types = {comparison_form(field["name"]): field.get("type") for field in fields}
+    for j, key in enumerate(table.keys):
+        kind = types.get(key)
+        if kind not in ("integer", "date", "datetime"):
+            continue
+        for value in dict.fromkeys(table.values[j][~table.missing[j]].tolist()):
+            if kind == "integer":
+                valid = not math.isfinite(value) or (
+                    value == math.floor(value) and abs(value) < 2**53
+                )
+            else:
+                valid = value_has_form(value, kind)
+            if not valid:
+                shown = value if isinstance(value, str) else format_number(value)
+                raise ValueError(
+                    f"The column '{display_text(table.names[j])}' of 'data' holds the value "
+                    f"'{display_text(shown)}', but the table block declares the type '{kind}'."
+                )
 
 
 def declared_categories_held(table: ModelTable, fields: list[dict[str, Any]]) -> None:

@@ -14,8 +14,13 @@ summary: >-
   only when another attribute stays constant across the shared labels of the
   other column: in Exam, sex also changes within 35 of the 65 schools, so sex
   alone leaves the direction open, whereas the school attribute schgend,
-  constant within every school, points to the student labels. The evidence
-  informs a declaration and never decides the coding.
+  constant within every school, points to the student labels. Even then, the
+  change has two explanations: the labels denote several units, or the
+  attribute varies within a unit, as a condition given to each combination of a
+  subject and an item does. The check therefore leaves out an attribute that
+  the model or the declaration states to vary within the units, and gives both
+  explanations for any other. The evidence informs a declaration and never
+  decides the coding.
 reads: [declaration, formula, grouping_factors, other_columns, predictors]
 fitted_model: false
 sample: design
@@ -38,8 +43,10 @@ statistics:
       direction then has an attribute that stays constant across its shared
       labels, as an attribute of its units does, so that the change in the
       reported direction cannot come from the other column repeating its
-      labels. Otherwise, and when neither direction has candidate attributes,
-      it reports the direction whose labels column is the first column.
+      labels. It then comes from labels of the reported direction that denote
+      several units or from an attribute that varies within a unit. Otherwise,
+      and when neither direction has candidate attributes, it reports the
+      direction whose labels column is the first column.
   context_column:
     kind: names
     definition: The other column of the pair in the reported direction.
@@ -79,7 +86,24 @@ statistics:
       10^d is at least m times n in integer arithmetic, where n is the number
       of combinations that occur in these rows and c the number within which
       its values are all equal. Values are compared by value (registry.md,
-      Terms), with missing values equal to each other.
+      Terms), with missing values equal to each other. A column that takes more
+      than one value for some shared label is not a candidate when the model or
+      the declaration states that it varies within the units: when it is a
+      variable of a random term whose grouping factor includes the labels
+      column, or when an entry of the assignment block declares its level
+      within_unit for a unit whose label columns include the labels column. A
+      variable of time, which is the time column of the observation block or a
+      column with the role time or time_varying_covariate, is no attribute of a
+      unit and no candidate, whether or not a shared label changes it. The
+      exception is time whose member 'within' names a unit whose label columns
+      do not include the labels column, as a year that runs within schools does
+      for the labels of classes. A variable of such time can be a candidate,
+      other than a time column of the kind trial_index, the position of a trial
+      in the list of a unit. For it, n and c count only the combinations with
+      two or more rows, which must be more than half of the combinations,
+      because a combination with one row has one time whatever the column is.
+      Entries that count as absent state nothing, nor does the role assigned or
+      an assignment without a level.
   changing_labels:
     kind: count
     count_class: by_unit
@@ -109,11 +133,12 @@ statistics:
   tied:
     kind: boolean
     definition: >-
-      Whether both directions have candidate attributes and changing_labels
-      above 0, so that every candidate attribute changes across the shared
-      labels of both columns and the attributes cannot show which of the two
-      columns repeats its labels, since a column that repeats its labels makes
-      the attributes of its units change in both directions.
+      Whether some direction has candidate attributes and changing_labels is
+      above 0 in every direction that has them, so that every candidate
+      attribute changes across the shared labels of both columns and the
+      attributes cannot show which of the two columns repeats its labels, since
+      a column that repeats its labels makes the attributes of its units change
+      in both directions.
 thresholds:
   most_change:
     statistic: changing_share
@@ -121,9 +146,10 @@ thresholds:
     value: 0.5
     validation: {value: descriptive}
     rationale: >-
-      When at least half of the shared labels change an attribute that is
-      fixed for a unit, the labels most probably denote different units in
-      different contexts, as in the Exam data.
+      When at least half of the shared labels change the attribute, the change
+      is a property of the design and not a few errors in the data: either the
+      labels denote different units in different contexts, as in the Exam data,
+      or the attribute varies within the units.
     sources:
       - kind: convention
         citation: Set by this project for registry 0.1.0, to be replaced by a validated rule.
@@ -135,8 +161,8 @@ thresholds:
     value: 1
     validation: {value: descriptive}
     rationale: >-
-      One shared label whose fixed attribute changes shows that at least one
-      repeated label does not denote a single unit with consistent data.
+      One shared label whose attribute changes shows that at least one repeated
+      label does not denote a single unit with one value of the attribute.
     sources:
       - kind: convention
         citation: Set by this project for registry 0.1.0.
@@ -195,10 +221,10 @@ assessability:
 messages:
   no_attribute:
     template: >-
-      No column is constant within the units that the repeated labels of
-      {labels_column} denote, so the data give no evidence on whether a label
-      denotes one unit across the levels of {context_column}. Declare the scope
-      of the labels.
+      No column can be taken as constant within the units that the repeated
+      labels of {labels_column} denote, so the data give no evidence on whether
+      a label denotes one unit across the levels of {context_column}. Declare
+      the scope of the labels.
     args:
       labels_column: {source: statistic, name: labels_column}
       context_column: {source: statistic, name: context_column}
@@ -214,16 +240,17 @@ messages:
     template: >-
       {labels_column} has {shared} occurring with several levels of
       {context_column}, and the attribute {attribute} changes between those
-      levels for {share} of them, so these labels probably denote different
-      units. The model treats each label as one unit. Declare the scope of the
-      labels, and nest {labels_column} in {context_column} if the labels are
-      reused.
+      levels for {share} of them. Either the labels are reused for different
+      units, or the attribute varies within a unit, as a condition does. The
+      model treats each label as one unit. Declare the scope of the labels, and
+      nest {labels_column} in {context_column} only if the labels are reused.
     fallback: >-
       For at least half of the labels of {labels_column} that occur with
       several levels of {context_column}, the attribute {attribute} changes
-      between those levels, so these labels probably denote different units.
-      The model treats each label as one unit. Declare the scope of the labels,
-      and nest {labels_column} in {context_column} if the labels are reused.
+      between those levels. Either the labels are reused for different units, or
+      the attribute varies within a unit, as a condition does. The model treats
+      each label as one unit. Declare the scope of the labels, and nest
+      {labels_column} in {context_column} only if the labels are reused.
     args:
       share: {source: statistic, name: changing_share, digits: 0}
       shared: {source: statistic, name: shared_labels, noun: [label, labels]}
@@ -249,19 +276,19 @@ messages:
   no_change:
     template: >-
       {labels_column} has {shared} occurring with several levels of
-      {context_column}, and none of the attributes changes for any of them,
-      which is consistent with labels that each denote one unit. Attributes:
-      {attributes}. Declare the scope of the labels to confirm it.
+      {context_column}, and the attribute {attribute} changes for none of them,
+      which is consistent with labels that each denote one unit. Declare the
+      scope of the labels to confirm it.
     fallback: >-
-      No label of {labels_column} that occurs with several levels of
-      {context_column} changes any of the attributes {attributes}, which is
-      consistent with labels that each denote one unit. Declare the scope of
-      the labels to confirm it.
+      The attribute {attribute} changes for no label of {labels_column} that
+      occurs with several levels of {context_column}, which is consistent with
+      labels that each denote one unit. Declare the scope of the labels to
+      confirm it.
     args:
       shared: {source: statistic, name: shared_labels, noun: [label, labels]}
       labels_column: {source: statistic, name: labels_column}
       context_column: {source: statistic, name: context_column}
-      attributes: {source: statistic, name: attributes}
+      attribute: {source: statistic, name: changing_attribute}
 remedies:
   - id: declare_scope
     description: >-

@@ -242,7 +242,8 @@ zoo_Z07_expected <- function(p, data) {
         "identifiability.residual_confounding",
         list(factor = "subject:item", term = "1 | subject:item"), "consequential", "confounded",
         list(columns = zv(1), correlated = zv(FALSE), pattern_terms = zv(zn("1 | subject:item")),
-             cells = zv(cells, P), replicated_cells = zv(0, P), intercept_alone = zv(TRUE)),
+             cells = zv(cells, P), replicated_cells = zv(0, P), intercept_alone = zv(TRUE),
+             patterns = zv("independent")),
         why = "Every level of subject:item holds one row, and the family class is gaussian."
       ),
       zoo_finding(

@@ -88,6 +88,150 @@ test_that("structure.id_scope_evidence keeps an attribute constant within 99% of
   expect_identical(found$status$finding$value, "detectable_inconsequential")
 })
 
+test_that("a condition stated to vary within the units is no evidence on their labels", {
+  # 24 subjects crossed with 16 items, a condition in a Latin square, an item
+  # attribute and a subject attribute. By construction, each label is one unit.
+  data <- expand.grid(item = sprintf("i%02d", 1:16), subject = sprintf("s%02d", 1:24),
+                      stringsAsFactors = FALSE)
+  subject <- match(data$subject, unique(data$subject))
+  item <- match(data$item, unique(data$item))
+  data$cond <- ifelse((subject + item) %% 2 == 0, "related", "unrelated")
+  data$freq <- (item * 7) %% 17
+  data$age <- 20 + (subject * 7) %% 13
+  data$y <- seq_len(nrow(data))
+  outcome <- function(formula, declaration = NULL) {
+    found <- structure_findings(data, formula, "structure.id_scope_evidence",
+                                declaration = declaration)[[1L]]
+    values <- statistic_values(found)
+    expect_match(found$message$text, "Declare the scope of the labels", fixed = TRUE)
+    c(found$message$id, values$labels_column[[1L]], values$changing_attribute[[1L]])
+  }
+  # A random slope by the labels column states the variation, also as one
+  # variable of an interaction or in a grouping factor that includes the column.
+  expect_identical(outcome("y ~ cond + freq + (1 + cond | subject) + (1 | item)"),
+                   c("no_change", "item", "freq"))
+  expect_identical(outcome("y ~ cond + age + (1 | subject) + (1 + cond | item)"),
+                   c("no_change", "subject", "age"))
+  expect_identical(outcome("y ~ cond + freq + (1 + cond:freq | subject) + (1 | item)"),
+                   c("no_change", "item", "freq"))
+  # A slope by the other column states nothing about the units of this one.
+  expect_identical(outcome("y ~ cond + freq + (1 | subject) + (1 + cond | item)"),
+                   c("reuse_likely", "subject", "cond"))
+  expect_identical(outcome("y ~ cond + age + (1 + cond | subject) + (1 | item)"),
+                   c("reuse_likely", "item", "cond"))
+  # Without an attribute that stays constant, nothing shows the direction.
+  expect_identical(outcome("y ~ cond + (1 + cond | subject) + (1 | item)"),
+                   c("tied", "item", "cond"))
+  expect_identical(outcome("y ~ cond + (1 | subject) + (1 + cond | item)"),
+                   c("tied", "subject", "cond"))
+  # A role of time states it in both directions, unless it is inferred, and so
+  # does the time column of the observation block.
+  formula <- "y ~ cond + freq + (1 | subject) + (1 | item)"
+  for (name in c("time", "time_varying_covariate")) {
+    role <- list(vocabulary = "0.1.0", variables = list(cond = list(role = name)))
+    expect_identical(outcome(formula, role), c("no_change", "item", "freq"))
+    expect_identical(outcome("y ~ cond + age + (1 | subject) + (1 | item)", role),
+                     c("no_change", "subject", "age"))
+    role$provenance <- list(inferred = list("/variables/cond/role"))
+    expect_identical(outcome(formula, role), c("reuse_likely", "subject", "cond"))
+  }
+  time <- list(vocabulary = "0.1.0", observation = list(
+    key = list("subject", "item"), time = list(column = "cond", kind = "trial_index")
+  ))
+  expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  time$provenance <- list(inferred = list("/observation/time"))
+  expect_identical(outcome(formula, time), c("reuse_likely", "subject", "cond"))
+  # Time that runs within a unit states it for the labels of that unit. For
+  # other labels, its value in the one row of a combination shows nothing.
+  time$provenance <- NULL
+  time$observation$time$within <- "person"
+  time$units <- list(list(name = "person", columns = list("subject")))
+  expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  time$units[[1L]]$columns <- list("item")
+  for (kind in c("trial_index", "occasion")) {
+    time$observation$time$kind <- kind
+    expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  }
+  # One repeated row decides nothing. When most combinations have several rows,
+  # an occasion can show that labels are reused, and a trial index cannot.
+  time$observation$key <- NULL
+  single <- data
+  data <- single[c(seq_len(nrow(single)), 1L), ]
+  expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  data <- rbind(single, single)
+  expect_identical(outcome(formula, time), c("reuse_likely", "subject", "cond"))
+  time$observation$time$kind <- "trial_index"
+  expect_identical(outcome(formula, time), c("no_change", "item", "freq"))
+  # A position that is the same for every subject is no attribute of the items,
+  # whose labels it would otherwise show to denote one unit each.
+  data <- single
+  data$freq <- subject %% 2 * 5 + (item * 7) %% 17
+  data$trial <- item
+  for (unit in c("subject", "item")) {
+    for (kind in c("trial_index", "occasion")) {
+      time$observation$time <- list(column = "trial", kind = kind, within = "person")
+      time$units[[1L]]$columns <- list(unit)
+      expect_identical(outcome("y ~ freq + age + trial + (1 | subject) + (1 | item)", time),
+                       c("reuse_likely", "item", "freq"))
+    }
+  }
+  data <- single
+  # The role assigned states nothing about the level, nor does an entry of the
+  # assignment block without one, with one between units or with one within
+  # units that the labels do not denote.
+  role <- list(vocabulary = "0.1.0", variables = list(cond = list(role = "assigned")))
+  expect_identical(outcome(formula, role), c("reuse_likely", "subject", "cond"))
+  assigned <- function(...) {
+    list(vocabulary = "0.1.0",
+         units = list(list(name = "person", columns = list("subject"))),
+         assignment = list(list(column = "cond", unit = "person", randomised = TRUE, ...)))
+  }
+  expect_identical(outcome(formula, assigned()), c("reuse_likely", "subject", "cond"))
+  expect_identical(outcome(formula, assigned(level = "within_unit")),
+                   c("no_change", "item", "freq"))
+  expect_identical(outcome(formula, assigned(level = "between_unit")),
+                   c("reuse_likely", "subject", "cond"))
+  for (level in c("between_unit", "within_unit")) {
+    other <- assigned(level = level)
+    other$units[[1L]]$columns <- list("item")
+    expect_identical(outcome(formula, other), c("reuse_likely", "subject", "cond"))
+  }
+})
+
+test_that("statements about schools leave the evidence on reused class labels", {
+  # Classes labelled 1 to 4 anew in each of 24 schools, the arm given to whole
+  # classes and the region to whole schools. No declaration states that the arm
+  # varies within classes.
+  data <- expand.grid(pupil = 1:6, class = paste0("c", 1:4), school = 1:24,
+                      stringsAsFactors = FALSE)
+  data$region <- paste0("region", data$school %% 3)
+  data$arm <- ifelse((data$school + match(data$class, unique(data$class))) %% 2 == 0, "old", "new")
+  data$school <- sprintf("s%02d", data$school)
+  data$pupil <- data$y <- seq_len(nrow(data))
+  units <- list(list(name = "school", columns = list("school")),
+                list(name = "class", columns = list("class")))
+  entry <- list(column = "arm", unit = "class", randomised = TRUE)
+  declarations <- list(
+    list(vocabulary = "0.1.0", units = units),
+    list(vocabulary = "0.1.0", units = units, assignment = list(entry)),
+    list(vocabulary = "0.1.0", units = units, variables = list(arm = list(role = "assigned"))),
+    list(vocabulary = "0.1.0", units = units,
+         assignment = list(c(entry, list(level = "between_unit")))),
+    list(vocabulary = "0.1.0", units = units,
+         assignment = list(list(column = "arm", unit = "school", randomised = TRUE,
+                                level = "within_unit"))),
+    list(vocabulary = "0.1.0", units = units, observation = list(
+      key = list("pupil"), time = list(column = "arm", kind = "occasion", within = "school")
+    ))
+  )
+  for (declaration in declarations) {
+    found <- structure_findings(data, "y ~ arm + region + (1 | school) + (1 | class)",
+                                "structure.id_scope_evidence", declaration = declaration)[[1L]]
+    expect_identical(found$message$id, "reuse_likely")
+    expect_identical(statistic_values(found)$labels_column[[1L]], "class")
+  }
+})
+
 test_that("the checks of a pair of columns read the rows in which both are present", {
   # Four classes crossed with two schools, a class-level attribute a and a
   # 17th row of c1 without a school, in which a is 9. Over the rows of the
@@ -234,4 +378,29 @@ test_that("the intraclass correlation is the same at extreme magnitudes", {
     expect_equal(values$within_share, expected$within_share, tolerance = 1e-12, label = scale)
     expect_equal(values$icc, expected$icc, tolerance = 1e-12, label = scale)
   }
+})
+
+test_that("a rare event within every level varies within the levels", {
+  # Two targets among the 200 trials of each of eight subjects: 1% of the
+  # rows, in every subject.
+  data <- data.frame(y = rep(c(400, 420, 390, 450, 430), 320),
+                     subject = rep(sprintf("s%d", 1:8), each = 200),
+                     target = rep(c(1, 1, rep(0, 198)), 8))
+  status <- function(data, term) {
+    found <- structure_findings(data, sprintf("y ~ %s + (1 | subject)", term),
+                                "structure.within_between")[[1L]]
+    statistic_values(found)$status
+  }
+  expect_identical(status(data, "target"), "within")
+  plan <- design_plan(data, "y ~ target + (1 | subject)")
+  expect_identical(plan$ceiling$ir$random[[1L]]$name, "1 + target | subject")
+  # A treatment of the subjects with two miscoded rows stays between them.
+  data$arm <- rep(c(0, 1), each = 800)
+  data$arm[c(3, 900)] <- c(1, 0)
+  expect_identical(status(data, "arm"), "between")
+  # A subject whose two rows differ has no most frequent value, so it does not
+  # make the subjects differ in theirs.
+  data <- rbind(data[-3L], data.frame(y = 400, subject = "s9", arm = c(0, 1)))
+  data$arm[1:1600] <- 0
+  expect_identical(status(data, "arm"), "partially_within")
 })

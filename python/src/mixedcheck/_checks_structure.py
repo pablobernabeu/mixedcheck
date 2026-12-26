@@ -11,6 +11,8 @@ from mixedcheck._checks import (
     CheckElement,
     Run,
     agreement_fraction,
+    assignment_elements,
+    assignment_member,
     check_element,
     column_codes,
     compared_key_columns,
@@ -24,10 +26,12 @@ from mixedcheck._checks import (
     pair_codes,
     pooled_constancy,
     random_term_values,
+    role_columns,
     row_patterns,
     scope_finding,
     tabulate,
     threshold_holds,
+    unit_label_columns,
     unit_parent,
     value_codes,
 )
@@ -254,6 +258,65 @@ class ScopeDirection:
     attribute: str = ""
 
 
+@dataclass
+class StatedColumns:
+    """What the model and the declaration state about columns in the direction of
+    a labels column: the columns that vary within its units, the variables of
+    time, which are attributes of no unit, and the variables of time that runs
+    within a unit that the column does not label."""
+
+    varying: set[str]
+    timeless: set[str]
+    timed: set[str]
+
+
+def stated_columns(run: Run, labels_column: str) -> StatedColumns:
+    """What the model and the declaration state about columns in the direction
+    of a labels column. varying are the columns stated to vary within its units:
+    the variables of the random terms whose grouping factor includes it and the
+    columns whose assignment declares the level within_unit for a unit that it
+    labels. An assignment without a level, like the role assigned, states nothing
+    about the level. timeless are the variables of time, the time column and the
+    columns with the role time or time_varying_covariate, which are attributes of
+    no unit. When time runs within a unit that the labels column does not label,
+    they are returned as timed instead, apart from a trial index, the position of
+    a trial in the list of a unit."""
+    slopes = {
+        variable["variable"]
+        for random in run.ir["random"]
+        if labels_column in random["grouping"]
+        for term in random["terms"]
+        for variable in term["variables"]
+    }
+    declaration = run.declaration
+
+    def labels(unit: str) -> bool:
+        return labels_column in unit_label_columns(declaration, unit)
+
+    assigned = {
+        comparison_form(entry["column"])
+        for entry in assignment_elements(declaration)
+        if assignment_member(declaration, entry["column"], "level") == "within_unit"
+        and labels(entry["unit"])
+    }
+    observation = declaration.get("observation", {}) if isinstance(declaration, dict) else {}
+    time = {
+        member: value
+        for member, value in (observation.get("time") or {}).items()
+        if not declaration_inferred(declaration, f"/observation/time/{member}")
+    }
+    column = {comparison_form(time["column"])} if "column" in time else set()
+    of_time = column | {
+        comparison_form(name)
+        for name in role_columns(declaration, ("time", "time_varying_covariate"))
+    }
+    if "within" not in time or labels(time["within"]):
+        timeless = of_time
+    else:
+        timeless = column if time.get("kind") == "trial_index" else set()
+    return StatedColumns(slopes | assigned, timeless, of_time - timeless)
+
+
 def scope_direction(
     run: Run,
     labels: Array,
@@ -261,13 +324,21 @@ def scope_direction(
     rows: Array,
     candidates: Sequence[str],
     agreement: tuple[int, int],
+    stated: StatedColumns,
 ) -> ScopeDirection:
     """One direction of structure.id_scope_evidence, with labels and context the
-    codes of the two columns in the given rows: the shared labels, the
-    candidate attributes in code-point order and the smallest number of shared
-    labels that change one of them, with the first attribute that gives it.
-    Attribute values are compared by value, with missing values equal to each
-    other."""
+        codes of the two columns in the given rows: the shared labels, the
+        candidate attributes in code-point order and the smallest number of shared
+        labels that change one of them, with the first attribute that gives it.
+        Attribute values are compared by value, with missing values equal to each
+    other. stated is what stated_columns() returns for the labels column. Its
+        varying columns are candidates only when no shared label changes them, and
+        its timeless ones never. The timed ones are judged by the combinations with
+        two or more rows, when most combinations have them, and are no candidates
+        otherwise, because a combination with one row has one time whatever the
+        column is."""
+    import numpy as np
+
     m, d = agreement
     combination = pair_codes(labels, context)
     distinct = first_occurrences(combination)
@@ -275,19 +346,25 @@ def scope_direction(
     shared = tabulate(labels[distinct], label_count) > 1
     n = code_count(combination)
     context_count = code_count(context)
+    repeated = tabulate(combination, n) > 1
     attributes: list[str] = []
     counts: list[int] = []
     for key in candidates:
+        if key in stated.timeless or (key in stated.timed and 2 * int(repeated.sum()) <= n):
+            continue
         values = value_codes(run, [key], rows, missing_level=True)
+        judged = repeated if key in stated.timed else np.ones(n, dtype=bool)
 
         def varies(groups: Array, count: int, values: Array = values) -> Array:
             cells = first_occurrences(pair_codes(groups, values))
             return tabulate(groups[cells], count) > 1
 
-        constant = int((~varies(combination, n)).sum())
-        if constant * 10**d >= m * n and bool(varies(context, context_count).any()):
-            attributes.append(key)
-            counts.append(int((varies(labels, label_count) & shared).sum()))
+        constant = int((~varies(combination, n) & judged).sum())
+        if constant * 10**d >= m * int(judged.sum()) and bool(varies(context, context_count).any()):
+            changing = int((varies(labels, label_count) & shared).sum())
+            if changing == 0 or key not in stated.varying:
+                attributes.append(key)
+                counts.append(changing)
     found = ScopeDirection(int(shared.sum()), attributes)
     if attributes:
         found.changing = min(counts)
@@ -301,7 +378,9 @@ def check_structure_id_scope_evidence(
     """structure.id_scope_evidence: for a crossed pair that the declaration does
     not relate and the IR does not combine, the attributes that are constant
     within most combinations of the two columns, in each direction, and how
-    many shared labels of the labels column change them."""
+    many shared labels of the labels column change them. A direction is reported
+    as changing only beside an attribute that stays constant in the other
+    one."""
     incidence = run.results["structure.label_incidence"]
     agreement = agreement_fraction(entry)
     pool = compared_key_columns(run)
@@ -320,8 +399,24 @@ def check_structure_id_scope_evidence(
         second = element["second"]
         pair = column_pair_rows(run, first, second)
         candidates = [key for key in pool if key not in (first, second)]
-        forward = scope_direction(run, pair.first, pair.second, pair.rows, candidates, agreement)
-        backward = scope_direction(run, pair.second, pair.first, pair.rows, candidates, agreement)
+        forward = scope_direction(
+            run,
+            pair.first,
+            pair.second,
+            pair.rows,
+            candidates,
+            agreement,
+            stated=stated_columns(run, first),
+        )
+        backward = scope_direction(
+            run,
+            pair.second,
+            pair.first,
+            pair.rows,
+            candidates,
+            agreement,
+            stated=stated_columns(run, second),
+        )
         has_forward = bool(forward.attributes)
         has_backward = bool(backward.attributes)
         if has_forward != has_backward:
@@ -329,7 +424,11 @@ def check_structure_id_scope_evidence(
         else:
             reverse = has_forward and backward.changing > 0 and forward.changing == 0
         reported = backward if reverse else forward
-        tied = has_forward and has_backward and forward.changing > 0 and backward.changing > 0
+        tied = (
+            (has_forward or has_backward)
+            and (not has_forward or forward.changing > 0)
+            and (not has_backward or backward.changing > 0)
+        )
         statistics: dict[str, Any] = {
             "labels_column": [second if reverse else first],
             "context_column": [first if reverse else second],

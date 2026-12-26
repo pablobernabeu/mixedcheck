@@ -41,11 +41,18 @@ preregistration_text <- function(plan) {
         " contrasts against the reference level ", quote(level_label(predictor$reference)),
         ", one numeric column for each other level in every formula below."
       ))
+    } else if (!is.null(predictor$centring) && predictor$centring$rule != "none") {
+      coding <- c(coding, paste0("Centring of ", quote(names(predictors)[i]), ": at ",
+                                 plan_centre_text(predictor$centring),
+                                 ", in every formula below."))
     }
   }
-  # No formula of the text writes the weights, so a line of their own names
+  # No formula of the text writes the trials, the event level, the weights or
+  # the sample columns that rung 0 does not read, so lines of their own name
   # them.
+  response <- rungs[[1L]]$ir$response
   weights <- rungs[[1L]]$ir$weights
+  sampled <- unlist(rungs[[1L]]$ir$sample_columns)
   lines <- c(
     "Analysis plan",
     "",
@@ -73,11 +80,22 @@ preregistration_text <- function(plan) {
       declaration = ", which the declared measurement of the response implies.",
       default = ", the default when no family is given."
     )),
+    if (!is.null(response$trials)) {
+      paste0("Response: ", quote(response$variable), " counts the events out of the trials in ",
+             quote(response$trials), ", which no formula below writes.")
+    } else if (!is.null(response$event_level)) {
+      paste0("Response: ", quote(level_label(response$event_level)), " is the modelled event of ",
+             quote(response$variable), ", which no formula below writes.")
+    },
     if (!is.null(weights)) {
       paste0("Weights: each observation is weighted by ", quote(weights$variable),
              ", which no formula below writes.")
     },
     coding,
+    if (length(sampled)) {
+      paste0("Sample: every rung leaves out the rows with a missing value in ",
+             join(quote(sampled)), ", which rung 0 does not read.")
+    },
     "",
     "Ceiling",
     "",
@@ -106,9 +124,16 @@ preregistration_text <- function(plan) {
       terms <- join(vapply(rung$step$terms, quote, ""))
       head <- paste0(head, ", ", switch(rung$step$kind,
         decorrelate = paste("decorrelating", terms),
-        complex_intercepts = paste("replacing", terms, "by complex random intercepts, which",
-                                   "restrict the correlations between its levels to be",
-                                   "non-negative"),
+        complex_intercepts = {
+          # The step names the whole block, of which it replaces the slope of
+          # the last grouping variable of the complex factor that it adds.
+          grouping <- added_complex_grouping(rungs[[r - 1L]]$ir, rung$ir)
+          slope <- quote(grouping[length(grouping)])
+          paste("replacing", if (length(grouping)) paste("the slope of", slope, "in"), terms,
+                "by complex random intercepts, which restrict the correlations between",
+                if (length(grouping)) paste("the levels of", slope) else "its levels",
+                "to be non-negative")
+        },
         drop_terms = paste("dropping", terms)
       ))
     }
@@ -132,7 +157,9 @@ preregistration_text <- function(plan) {
     }, "")
     terminal <- switch(design$terminal$state,
       no_confirmatory_model = "no confirmatory model, which reports the failure",
-      cluster_robust_cr2 = "CR2 cluster-robust inference, which is engine-specific"
+      cluster_robust_cr2 = paste0("CR2 cluster-robust inference, clustered on ",
+                                  quote(outer_factor(rungs[[1L]]$ir)),
+                                  ", which is engine-specific")
     )
     lines <- c(lines,
       paste0("The ladder never removes the protected set: ", join(components), "."),
@@ -140,22 +167,28 @@ preregistration_text <- function(plan) {
       "",
       "Stopping rule and terminal state",
       "",
-      paste0("The confirmatory model is the rung that the stopping rule ", rule$id, ", version ",
-             format_integer(rule$version),
+      paste0(if (length(rungs) == 1L) {
+               "The ladder has one rung, so the confirmatory model is rung 0 and the stopping rule "
+             } else {
+               "The confirmatory model is the rung that the stopping rule "
+             }, rule$id, ", version ", format_integer(rule$version),
              if (length(parameters)) paste0(" with ", join(parameters)) else "",
-             ", selects from this ladder."),
+             if (length(rungs) == 1L) ", has no other to select." else
+               ", selects from this ladder."),
       paste("The operating characteristics of the rule are known only for simulated",
             "conditions until its validation study has run."),
       paste0("If the protected rung fails, the analysis ends in the terminal state ",
              terminal, "."),
-      paste("The selected rung is reported with the protected rung and the adjacent rung",
-            "as pre-declared sensitivity analyses.")
+      if (length(rungs) > 1L) {
+        paste("The selected rung is reported with the protected rung and the adjacent rung",
+              "as pre-declared sensitivity analyses.")
+      }
     )
   } else {
     lines <- c(lines,
       "",
-      paste("Without a focal estimand, the protected set cannot be defined, so the ladder",
-            "is exploratory and no stopping rule is executed.")
+      paste("Without a focal estimand for this model, the protected set cannot be defined, so",
+            "the ladder is exploratory and no stopping rule is executed.")
     )
   }
   if (length(plan$bindings)) {
@@ -211,6 +244,27 @@ plan_count_text <- function(value, noun, singular = noun, rule = TRUE) {
   } else {
     paste(format_integer(value), if (value == 1) singular else noun)
   }
+}
+
+# The grouping factor on which CR2 inference clusters: the one whose grouping
+# variables every other grouping factor includes, which E7309 requires.
+outer_factor <- function(ir) {
+  groupings <- lapply(ir$random, function(term) as.character(unlist(term$grouping)))
+  outer <- vapply(groupings, function(own) {
+    all(vapply(groupings, function(g) all(own %in% g), NA))
+  }, NA)
+  ir$random[[which(outer)[1L]]]$factor
+}
+
+# Where a numeric predictor of a plan is centred: at its mean, since a plan
+# holds the rule and not the constant, or at the value that the caller gave.
+plan_centre_text <- function(centring) {
+  if (centring$rule == "value") {
+    return(centring$constant$value)
+  }
+  paste0("its mean over the design sample, rounded to ",
+         format_integer(centring$significant_digits), " significant ",
+         if (centring$significant_digits == 1) "digit" else "digits")
 }
 
 # The formula of an IR in the grammar of ir.md: the response, the fixed part

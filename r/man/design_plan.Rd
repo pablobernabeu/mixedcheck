@@ -59,9 +59,10 @@ keeps rung 0. No rule goes past the protected rung. Without a focal
 estimand, the plan has no rule, and the argument is ignored.}
 
 \item{terminal}{The terminal state for when the protected rung fails:
-'no_confirmatory_model' or 'cluster_robust_cr2', which needs nested
-grouping factors. Without a focal estimand, the plan has no terminal
-state, and the argument is ignored.}
+'no_confirmatory_model' or 'cluster_robust_cr2', which needs a
+linear mixed model with nested grouping factors and clusters on the
+factor that holds all the others. Without a focal estimand, the plan has
+no terminal state, and the argument is ignored.}
 
 \item{outcome_access}{The highest tier at which the outcome had been read
 when the plan is made: 'T0' for a plan made outcome-blind, and 'T1' or
@@ -88,17 +89,22 @@ is installed.
 }
 \details{
 The formula gives the fixed part and the grouping factors. The random
-slopes it writes are ignored, since the ceiling of each grouping factor is
-derived from the design: its random intercept and a correlated slope for
-every fixed term all of whose variables vary within the factor (Barr et
-al., 2013). A variable varies within a factor unless its value is the same
+slopes it writes are ignored, with any variable that they alone hold, since
+the ceiling of each grouping factor is derived from the design: its random
+intercept and a correlated slope for every fixed term all of whose
+variables vary within the factor (Barr et al., 2013). A variable varies within a factor unless its value is the same
 within the levels of the factor for at least the share of rows that the
 parameter agreement of structure.within_between gives, pooled over the
-levels with two rows or more, or unless an assignment of the declaration
-declares its level for the unit of the factor. Every categorical predictor
-is frozen as numeric contrast columns, with the contrast and reference
+levels with two rows or more, and either every level has a single value or
+at least two levels differ in their most frequent value. A level that an
+assignment of the declaration declares for the unit of the factor takes
+precedence. Every categorical predictor is frozen as numeric contrast columns, with the contrast and reference
 level of \code{coding}, and every rung reads the columns of the ceiling as its
-sample columns, so that all rungs share one design sample.
+sample columns, so that all rungs share one design sample. Contrasts cannot
+stand in for the cell means of a factor, so the fixed part needs the
+intercept and the lower-order terms of its interactions: write
+\code{group * cond} for \code{group/cond}, which has the same fitted values, and
+\code{cond} for \code{0 + cond}.
 
 Rung 0 is the ceiling restricted to identifiable terms: the random
 intercepts and then the slopes are added one at a time, in the order of
@@ -127,10 +133,12 @@ is focal_slope for a main effect, focal_interaction_slope for an
 interaction all of whose variables vary within the factor and
 cross_level_interaction_slope for the lower-level part of an interaction
 in which some variable crosses levels. Nothing is protected for a grouping
-factor that is not a declared unit. Without a focal estimand, the ladder
-is exploratory. It has no protected set, rule or terminal state and drops
-slopes only. A declaration with focal estimands must be a minimal
-declaration
+factor that is not a declared unit. A focal estimand counts when its
+outcome, the one it names or the one declared outcome, is the response of
+the formula. Without one, the ladder is exploratory: it has no protected
+set, rule or terminal state and drops slopes only. A warning says so when
+every focal estimand of the declaration concerns another outcome. A
+declaration with focal estimands must be a minimal declaration
 (\href{https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md}{declarations.md}).
 
 The design section of the plan, which the design-plan hash covers, holds
@@ -160,8 +168,8 @@ for a response written with log(), \code{cbind(y, n - y)} for a response with
 trials and \code{I(y == level)} for one with an event level. The lme4 formula
 does not write the weights of a plan with weights, which lme4 takes as
 the argument \code{weights} of the function that the binding names. lme4 fits
-neither the beta nor the cumulative family, so for these no rung is
-available to it.
+neither the beta nor the cumulative family, and takes a response with trials
+for the binomial family alone, so in these cases no rung is available to it.
 
 The binding for brms follows the one for lme4. It names the function
 \code{brm()} with the brms family that matches the family and link of the
@@ -174,7 +182,14 @@ follow the response after '|', as in \code{y | trials(n) + weights(w)}. Since
 brms accepts only names that \code{make.names()} leaves unchanged, the formula
 renames every other name, writing the column \code{cond[b]} as \code{cond.b.}, for
 example. The binding's member \code{names} records each new name, under which
-the column is given to \code{brm()}.
+the column is given to \code{brm()}. The brms formula leaves out the fixed-effects
+columns that depend on earlier ones, as a combination of levels without rows
+gives, which lme4 drops by itself. No rung is available to brms for a plan
+with weights of the family gaussian, gamma or inverse_gaussian, since the
+weights of brms multiply the log-likelihood of a row, as copies of the row
+do, and are not precision weights. None is available either for a response
+with trials or an event level outside the binomial family, which brms
+refuses.
 
 The plan records the time at which it was made. When the environment
 variable MIXEDCHECK_TIME is set, as for \code{\link[=audit]{audit()}}, the plan records that
@@ -188,14 +203,24 @@ time instead, so that it can be made again byte for byte.
 \item The issues of a declaration with focal estimands that is not a minimal
 declaration.
 \item E7315 for a formula without a random term.
+\item E7320 for a fixed part that lacks the intercept or a term that the
+contrasts of a categorical predictor need, as \code{freq/prime} lacks
+\code{prime} and \code{0 + cond} the intercept. The plan codes every factor by
+its contrasts, so it would leave columns of such a model out.
 \item E7314 for a focal estimand whose term is not a fixed term.
 \item E7316 for the unit of a randomised assignment that is not a grouping
-factor of the formula, other than the declared observation unit.
+factor of the formula, other than the declared observation unit when
+each row of the data is one member of it.
+\item E7322 for a focal term whose columns are all 0 or depend on those of
+the other fixed effects, whatever their order. A warning names the
+columns that the engines leave out of a plan because they are 0 or
+depend on earlier ones.
 \item E7311 for a protected term that cannot enter rung 0.
 \item E7312 when the declaration protects no random term.
 \item E7317 when no random intercept is identified.
 \item E7313 when identifiability.gram_rank is not available.
-\item E7309 for cluster_robust_cr2 without nested grouping factors.
+\item E7309 for cluster_robust_cr2 without nested grouping factors, and
+E7321 for it with a family other than 'gaussian'.
 }
 }
 

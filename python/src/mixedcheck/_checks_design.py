@@ -16,7 +16,7 @@ from mixedcheck._checks import (
     value_codes,
 )
 from mixedcheck._declaration import path_pointer
-from mixedcheck._design import sequential_residuals, sequential_rule
+from mixedcheck._design import SEQUENTIAL_TOLERANCE, sequential_residuals, sequential_rule
 from mixedcheck._formula_ir import exact_sum
 from mixedcheck._schema import term_variables
 from mixedcheck._unicode import comparison_form
@@ -32,8 +32,8 @@ def check_design_rank_deficiency(
 ) -> list[CheckElement | None]:
     """design.rank_deficiency: the fixed-effects columns that the sequential
     rule drops on the design sample, the terms that own them, whether a focal
-    term is among those terms and the empty cells of interactions between
-    factors."""
+    term is among those terms, the other focal terms whose columns they depend
+    on and the empty cells of interactions between factors."""
     ir = run.ir
     columns = ir["fixed"]["columns"]
     if not columns:
@@ -44,7 +44,7 @@ def check_design_rank_deficiency(
     owners = sorted({column_terms[j] for j in dropped})
     focal = focal_terms(run)
     focal_dropped = any(focal[t] for t in owners)
-    statistics = {
+    statistics: dict[str, Any] = {
         "columns": len(columns),
         "kept": sum(run.x_kept),
         "dropped_columns": [run.x_columns[j] for j in dropped],
@@ -52,24 +52,70 @@ def check_design_rank_deficiency(
         "empty_cells": empty_cells(run),
         "focal_dropped": focal_dropped,
     }
-    return [check_element(statistics, rules=[focal_dropped, len(dropped) > 0])]
+    affected: list[int] = []
+    if dropped:
+        kept_terms = [t for t, kept in zip(column_terms, run.x_kept, strict=True) if kept]
+        used = columns_depended_on(run.x, run.x_kept)
+        terms = {t for t, u in zip(kept_terms, used, strict=True) if u}
+        affected = sorted(t for t in terms if focal[t] and t not in owners)
+        statistics["focal_affected"] = [term_names[t] for t in affected]
+    return [check_element(statistics, rules=[focal_dropped, len(affected) > 0, len(dropped) > 0])]
+
+
+def columns_depended_on(x: Array, kept: list[bool]) -> list[bool]:
+    """Whether each kept column of X has a weight other than 0 in a dropped
+    column written as the combination of the kept columns, by least squares on
+    columns of norm 1, whose weights count as 0 up to the tolerance of the
+    sequential rule."""
+    import numpy as np
+    from scipy import linalg
+
+    keep = np.asarray(kept, dtype=bool)
+    if not keep.any():
+        return []
+
+    def unit(columns: Array) -> Array:
+        largest = np.abs(columns).max(axis=0)
+        scaled = columns / np.where(largest > 0, largest, 1.0)
+        norms = np.sqrt((scaled**2).sum(axis=0))
+        result: Array = scaled / np.where(norms > 0, norms, 1.0)
+        return result
+
+    q, r = linalg.qr(unit(x[:, keep]), mode="economic")
+    weights = linalg.solve_triangular(r, q.T @ unit(x[:, ~keep]))
+    return [bool(weight) for weight in np.abs(weights).max(axis=1) > SEQUENTIAL_TOLERANCE]
+
+
+def estimand_counts(declaration: Any, i: int, response_key: str | None) -> bool:
+    """Whether the estimand at position i of a declaration counts for a model
+    with the given response (registry.md, Terms): when its outcome, the one it
+    names or else the one declared outcome, is the response, when it names
+    none and no outcome is declared, and always for a one-sided formula, whose
+    response is None. An outcome that is inferred counts as absent."""
+    if response_key is None:
+        return True
+    outcome = declaration["estimands"][i].get("outcome")
+    if declaration_inferred(declaration, path_pointer("estimands", i, "outcome")):
+        outcome = None
+    outcomes = role_columns(declaration, ["outcome"])
+    if outcome is not None:
+        return comparison_form(outcome) == response_key
+    if len(outcomes) == 1:
+        return comparison_form(outcomes[0]) == response_key
+    return not outcomes
 
 
 def focal_terms(run: Run) -> list[bool]:
-    """Whether each fixed term of the IR is focal (registry.md, Terms). An
-    estimand counts for the model when its outcome, the one it names or else
-    the one declared outcome, is the response, when it names none and no
-    outcome is declared, and always for a one-sided formula. A focal estimand
-    that counts makes focal the term whose set of variables equals that of its
-    term. When no estimand counts, every term with variables is focal. An
-    estimand, or a member of one, that /provenance/inferred lists counts as
-    absent."""
+    """Whether each fixed term of the IR is focal (registry.md, Terms). A focal
+    estimand that counts for the model (estimand_counts()) makes focal the
+    term whose set of variables equals that of its term. When no estimand
+    counts, every term with variables is focal. An estimand, or a member of
+    one, that /provenance/inferred lists counts as absent."""
     declaration = run.declaration
     terms = run.ir["fixed"]["terms"]
     response = run.ir.get("response")
     response_key = None if response is None else response["variable"]
     has_variables = [len(term["variables"]) > 0 for term in terms]
-    outcomes = role_columns(declaration, ["outcome"])
     counting = False
     wanted: list[set[str]] = []
     estimands = declaration.get("estimands", []) if isinstance(declaration, dict) else []
@@ -82,16 +128,7 @@ def focal_terms(run: Run) -> list[bool]:
                 return None
             return estimand.get(member)
 
-        outcome = present("outcome")
-        if response_key is None:
-            counts = True
-        elif outcome is not None:
-            counts = comparison_form(outcome) == response_key
-        elif len(outcomes) == 1:
-            counts = comparison_form(outcomes[0]) == response_key
-        else:
-            counts = not outcomes
-        if not counts:
+        if not estimand_counts(declaration, i, response_key):
             continue
         counting = True
         if present("focal") is not False:

@@ -940,7 +940,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)' and 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)' and 'x', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "columns": {"kind": "count", "value": 2, "count_class": "non_person"},
               "events": {"kind": "count", "value": 3, "count_class": "person"},
@@ -978,7 +978,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, in a direction that involves at least 'x', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "columns": {"kind": "count", "value": 2, "count_class": "non_person"},
               "events": {"kind": "count", "value": 3, "count_class": "person"},
@@ -1016,7 +1016,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through 'a[A2]', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, in a direction that involves at least 'a[A2]', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "events": {"kind": "count", "value": 5, "count_class": "person"},
@@ -1091,7 +1091,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, in a direction that involves at least 'x', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "columns": {"kind": "count", "value": 2, "count_class": "non_person"},
               "events": {"kind": "count", "value": 2, "count_class": "person"},
@@ -1312,7 +1312,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "near_threshold"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)', 'cond[lo]', 'grp[trt]', 'x2' and 'dup', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)', 'cond[lo]', 'grp[trt]', 'x2' and 'dup', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "columns": {"kind": "count", "value": 5, "count_class": "non_person"},
               "events": {"kind": "count", "value": 4, "count_class": "person"},
@@ -1321,7 +1321,7 @@
               "verdict": {"kind": "category", "value": "complete"},
               "optimum": {"kind": "real", "value": 5.055321869019773},
               "margin": {"kind": "real", "value": 0.5000001241954461},
-              "bounds": {"kind": "reals", "value": [0.640142041007987, 1, 0.9999997499999999, 1, -1, -0.9999989999972206, -0.1762146611131083, 0.18364429788168413, -1, -0.9999819239657262]},
+              "bounds": {"kind": "reals", "value": [0.6401420409806738, 1, 0.99999975, 1, -1, -0.9999989999972205, -0.17621466111310832, 0.18364429790899728, -1, -0.9999819239657268]},
               "columns_involved": {"kind": "names", "value": ["(Intercept)", "cond[lo]", "grp[trt]", "x2", "dup"]}
             },
             "support": {"rows": {"value": 5}, "contributors": {"basis": "rows", "distinct": {"value": 5}, "dominated": false}}
@@ -1354,8 +1354,8 @@
             "check_version": 1,
             "tier": "T2",
             "scope": {},
-            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through 'f[b]:h[v]', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "near_threshold"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, in a direction that involves at least 'f[b]:h[v]', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "columns": {"kind": "count", "value": 8, "count_class": "non_person"},
               "events": {"kind": "count", "value": 13, "count_class": "person"},

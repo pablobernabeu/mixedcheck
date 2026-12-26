@@ -429,7 +429,8 @@ environment variable `MIXEDCHECK_TIME` to a whole number of seconds since
 model. The checks of tier T0, the default, read the design and never the
 outcome. Given a plan, the run must belong to it. Its declaration hash must
 equal the plan's, and its formula must give the IR of a rung, as the formula
-that `preregistration_text()` writes for that rung does. The formula of rung 0
+that `preregistration_text()` writes for that rung does. The run takes the
+family of the plan, and a call that names another is refused. The formula of rung 0
 can thus leave its intercepts implicit, as in
 `log(rt) ~ cond + trial + group + (cond + trial | subject)`, but it cannot list
 its terms in another order, which gives another IR.
@@ -511,10 +512,12 @@ with the code E5012, or E5007 when the data are a comma-separated values (CSV)
 file.
 
 Converting a column and checking it against the table block only accept or
-refuse its values. In the table below, a function reads a column when its values
-enter what the function returns, such as a finding or a commitment, or the
-commitments that it recomputes. The outcome columns are the response, its trials
-column and the columns declared as outcomes or as derived from one.
+refuse its values, or warn of how a file writes them. Such a warning quotes no
+value apart from a code for a missing one. In the table below, a function reads
+a column when its values enter what the function returns, such as a finding or a
+commitment, or the commitments that it recomputes. The outcome columns are the
+response, its trials column and the columns declared as outcomes or as derived
+from one.
 
 | Function | Columns it reads | Reads the outcome | Record in a results document |
 |---|---|---|---|

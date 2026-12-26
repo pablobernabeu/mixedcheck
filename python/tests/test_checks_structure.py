@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 from audit_helpers import AUDIT_KEY
 
-from mixedcheck import audit
+from mixedcheck import audit, design_plan
 from mixedcheck._checks_structure import bipartite_components
 
 
@@ -120,6 +120,182 @@ def test_id_scope_evidence_keeps_an_attribute_constant_within_99_percent() -> No
     assert values["tied"] is False
     assert found["message"]["id"] == "some_change"
     assert found["status"]["finding"]["value"] == "detectable_inconsequential"
+
+
+def test_a_condition_stated_to_vary_within_the_units_is_no_evidence_on_their_labels() -> None:
+    # 24 subjects crossed with 16 items, a condition in a Latin square, an item
+    # attribute and a subject attribute. By construction, each label is one unit.
+    pairs = [(s, i) for s in range(1, 25) for i in range(1, 17)]
+    data = pd.DataFrame(
+        {
+            "item": [f"i{i:02d}" for _, i in pairs],
+            "subject": [f"s{s:02d}" for s, _ in pairs],
+            "cond": ["related" if (s + i) % 2 == 0 else "unrelated" for s, i in pairs],
+            "freq": [float(i * 7 % 17) for _, i in pairs],
+            "age": [float(20 + s * 7 % 13) for s, _ in pairs],
+            "y": np.arange(1.0, 385.0),
+        }
+    )
+
+    def outcome(formula: str, declaration: dict[str, Any] | None = None) -> tuple[str, str, str]:
+        found = structure_findings(
+            data, formula, "structure.id_scope_evidence", declaration=declaration
+        )[0]
+        values = statistic_values(found)
+        assert "Declare the scope of the labels" in found["message"]["text"]
+        return found["message"]["id"], values["labels_column"][0], values["changing_attribute"][0]
+
+    # A random slope by the labels column states the variation, also as one
+    # variable of an interaction or in a grouping factor that includes the column.
+    assert outcome("y ~ cond + freq + (1 + cond | subject) + (1 | item)") == (
+        "no_change",
+        "item",
+        "freq",
+    )
+    assert outcome("y ~ cond + age + (1 | subject) + (1 + cond | item)") == (
+        "no_change",
+        "subject",
+        "age",
+    )
+    assert outcome("y ~ cond + freq + (1 + cond:freq | subject) + (1 | item)") == (
+        "no_change",
+        "item",
+        "freq",
+    )
+    # A slope by the other column states nothing about the units of this one.
+    assert outcome("y ~ cond + freq + (1 | subject) + (1 + cond | item)") == (
+        "reuse_likely",
+        "subject",
+        "cond",
+    )
+    assert outcome("y ~ cond + age + (1 + cond | subject) + (1 | item)") == (
+        "reuse_likely",
+        "item",
+        "cond",
+    )
+    # Without an attribute that stays constant, nothing shows the direction.
+    assert outcome("y ~ cond + (1 + cond | subject) + (1 | item)") == ("tied", "item", "cond")
+    assert outcome("y ~ cond + (1 | subject) + (1 + cond | item)") == ("tied", "subject", "cond")
+    # A role of time states it in both directions, unless it is inferred, and so
+    # does the time column of the observation block.
+    formula = "y ~ cond + freq + (1 | subject) + (1 | item)"
+    role: dict[str, Any]
+    for name in ("time", "time_varying_covariate"):
+        role = {"vocabulary": "0.1.0", "variables": {"cond": {"role": name}}}
+        assert outcome(formula, role) == ("no_change", "item", "freq")
+        assert outcome("y ~ cond + age + (1 | subject) + (1 | item)", role) == (
+            "no_change",
+            "subject",
+            "age",
+        )
+        role["provenance"] = {"inferred": ["/variables/cond/role"]}
+        assert outcome(formula, role) == ("reuse_likely", "subject", "cond")
+    time: dict[str, Any] = {
+        "vocabulary": "0.1.0",
+        "observation": {
+            "key": ["subject", "item"],
+            "time": {"column": "cond", "kind": "trial_index"},
+        },
+    }
+    assert outcome(formula, time) == ("no_change", "item", "freq")
+    time["provenance"] = {"inferred": ["/observation/time"]}
+    assert outcome(formula, time) == ("reuse_likely", "subject", "cond")
+    # Time that runs within a unit states it for the labels of that unit. For
+    # other labels, its value in the one row of a combination shows nothing.
+    del time["provenance"]
+    time["observation"]["time"]["within"] = "person"
+    time["units"] = [{"name": "person", "columns": ["subject"]}]
+    assert outcome(formula, time) == ("no_change", "item", "freq")
+    time["units"][0]["columns"] = ["item"]
+    for kind in ("trial_index", "occasion"):
+        time["observation"]["time"]["kind"] = kind
+        assert outcome(formula, time) == ("no_change", "item", "freq")
+    # One repeated row decides nothing. When most combinations have several
+    # rows, an occasion can show that labels are reused, and a trial index
+    # cannot.
+    time["observation"].pop("key")
+    single = data
+    data = pd.concat([single, single.iloc[[0]]], ignore_index=True)
+    assert outcome(formula, time) == ("no_change", "item", "freq")
+    data = pd.concat([single, single], ignore_index=True)
+    assert outcome(formula, time) == ("reuse_likely", "subject", "cond")
+    time["observation"]["time"]["kind"] = "trial_index"
+    assert outcome(formula, time) == ("no_change", "item", "freq")
+    # A position that is the same for every subject is no attribute of the
+    # items, whose labels it would otherwise show to denote one unit each.
+    data = single.assign(freq=[float((s % 2) * 5 + i * 7 % 17) for s, i in pairs])
+    data["trial"] = [float(i) for _, i in pairs]
+    formula = "y ~ freq + age + trial + (1 | subject) + (1 | item)"
+    for unit in ("subject", "item"):
+        for kind in ("trial_index", "occasion"):
+            time["observation"]["time"] = {"column": "trial", "kind": kind, "within": "person"}
+            time["units"][0]["columns"] = [unit]
+            assert outcome(formula, time) == ("reuse_likely", "item", "freq")
+    data = single
+    formula = "y ~ cond + freq + (1 | subject) + (1 | item)"
+    # The role assigned states nothing about the level, nor does an entry of the
+    # assignment block without one, with one between units or with one within
+    # units that the labels do not denote.
+    role = {"vocabulary": "0.1.0", "variables": {"cond": {"role": "assigned"}}}
+    assert outcome(formula, role) == ("reuse_likely", "subject", "cond")
+
+    def assigned(**members: Any) -> dict[str, Any]:
+        return {
+            "vocabulary": "0.1.0",
+            "units": [{"name": "person", "columns": ["subject"]}],
+            "assignment": [{"column": "cond", "unit": "person", "randomised": True, **members}],
+        }
+
+    assert outcome(formula, assigned()) == ("reuse_likely", "subject", "cond")
+    assert outcome(formula, assigned(level="within_unit")) == ("no_change", "item", "freq")
+    assert outcome(formula, assigned(level="between_unit")) == ("reuse_likely", "subject", "cond")
+    for level in ("between_unit", "within_unit"):
+        other = assigned(level=level)
+        other["units"][0]["columns"] = ["item"]
+        assert outcome(formula, other) == ("reuse_likely", "subject", "cond")
+
+
+def test_statements_about_schools_leave_the_evidence_on_reused_class_labels() -> None:
+    # Classes labelled 1 to 4 anew in each of 24 schools, the arm given to whole
+    # classes and the region to whole schools. No declaration states that the arm
+    # varies within classes.
+    rows = [
+        (f"s{s:02d}", f"c{c}", f"region{s % 3}", "new" if (s + c) % 2 else "old")
+        for s in range(1, 25)
+        for c in range(1, 5)
+        for _ in range(6)
+    ]
+    data = pd.DataFrame(rows, columns=["school", "class", "region", "arm"])
+    data["y"] = np.arange(1.0, len(data) + 1)
+    data["pupil"] = np.arange(1, len(data) + 1)
+    entry = {"column": "arm", "unit": "class", "randomised": True}
+    stated: list[dict[str, Any]] = [
+        {},
+        {"assignment": [entry]},
+        {"variables": {"arm": {"role": "assigned"}}},
+        {"assignment": [{**entry, "level": "between_unit"}]},
+        {"assignment": [{**entry, "unit": "school", "level": "within_unit"}]},
+        {
+            "observation": {
+                "key": ["pupil"],
+                "time": {"column": "arm", "kind": "occasion", "within": "school"},
+            }
+        },
+    ]
+    for members in stated:
+        declaration = {
+            "vocabulary": "0.1.0",
+            "units": [{"name": n, "columns": [n]} for n in ("school", "class")],
+            **members,
+        }
+        found = structure_findings(
+            data,
+            "y ~ arm + region + (1 | school) + (1 | class)",
+            "structure.id_scope_evidence",
+            declaration=declaration,
+        )[0]
+        assert found["message"]["id"] == "reuse_likely"
+        assert statistic_values(found)["labels_column"] == ["class"]
 
 
 def test_the_checks_of_a_pair_of_columns_read_the_rows_in_which_both_are_present() -> None:
@@ -425,3 +601,36 @@ def test_bipartite_components_hooks_roots_in_rounds_on_long_chains() -> None:
     found = bipartite_components(np.array([0, 2]), np.array([1, 1]), 4, 3)
     assert found.tolist() == breadth_first_components([0, 2], [1, 1], 4, 3)
     assert list(itertools.islice(found.tolist(), 4)) == [0, 1, 0, 2]
+
+
+def test_a_rare_event_within_every_level_varies_within_the_levels() -> None:
+    # Two targets among the 200 trials of each of eight subjects: 1% of the
+    # rows, in every subject.
+    data = pd.DataFrame(
+        {
+            "y": [400.0, 420, 390, 450, 430] * 320,
+            "subject": np.repeat([f"s{i}" for i in range(1, 9)], 200),
+            "target": ([1.0, 1.0] + [0.0] * 198) * 8,
+        }
+    )
+
+    def status(data: pd.DataFrame, term: str) -> str:
+        found = structure_findings(data, f"y ~ {term} + (1 | subject)", "structure.within_between")[
+            0
+        ]
+        value: str = statistic_values(found)["status"]
+        return value
+
+    assert status(data, "target") == "within"
+    plan = design_plan(data, "y ~ target + (1 | subject)")
+    assert plan["ceiling"]["ir"]["random"][0]["name"] == "1 + target | subject"
+    # A treatment of the subjects with two miscoded rows stays between them.
+    arm = [0.0] * 800 + [1.0] * 800
+    arm[2] = 1.0
+    arm[899] = 0.0
+    assert status(data.assign(arm=arm), "arm") == "between"
+    # A subject whose two rows differ has no most frequent value, so it does
+    # not make the subjects differ in theirs.
+    last = pd.DataFrame({"y": [400.0, 400.0], "subject": ["s9", "s9"], "arm": [0.0, 1.0]})
+    tied = pd.concat([data[["y", "subject"]].assign(arm=0.0), last], ignore_index=True)
+    assert status(tied, "arm") == "partially_within"

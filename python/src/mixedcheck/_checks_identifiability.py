@@ -31,7 +31,7 @@ from mixedcheck._checks import (
     row_patterns,
     within_level_rank,
 )
-from mixedcheck._design import sequential_rule
+from mixedcheck._design import SEQUENTIAL_TOLERANCE, sequential_rule
 
 if TYPE_CHECKING:
     import numpy
@@ -69,28 +69,29 @@ def check_identifiability_gram_rank(
     tolerance = parameter_value(entry, "rank_tolerance")
     null_loading = parameter_value(entry, "null_loading")
     gaussian = run.family_class == "gaussian"
-    scaled = scaled_random_columns(run)
     q: Array | None = None
-    eta = 0.0
+    eta = angle = 0.0
     if gaussian:
         kept = run.x[:, np.flatnonzero(run.x_kept)]
         if kept.shape[1]:
             # Scaling the columns leaves their span, and so P, unchanged.
             kept = np.asfortranarray(kept / np.max(np.abs(kept), axis=0))
             q, r, pivot = linalg.qr(kept, mode="economic", pivoting=True, check_finite=False)
-            eta = projector_error(kept, q, r, pivot)
+            eta, angle = projector_error(kept, q, r, pivot)
+    scaled = scaled_random_columns(run, q, tolerance)
     zq = None if q is None else np.asarray(scaled.z.T @ q)
     n = scaled.z.shape[0]
     p = 0 if q is None else q.shape[1]
-    found = gram_of_bases(scaled, zq, bases, level_margins(scaled, q), eta)
+    found = gram_of_bases(scaled, zq, bases, level_margins(scaled, q), eta, angle)
     gram = found.gram
     bound = found.bound
     names = list(bases.names)
     largest = found.largest
     diagonal = np.diag(gram)
-    # A covariance parameter vanishes when its largest level ratio, or its
-    # cancellation ratio, is at or below the tolerance, or when no level holds
-    # a part of its unprojected basis.
+    # A parameter of the terms in the basis of scaled_random_columns()
+    # vanishes when its largest level ratio, or its cancellation ratio, is at
+    # or below the tolerance, or when no level holds a part of its unprojected
+    # basis.
     with np.errstate(divide="ignore", invalid="ignore"):
         cancellation = diagonal / found.level_sums
     held = ~np.isnan(largest)
@@ -117,7 +118,8 @@ def check_identifiability_gram_rank(
     total = len(names)
     others = np.flatnonzero(~vanishing)
     eigenvalues = np.zeros(0)
-    confounded: list[str] = []
+    scale = np.zeros(0)
+    vectors = np.zeros((0, 0))
     if len(others):
         scale = np.sqrt(np.diag(gram)[others])
         scaled_gram = gram[np.ix_(others, others)] / np.outer(scale, scale)
@@ -125,21 +127,19 @@ def check_identifiability_gram_rank(
         # In decreasing order, as R's eigen() returns them.
         eigenvalues = w[::-1]
         vectors = v[:, ::-1]
-        null = eigenvalues <= tolerance
-        if bool(null.any()):
-            loadings = np.sqrt(np.sum(vectors[:, null] ** 2, axis=1))
-            limit = null_loading * loadings.max()
-            confounded = [
-                names[k] for k, load in zip(others, loadings, strict=True) if load >= limit
-            ]
         values.append(eigenvalues)
         error = eigenvalue_bound(
             gram[np.ix_(others, others)], bound[np.ix_(others, others)], scaled_gram, eigenvalues
         )
         bounds.append(np.full(len(eigenvalues), error))
-    rank = total - int(vanishing.sum()) - int((eigenvalues <= tolerance).sum())
+    null = eigenvalues <= tolerance
+    rank = total - int(vanishing.sum()) - int(null.sum())
+    gone = confounded = np.zeros(total, dtype=bool)
     if rank < total:
         verdict = "not_identified"
+        gone, confounded = unidentified_parameters(
+            scaled, vanishing, scale, vectors[:, null], tolerance, null_loading
+        )
     elif gaussian:
         verdict = "identified"
     else:
@@ -148,8 +148,8 @@ def check_identifiability_gram_rank(
         "parameters": total,
         "rank": rank,
         "verdict": verdict,
-        "vanishing_parameters": [name for name, gone in zip(names, vanishing, strict=True) if gone],
-        "confounded_parameters": confounded,
+        "vanishing_parameters": [names[k] for k in np.flatnonzero(gone)],
+        "confounded_parameters": [names[k] for k in np.flatnonzero(confounded)],
     }
     if len(eigenvalues):
         statistics["smallest_eigenvalue"] = float(np.min(eigenvalues))
@@ -163,7 +163,7 @@ def check_identifiability_gram_rank(
     ]
 
 
-def projector_error(kept: Array, q: Array, r: Array, pivot: Array) -> float:
+def projector_error(kept: Array, q: Array, r: Array, pivot: Array) -> tuple[float, float]:
     """A bound eta on ||QQ' - Pi||_2 for the computed basis Q of the scaled
     kept columns X and the projector Pi onto the span of X (rank_tolerance):
     the departure of Q from orthonormality, ||Q'Q - I||_F with each element of
@@ -171,7 +171,9 @@ def projector_error(kept: Array, q: Array, r: Array, pivot: Array) -> float:
     rounding of those sums, plus, by Wedin's theorem, the residual ||X - QR||_F
     of the decomposition, with X in the order of the columns of R, plus
     (p + 2)(1 + sqrt(p)) e ||X||_F for its computation and the rounding of the
-    scaling of X, divided by the smallest singular value of R."""
+    scaling of X, divided by the smallest singular value of R. This last part,
+    which bounds the distance of the span of Q from that of X, is the second
+    value."""
     import numpy as np
 
     n, p = kept.shape
@@ -188,15 +190,12 @@ def projector_error(kept: Array, q: Array, r: Array, pivot: Array) -> float:
             departure[start:stop, i] = sums
     residual = kept[:, pivot] - q @ r
     smallest = float(np.min(np.linalg.svd(r, compute_uv=False)))
-    return float(
-        math.sqrt(float(np.sum(departure**2)))
-        + p * (math.ceil(math.log2(n)) + 1) * EPSILON
-        + (
-            math.sqrt(float(np.sum(residual**2)))
-            + (p + 2) * (1 + math.sqrt(p)) * EPSILON * math.sqrt(float(np.sum(kept**2)))
-        )
-        / smallest
-    )
+    angle = (
+        math.sqrt(float(np.sum(residual**2)))
+        + (p + 2) * (1 + math.sqrt(p)) * EPSILON * math.sqrt(float(np.sum(kept**2)))
+    ) / smallest
+    eta = math.sqrt(float(np.sum(departure**2))) + p * (math.ceil(math.log2(n)) + 1) * EPSILON
+    return eta + angle, angle
 
 
 def pairwise_sums(values: Array) -> Array:
@@ -278,44 +277,226 @@ def eigenvalue_bound(gram: Array, bound: Array, scaled_gram: Array, eigenvalues:
 
 @dataclass
 class ScaledColumns:
-    """Z with each column of a random term, in every level, divided by the
-    largest absolute value of that column over the design sample (z), for each
-    random term the positions in Z of each of its columns in level order
-    (positions), and the scaled values of its columns in each row with the
-    level of the row (terms)."""
+    """Z with the columns of each random term, in every level, as
+    :func:`scaled_random_columns` gives them (z), for each random term the
+    positions in Z of each of its columns in level order (positions), the
+    values of these columns in each row with the level of the row (terms), and
+    the matrix U of :func:`term_basis`, the identity for a term of one column
+    (turns)."""
 
     z: Any
     positions: list[list[Array]]
     terms: list[TermValues]
+    turns: list[Array]
 
 
-def scaled_random_columns(run: Run) -> ScaledColumns:
-    """Z with each column of a random term, in every level, divided by the
-    largest absolute value of that column over the design sample, or left as it
-    is when the column is 0 in every row, so that no product of its values
-    overflows or underflows. The bases of a term's parameters cover all its
-    levels alike, so the scaling multiplies the Gram matrix on both sides by a
-    positive diagonal matrix, which leaves C and the vanishing ratios
-    unchanged."""
+def scaled_random_columns(run: Run, q: Array | None, tolerance: float) -> ScaledColumns:
+    """Z with the columns of each random term replaced, in every level, by
+    others that have the same rank, for q an orthonormal basis Q of the span of
+    X or None. Each column is divided by its largest absolute value over the
+    design sample, or left as it is when it is 0 in every row, so that no
+    product of its values overflows or underflows. The columns of a term of
+    several columns are then replaced by the basis of :func:`term_basis`, on
+    which the covariance matrices that a correlated term can give do not
+    depend. In a level whose indicator lies in the span of X, each column
+    then loses its mean over the level, which P takes to 0
+    (:func:`without_absorbed_means`), so that a slope whose predictor lies far
+    from 0 does not lie close to the span."""
     import numpy as np
+    from scipy import sparse
 
     z = run.z
-    divisor = np.ones(z.shape[1])
     term_of = run.z_columns["term"].to_numpy()
     positions: list[list[Array]] = []
     terms: list[TermValues] = []
+    turns: list[Array] = []
+    rows: list[Array] = []
+    columns: list[Array] = []
+    elements: list[Array] = []
     for t, term in enumerate(run.ir["random"]):
-        columns = np.flatnonzero(term_of == t)
-        q = len(term["columns"])
+        of_term = np.flatnonzero(term_of == t)
+        width = len(term["columns"])
         found = random_term_values(run, t)
         largest = np.abs(found.values).max(axis=0, initial=0.0)
         largest[largest == 0] = 1.0
-        divisor[columns] = np.tile(largest, len(columns) // q)
-        positions.append([columns[c::q] for c in range(q)])
-        terms.append(TermValues(found.values / largest, found.level, found.count))
-    scaled = z.copy()
-    scaled.data = z.data / divisor[np.repeat(np.arange(z.shape[1]), np.diff(z.indptr))]
-    return ScaledColumns(scaled, positions, terms)
+        values = found.values / largest
+        turn = np.eye(width)
+        if width > 1:
+            values, turn = term_basis(values, tolerance)
+        if q is not None:
+            values = without_absorbed_means(values, found.level, found.count, q, tolerance)
+        positions.append([of_term[c::width] for c in range(width)])
+        terms.append(TermValues(values, found.level, found.count))
+        turns.append(turn)
+        for c in range(width):
+            held = np.flatnonzero(values[:, c])
+            rows.append(held)
+            columns.append(positions[t][c][found.level[held]])
+            elements.append(values[held, c])
+    entries: Any = (np.concatenate(elements), (np.concatenate(rows), np.concatenate(columns)))
+    return ScaledColumns(sparse.csc_array(entries, shape=z.shape), positions, terms, turns)
+
+
+def without_absorbed_means(
+    values: Array, level: Array, count: int, q: Array, tolerance: float
+) -> Array:
+    """The columns of a random term, each with a largest absolute value of 1
+    or 0, without their means over the levels whose indicator lies in the span
+    of X, which is when the share of its sum of squares that P keeps,
+    1 - ||Q'1_L||^2 / n_L, is at most tolerance. P takes the indicator to 0, so
+    that PZ does not change. A column whose largest absolute value in such a
+    level is then at most the tolerance of the sequential rule is constant
+    there up to rounding and becomes 0."""
+    import numpy as np
+
+    sizes = np.bincount(level, minlength=count).astype(np.float64)
+    sums = np.column_stack(
+        [np.bincount(level, weights=q[:, k], minlength=count) for k in range(q.shape[1])]
+    )
+    absorbed = 1 - np.sum(sums**2, axis=1) / sizes <= tolerance
+    if not bool(absorbed.any()):
+        return values
+    out = values.copy()
+    inside = absorbed[level]
+    for c in range(values.shape[1]):
+        means = np.bincount(level, weights=values[:, c], minlength=count) / sizes
+        deviation = values[:, c] - means[level]
+        largest = np.zeros(count)
+        np.maximum.at(largest, level, np.abs(deviation))
+        deviation[largest[level] <= SEQUENTIAL_TOLERANCE] = 0.0
+        out[inside, c] = deviation[inside]
+    return out
+
+
+def term_basis(values: Array, tolerance: float) -> tuple[Array, Array]:
+    """The scaled columns V of a random term of several columns as V = RU, for
+    the basis R of the check and an upper triangular matrix U with a positive
+    diagonal. Each column that the sequential rule keeps within the term gives
+    its residual after projection onto the columns of R before it, divided by
+    its largest absolute value, and each column that it drops gives 0. A
+    coefficient of the projection counts as 0 when the part of the column that
+    it gives has at most tolerance times the norm of the column. The columns of
+    R are then nearly orthogonal, where those of an intercept and a predictor
+    far from 0, such as a calendar year, are nearly collinear.
+
+    The coefficients are found with two passes of Gram-Schmidt, and the
+    residual is formed from them element by element, so that a column stays
+    constant wherever the columns of V are."""
+    import numpy as np
+
+    q = values.shape[1]
+    kept = sequential_rule(np.asfortranarray(values))
+    basis = np.zeros_like(values)
+    turn = np.eye(q)
+    squares = np.zeros(q)
+    for k in range(q):
+        column = values[:, k]
+        before = [j for j in range(k) if kept[j]]
+        coefficients = np.zeros(q)
+        residual = column
+        for _ in range(2):
+            for j in before:
+                step = float(basis[:, j] @ residual) / squares[j]
+                coefficients[j] += step
+                residual = residual - basis[:, j] * step
+        small = np.abs(coefficients) * np.sqrt(squares) <= tolerance * math.sqrt(
+            float(column @ column)
+        )
+        coefficients[small] = 0.0
+        turn[before, k] = coefficients[before]
+        if kept[k]:
+            residual = column
+            for j in before:
+                residual = residual - basis[:, j] * coefficients[j]
+            turn[k, k] = float(np.abs(residual).max())
+            basis[:, k] = residual / turn[k, k]
+            squares[k] = float(basis[:, k] @ basis[:, k])
+    return basis, turn
+
+
+def unidentified_parameters(
+    scaled: ScaledColumns,
+    vanishing: Array,
+    scale: Array,
+    null: Array,
+    tolerance: float,
+    null_loading: float,
+) -> tuple[Array, Array]:
+    """The parameters of the IR that vanish and those that the design
+    confounds, from the parameters in the basis of
+    :func:`scaled_random_columns`: those that vanish (vanishing), the scale
+    sqrt(M_kk) of the others (scale) and the orthonormal eigenvectors of C of
+    the eigenvalues that count as 0 (null).
+
+    A symmetric matrix N of the coefficients of a term's parameters gives the
+    matrix U N U' in that basis, for the matrix U of the term. A parameter
+    vanishes when its image lies in the span of the vanishing parameters and
+    the null eigenvectors, and another is confounded when it has a coefficient
+    other than 0 in the inverse image of one of these. A sum counts as 0 when
+    it is at most tolerance times the sum of the absolute values of its terms,
+    so that a coefficient that cancels is told from one that is small in its
+    units, as those of the residual are beside the intercept and the slope of a
+    predictor far from 0."""
+    import numpy as np
+
+    total = len(vanishing)
+    image = np.eye(total)
+    inverse = np.eye(total)
+    size = np.eye(total)
+    start = 0
+    for turn in scaled.turns:
+        q = len(turn)
+        pairs = [(i, j) for i in range(q) for j in range(i, q)]
+        x = np.array([i for i, _ in pairs])
+        y = np.array([j for _, j in pairs])
+        own = slice(start, start + len(pairs))
+        start += len(pairs)
+        if q == 1:
+            continue
+        back = inverse_of_triangle(turn, tolerance)
+        image[own, own] = symmetric_map(turn, x, y)
+        inverse[own, own] = symmetric_map(back, x, y)
+        size[own, own] = symmetric_map(np.abs(back), x, y)
+    others = np.flatnonzero(~vanishing)
+    within = scale[:, None] * image[others, :]
+    outside = within - null @ (null.T @ within)
+    gone = np.sqrt(np.sum(outside**2, axis=0)) <= null_loading * np.sqrt(np.sum(within**2, axis=0))
+    involved = (np.abs(inverse[:, vanishing]) > tolerance * size[:, vanishing]).any(axis=1)
+    if null.shape[1]:
+        loadings = np.sqrt(np.sum(null**2, axis=1))
+        held = loadings >= null_loading * loadings.max()
+        weights = 1 / scale[held]
+        summed = (inverse[:, others[held]] * weights) @ null[held, :]
+        reference = (size[:, others[held]] * weights) @ loadings[held]
+        involved |= np.sqrt(np.sum(summed**2, axis=1)) > tolerance * reference
+    return gone, involved & ~gone
+
+
+def symmetric_map(u: Array, x: Array, y: Array) -> Array:
+    """The matrix of N -> U N U' on symmetric matrices N, which the pairs
+    (x, y) of positions with x at or before y index: the element of U N U' at
+    each pair for N with 1 at each pair and its mirror image and 0 elsewhere."""
+    import numpy as np
+
+    mapped: Array = u[np.ix_(x, x)] * u[np.ix_(y, y)]
+    mapped += (x != y) * u[np.ix_(x, y)] * u[np.ix_(y, x)]
+    return mapped
+
+
+def inverse_of_triangle(u: Array, tolerance: float) -> Array:
+    """The inverse of an upper triangular matrix by back-substitution, in which
+    a sum counts as 0 when it is at most tolerance times the sum of the
+    absolute values of its terms."""
+    import numpy as np
+
+    inverse: Array = np.diag(1 / np.diag(u))
+    for j in range(len(u)):
+        for i in range(j - 1, -1, -1):
+            products = u[i, i + 1 : j + 1] * inverse[i + 1 : j + 1, j]
+            summed = float(np.sum(products))
+            if abs(summed) > tolerance * float(np.sum(np.abs(products))):
+                inverse[i, j] = -summed / u[i, i]
+    return inverse
 
 
 @dataclass
@@ -392,16 +573,18 @@ def gram_of_bases(
     bases: CovarianceBases,
     margins: list[Array] | None = None,
     eta: float = 0.0,
+    angle: float = 0.0,
     chunk: int = GRAM_CHUNK_ELEMENTS,
 ) -> GramOfBases:
     """The Gram matrix M_kl = tr(A_k W A_l W) of the covariance parameters,
     with W = Z'Z - (Z'Q)(Z'Q)' for zq = Z'Q, or W = Z'Z without zq, for Z
     scaled as :func:`scaled_random_columns` scales it, for each parameter the
-    largest ratio of the element tr(A_kL W A_kL W) of its basis in a level L to
-    the same element of its unprojected basis, over the levels where the latter
-    is not 0 (largest, NaN without such a level), and the sum of the former
-    over the levels (level_sums), and, for each random term, the trace of each
-    block of W between two of its columns (traces).
+    largest over the levels L of the smallest share w_cL / s_cL of its columns
+    c in L, for the diagonal elements w_cL of W and s_cL of Z'Z, over the levels
+    where no s_cL is 0 (largest, NaN without such a level), the sum over the
+    levels of the elements tr(A_kL W A_kL W) of its basis in a level
+    (level_sums), and, for each random term, the trace of each block of W
+    between two of its columns (traces).
 
     For blocks (x, y) of A_k and (u, v) of A_l, the trace adds the sum over
     the levels L and L' of W[y_L, u_L'] W[v_L', x_L], the sum of the elements
@@ -420,8 +603,8 @@ def gram_of_bases(
     rows times the square of the number of random terms. The blocks of Z'Z
     within a term are diagonal, since each row lies in one level.
 
-    With the margins alpha_L of :func:`level_margins` and eta of
-    :func:`projector_error`, which bound the rounding error of the elements of
+    With the margins alpha_L of :func:`level_margins` and eta and its part
+    angle of :func:`projector_error`, which bound the rounding error of the elements of
     W (identifiability.gram_rank.yaml, rank_tolerance), it also returns the
     bounds on the rounding errors of the elements of M (bound), of each largest
     level ratio (largest_bound) and of each sum of the elements in the levels
@@ -619,16 +802,20 @@ def gram_of_bases(
     bound = by_parameters(pair)
     bound = (bound + bound.T) / 2
     # For each parameter, the element tr(A_kL W A_kL W) of its basis in each
-    # level L, from the diagonals of the blocks of W, and the same element of
-    # its unprojected basis, from those of Z'Z: the sum over its blocks a and
-    # b of the products of the diagonals of the blocks (a.y, b.x) and
-    # (a.x, b.y), level by level. The former lies within 3 delta_L mu^2 of its
-    # computed value, for delta_L = 2 alpha_L + eta, which bounds the error of
-    # an element of W within L relative to the root of the product of the sums
-    # of squares of its columns, and mu the sum over the blocks (x, y) of
+    # level L, from the diagonals of the blocks of W: the sum over its blocks a
+    # and b of the products of the diagonals of the blocks (a.y, b.x) and
+    # (a.x, b.y), level by level. It lies within 3 delta_L mu^2 of its computed
+    # value, for delta_L = 2 alpha_L + eta, which bounds the error of an element
+    # of W within L relative to the root of the product of the sums of squares
+    # of its columns, and mu the sum over the blocks (x, y) of
     # sqrt(omega_x s_y), where s_c is the sum of the squares of column c in the
     # level and omega_c the computed diagonal element of W, or 0 when it is
-    # negative, plus delta_L s_c, which bounds the exact one.
+    # negative, plus delta_L s_c, which bounds the exact one. P takes the basis
+    # of k in L to 0 exactly when it takes one of its columns there to 0. The
+    # share r = w_c / s_c of a column lies within
+    # g + 2 angle sqrt(|r| + g) + angle^2 of its computed value, for
+    # g = 2 alpha_L + eta - angle, since the distance of the spans of Q and X
+    # changes the norm of P z_c by at most angle times that of z_c.
 
     def level_element(blocks: list[Block], diagonal: list[Array]) -> Array:
         q = int(widths[blocks[0].term])
@@ -651,24 +838,26 @@ def gram_of_bases(
         q = int(widths[t])
         delta = 2 * margins[t] + eta
         part = level_element(blocks, projected[t])
-        unprojected = level_element(blocks, diagonals[t])
+        share: Any = math.inf
+        present: Any = True
         mu: Any = 0.0
         for a in blocks:
             own = diagonals[t][a.column_x * q + a.column_x]
             omega = np.maximum(projected[t][a.column_x * q + a.column_x], 0) + delta * own
             mu = mu + np.sqrt(omega * diagonals[t][a.column_y * q + a.column_y])
+            with np.errstate(divide="ignore", invalid="ignore"):
+                share = np.minimum(share, projected[t][a.column_x * q + a.column_x] / own)
+            present = present & (own > 0)
         level_sums[k] = float(np.sum(part))
         whole[k] = float(np.sum(mu**2))
         level_sums_bound[k] = 3 * float(np.sum(delta * mu**2)) + EPSILON * len(part) * float(
             np.sum(np.abs(part))
         )
-        held = unprojected > 0
-        if bool(held.any()):
-            ratios = part[held] / unprojected[held]
-            largest[k] = float(np.max(ratios))
-            largest_bound[k] = float(
-                np.max(delta[held] * (3 * mu[held] ** 2 / unprojected[held] + np.abs(ratios)))
-            )
+        if bool(present.any()):
+            largest[k] = float(np.max(share[present]))
+            first = delta[present] - angle
+            spread = 2 * angle * np.sqrt(np.abs(share[present]) + first) + angle**2
+            largest_bound[k] = float(np.max(first + spread))
     bound = bound + 2 * eta * np.sqrt(np.outer(whole, whole))
     return GramOfBases(
         gram=gram,
@@ -977,12 +1166,114 @@ def check_identifiability_levels_vs_dimension(
     return found
 
 
+def cells_as_errors(
+    distinct: Array,
+    nonzero: Array,
+    levels: Array,
+    patterns: Array,
+    max_parameters: float,
+    piece: int | None = None,
+) -> bool | None:
+    """Whether some symmetric matrix G gives the cells that each level holds the
+    covariance matrix of independent errors: v'Gw = 1 for each pattern v = w and
+    0 for two patterns that occur together in a level. distinct has one pattern
+    in each row, in the order of their codes, and only those of nonzero count.
+    levels and patterns are the codes of the cells, one for each row, no two of
+    them equal. The answer is None, undecided, when only the equations can
+    settle it and G has more than max_parameters entries on and above its
+    diagonal.
+
+    A few of the equations, piece of them or by default 256 or about twice as
+    many as there are unknowns when that is more, are solved for G, and one pass
+    over all of them finds those that this G does not satisfy, of which piece
+    join the ones to solve. The question is settled when none is left or when
+    the equations to solve have no solution. An equation that G does not satisfy
+    is independent of those solved, so each round but the last raises their
+    rank."""
+    import numpy as np
+
+    def rule(x: Array) -> list[bool]:
+        return sequential_rule(np.asfortranarray(x))
+
+    v = distinct[nonzero]
+    m, q = v.shape
+    if sum(rule(v)) == m:
+        return True
+    held = nonzero[patterns]
+    level = levels[held]
+    code = (np.cumsum(nonzero) - 1)[patterns[held]]
+    order = np.lexsort((code, level))
+    level, code = level[order], code[order]
+    # A level whose own patterns are dependent settles it without the equations.
+    size = np.bincount(level)
+    most = code[level == int(size.argmax())]
+    if len(most) > q or sum(rule(v[most])) < len(most):
+        return False
+    unknowns = q * (q + 1) // 2
+    if unknowns > max_parameters:
+        return None
+    # The pairs of cells of one level, each a cell and the one lag places after
+    # it, and from these the distinct pairs of patterns, in the order of the
+    # levels.
+    n = len(level)
+    at = [np.flatnonzero(level[: n - lag] == level[lag:]) for lag in range(int(size.max()))]
+    first = np.concatenate(at)
+    second = first + np.repeat(np.arange(len(at)), [len(i) for i in at])
+    order = np.lexsort((second, first))
+    pairs = code[first[order]] * m + code[second[order]]
+    pairs = pairs[np.sort(np.unique(pairs, return_index=True)[1])]
+    first, second = np.divmod(pairs, m)
+    equal = (first == second).astype(float)
+    piece = piece or max(256, 2 * (unknowns + 1))
+    row, column = np.triu_indices(q)
+    mixed = row != column
+    chosen = np.arange(min(piece, len(pairs)))
+    rank = -1
+    while True:
+        a, b = v[first[chosen]], v[second[chosen]]
+        system = a[:, row] * b[:, column]
+        system[:, mixed] += a[:, column[mixed]] * b[:, row[mixed]]
+        found = rule(np.column_stack([system, equal[chosen]]))
+        if found[-1]:
+            return False
+        kept = np.flatnonzero(found)
+        # Without a higher rank, only rounding leaves an equation unsatisfied.
+        if len(kept) <= rank:
+            return True
+        rank = len(kept)
+        entries = np.zeros(unknowns)
+        entries[kept] = np.linalg.lstsq(system[:, kept], equal[chosen], rcond=None)[0]
+        g = np.zeros((q, q))
+        g[row, column] = g[column, row] = entries
+        vg = v @ g
+        unsatisfied = [
+            start
+            + np.flatnonzero(
+                np.abs(
+                    np.einsum(
+                        "ij,ij->i",
+                        vg[first[start : start + 65536]],
+                        v[second[start : start + 65536]],
+                    )
+                    - equal[start : start + 65536]
+                )
+                > 1e-6
+            )
+            for start in range(0, len(pairs), 65536)
+        ]
+        more = np.concatenate(unsatisfied)
+        if not len(more):
+            return True
+        chosen = np.concatenate([chosen, more[:piece]])
+
+
 def check_identifiability_residual_confounding(
     run: Run, entry: dict[str, Any], elements: list[dict[str, str]]
 ) -> list[CheckElement | None]:
     """identifiability.residual_confounding: the combinations of a level of a
-    random term's factor and a pattern of the columns of its pattern terms, and
-    those that hold two or more rows."""
+    random term's factor and a pattern of the columns of its pattern terms,
+    those that hold two or more rows and, when none does, whether the random
+    effects can take the place of independent errors in the cells of a level."""
     import numpy as np
 
     random = run.ir["random"]
@@ -1029,16 +1320,34 @@ def check_identifiability_residual_confounding(
             "intercept_alone": intercept_alone,
         }
         none = replicated == 0
+        if none:
+            distinct = values[np.unique(patterns, return_index=True)[1], :]
+            nonzero = (distinct != 0).any(axis=1)
+            limit = parameter_value(entry, "max_parameters")
+            solvable = cells_as_errors(distinct, nonzero, levels.code, patterns, limit)
+            if solvable is None:
+                statistics["patterns"] = "undecided"
+            elif solvable:
+                statistics["patterns"] = "independent" if nonzero.all() else "zero_apart"
+            else:
+                statistics["patterns"] = "dependent"
+        relation = statistics.get("patterns")
         latent = family in ("gaussian", "other")
         found.append(
             check_element(
                 statistics,
                 rules=[
-                    none and latent and (correlated or intercept_alone),
+                    relation == "undecided",
+                    none
+                    and latent
+                    and relation == "independent"
+                    and (correlated or intercept_alone),
+                    none and (relation == "dependent" or (latent and correlated)),
                     none and family == "bernoulli",
                     none and latent,
                     none,
                 ],
+                assessability=[relation == "undecided"],
                 items={"pattern_terms": codes},
             )
         )

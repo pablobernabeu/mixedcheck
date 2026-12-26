@@ -27,7 +27,7 @@
     "zeros_disclosive": true
   },
   "inputs": {
-    "registry_hash": "sha256:ee851c43d588e2397c22fea9b30af5d75b493466c401933cbf911a3015432d13",
+    "registry_hash": "sha256:dd527615b095b5f0a0c3d094a31876aee3f15d0ee5390e33b17340e9947e7386",
     "model": {
       "formula": "y ~ x + (1 | subject)",
       "family_class": "gaussian",
@@ -154,7 +154,7 @@
       },
       "message": {
         "id": "complete",
-        "text": "Every row of the table is complete in the columns that the model reads (12 in all)."
+        "text": "Every row of the table is complete in the columns that the model reads, apart from the outcome and any trials column, which this check does not read (12 in all)."
       },
       "statistics": {
         "emptied_factors": {

@@ -109,7 +109,15 @@ run_table_cases <- function(file) {
   cases <- corpus_cases("tables", file)
   expect_gt(length(cases), 0L)
   for (case in cases) {
-    result <- capture_issues(function() read_table(table_case_path(case), case[["declaration"]]))
+    # One case holds two texts of one number, which give a warning.
+    result <- withCallingHandlers(
+      capture_issues(function() read_table(table_case_path(case), case[["declaration"]])),
+      warning = function(w) {
+        if (grepl("are read as the same number", conditionMessage(w), fixed = TRUE)) {
+          invokeRestart("muffleWarning")
+        }
+      }
+    )
     expected <- case[["expected"]]
     if (!is.null(expected[["issue"]])) {
       expect_issue(result, expected[["issue"]], case$id)

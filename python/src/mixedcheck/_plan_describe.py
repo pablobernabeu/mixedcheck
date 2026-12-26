@@ -11,7 +11,16 @@ from typing import Any
 
 from mixedcheck._errors import format_integer, join_alternatives
 from mixedcheck._formula_ir import level_label
-from mixedcheck._plan_text import join, quote, read_plan
+from mixedcheck._plan_text import (
+    added_complex_grouping,
+    centre_text,
+    complex_factor,
+    factors_of,
+    join,
+    outer_factor,
+    quote,
+    read_plan,
+)
 
 # The longest line of the description, in code points.
 WIDTH = 72
@@ -98,13 +107,18 @@ RULE_SENTENCES = {
     "no_reduction": " It keeps rung 0.",
 }
 
+
 # What happens, by terminal state, when the protected rung cannot be estimated.
-TERMINAL_SENTENCES = {
-    "no_confirmatory_model": " no confirmatory model is reported.",
-    "cluster_robust_cr2": " the analysis instead uses cluster-robust standard errors with the"
-    " small-sample correction called CR2, which allow for observations in the same group being"
-    " alike, and which the R package clubSandwich computes.",
-}
+def terminal_sentence(state: str, ir: Mapping[str, Any]) -> str:
+    if state == "no_confirmatory_model":
+        return " no confirmatory model is reported."
+    return (
+        " the analysis instead uses cluster-robust standard errors with the small-sample"
+        " correction called CR2, clustered on "
+        + quote(outer_factor(ir))
+        + ", which allow for observations in the same group being alike, and which the R package"
+        " clubSandwich computes."
+    )
 
 
 def describe_plan(plan: Any) -> str:
@@ -208,17 +222,6 @@ def components(ir: Mapping[str, Any]) -> list[Component]:
         for t in ir["random"]
         for term in t["terms"]
     ]
-
-
-def factors_of(ir: Mapping[str, Any]) -> list[str]:
-    """The grouping factors of an IR in IR order."""
-    return list(dict.fromkeys(t["factor"] for t in ir["random"]))
-
-
-def complex_factor(grouping: Sequence[str], ir: Mapping[str, Any]) -> bool:
-    """Whether a grouping factor is complex: its last grouping variable is a
-    predictor of the IR, as the step complex_intercepts gives."""
-    return len(grouping) >= 2 and grouping[-1] in ir["predictors"]
 
 
 class PlanReading:
@@ -565,8 +568,9 @@ def coding_text(name: str, predictor: Mapping[str, Any], intercept: bool) -> str
 
 def fixed_effects_text(reading: PlanReading) -> str:
     """The paragraph of the fixed effects: the family, the outcome, the fixed
-    terms, the coding of each frozen predictor, the offsets and the
-    weights."""
+    terms, the coding of each frozen predictor, the centring of each numeric
+    one, the offsets, the weights and the sample columns that rung 0 does not
+    read."""
     family = reading.design["family"]
     ir = reading.rungs[0]
     response = ir.get("response")
@@ -600,6 +604,16 @@ def fixed_effects_text(reading: PlanReading) -> str:
         predictor = ir["predictors"].get(name)
         if predictor is not None and predictor.get("frozen") is True:
             sentences.append(coding_text(name, predictor, reading.intercept))
+    for name in order:
+        centring = ir["predictors"].get(name, {}).get("centring", {"rule": "none"})
+        if centring["rule"] != "none":
+            sentences.append(
+                "The numeric predictor "
+                + quote(name)
+                + " is centred at "
+                + centre_text(centring)
+                + ", so that 0 stands for that value."
+            )
     # Offsets taken as they are come before logged ones, so that 'the
     # natural logarithm of' never seems to reach the names after it.
     ordered = [o for o in ir["offsets"] if o["transform"] != "log"] + [
@@ -631,6 +645,12 @@ def fixed_effects_text(reading: PlanReading) -> str:
     if "weights" in ir:
         sentences.append(
             "Each observation is weighted by " + quote(ir["weights"]["variable"]) + "."
+        )
+    if ir.get("sample_columns"):
+        sentences.append(
+            "Every model of the plan leaves out the observations with a missing value in "
+            + join([quote(name) for name in ir["sample_columns"]])
+            + ", which rung 0 does not use."
         )
     return " ".join(sentences)
 
@@ -705,7 +725,8 @@ def groups_blocks(reading: PlanReading) -> list[list[str]]:
                 if budget == 1
                 else format_integer(budget) + " degrees of freedom remain"
             )
-            + " between the groups: the number of groups less one for each fixed-effects column"
+            + " between the groups: the number of groups less one for each independent"
+            " combination of the fixed-effects columns"
             + (
                 ""
                 if not reading.intercept
@@ -720,29 +741,72 @@ def groups_blocks(reading: PlanReading) -> list[list[str]]:
         # instead.
         own = set(reading.groupings[factor])
         smaller = [g for g in factors if set(reading.groupings[g]) < own]
-        constant = [
-            reading.term_text(t["variables"])
+        terms = [
+            t
             for t in reading.fixed_terms()
             if len(t["variables"]) == 1
             and reading.constant_within(factor, t)
             and not any(reading.constant_within(g, t) for g in smaller)
         ]
-        if len(constant) == 1:
+        constant = [reading.term_text(t["variables"]) for t in terms]
+        coarser = [g for g in smaller if g in reading.rung_zero_factors()]
+        around = around_sentence(reading, factor, len(constant) == 1)
+        if coarser and constant:
+            # The terms that vary within the groups of a smaller factor that
+            # rung 0 holds, where they are compared on fewer degrees of freedom.
+            one = len(constant) == 1
+            text += (
+                (" The effect of " if one else " The effects of ")
+                + join(constant)
+                + (", which does" if one else ", which do")
+                + " not vary within these groups but "
+                + ("varies" if one else "vary")
+                + " within those of "
+                + join([reading.group(g) for g in coarser])
+                + (", has" if one else ", have")
+                + " fewer degrees of freedom than these."
+            )
+        elif len(constant) == 1:
             text += (
                 " The effect of a predictor that does not vary within these groups, such as "
                 + constant[0]
                 + ", can be estimated only from the differences between the groups, so these"
-                " degrees of freedom limit its precision."
+                " degrees of freedom limit its precision." + around
             )
         elif constant:
             text += (
                 " The effects of predictors that do not vary within these groups, such as "
                 + join(constant)
                 + ", can be estimated only from the differences between the groups, so these"
-                " degrees of freedom limit their precision."
+                " degrees of freedom limit their precision." + around
             )
         blocks.append(paragraph(text))
     return blocks
+
+
+def around_sentence(reading: PlanReading, factor: str, one: bool) -> str:
+    """The sentence for the other factors of rung 0 that may hold the groups of
+    a factor, as a factor with the same number of groups or more does not. It is
+    about the terms that the sentence before it names, one or several, and empty
+    without such a factor."""
+
+    def levels(name: str) -> int | None:
+        count = reading.counts[name]["levels"]
+        return count if isinstance(count, int) else None
+
+    own = levels(factor)
+    wider = []
+    for g in reading.rung_zero_factors():
+        count = levels(g)
+        if g != factor and (count is None or own is None or count < own):
+            wider.append(reading.group(g))
+    if not wider:
+        return ""
+    return (
+        f" If these groups lie within those of {join_alternatives(wider)}, "
+        + ("it has" if one else "they have")
+        + " fewer degrees of freedom than these."
+    )
 
 
 def rung_zero_items(reading: PlanReading) -> list[str]:
@@ -791,9 +855,8 @@ def left_out_sentences(reading: PlanReading) -> list[str]:
     return [
         "Rung 0 leaves out "
         + join(items)
-        + ", because the design does not hold enough information to estimate "
-        + ("it" if len(items) == 1 else "them")
-        + "."
+        + ", because this design cannot determine every parameter of rung 0 with "
+        + ("it added." if len(items) == 1 else "any of them added.")
     ]
 
 
@@ -894,12 +957,8 @@ def step_text(reading: PlanReading, k: int) -> str:
         # none, which validate_plan() does not refuse, takes the rung's first
         # complex factor, or an empty name and the step's factor without one,
         # as the R package does.
-        earlier = factors_of(before)
-        complex_terms = [t for t in after["random"] if complex_factor(t["grouping"], after)]
-        added = [t for t in complex_terms if t["factor"] not in earlier]
-        chosen = [*added, *complex_terms]
-        if chosen:
-            grouping = list(chosen[0]["grouping"])
+        grouping = added_complex_grouping(before, after)
+        if grouping:
             v, parent = quote(grouping[-1]), group_phrase(grouping[:-1])
         else:
             v, parent = quote(""), reading.group(step["factor"])
@@ -1025,7 +1084,7 @@ def protected_blocks(reading: PlanReading) -> list[list[str]]:
         lead += " No rung removes this random effect:"
     else:
         lead += " No rung removes these random effects:"
-    terminal = TERMINAL_SENTENCES[design["terminal"]["state"]]
+    terminal = terminal_sentence(design["terminal"]["state"], reading.rungs[0])
     if count == 1:
         rule_text = "The confirmatory analysis uses rung 0. If it cannot be estimated," + terminal
     else:
@@ -1041,8 +1100,7 @@ def protected_blocks(reading: PlanReading) -> list[list[str]]:
             + RULE_SENTENCES[rule["id"]]
             + ("" if rule["id"] == "no_reduction" else " It never moves past the protected rung.")
             + " How well the rule works is known only from simulations until its validation study"
-            " has run. If even the protected rung cannot be estimated,"
-            + terminal
+            " has run. If even the protected rung cannot be estimated," + terminal
         )
     return [
         paragraph(lead),
@@ -1070,7 +1128,7 @@ def simpler_models_blocks(reading: PlanReading) -> list[list[str]]:
     if design["ladder"] == "protected":
         return blocks + protected_blocks(reading)
     text = (
-        "The declaration names no focal estimand, so"
+        "The declaration names no focal estimand for this model, so"
         if "declaration_hash" in design
         else "The plan was built without a declaration, so"
     )
@@ -1128,9 +1186,7 @@ def engines_text(reading: PlanReading) -> str:
             sentences.append(
                 name
                 + " fits models by Bayesian estimation, which needs prior distributions for the"
-                " parameters. The plan records none, so "
-                + name
-                + " would use its default priors."
+                " parameters. The plan records none, so " + name + " would use its default priors."
             )
     sentences.append("Whether the data can estimate a model is known only when it is fitted.")
     return " ".join(sentences)

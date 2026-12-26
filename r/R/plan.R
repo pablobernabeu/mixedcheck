@@ -31,17 +31,23 @@ plan_key <- strrep("00", 32L)
 #' is installed.
 #'
 #' The formula gives the fixed part and the grouping factors. The random
-#' slopes it writes are ignored, since the ceiling of each grouping factor is
-#' derived from the design: its random intercept and a correlated slope for
-#' every fixed term all of whose variables vary within the factor (Barr et
-#' al., 2013). A variable varies within a factor unless its value is the same
+#' slopes it writes are ignored, with any variable that they alone hold, since
+#' the ceiling of each grouping factor is derived from the design: its random
+#' intercept and a correlated slope for every fixed term all of whose
+#' variables vary within the factor (Barr et al., 2013). A variable varies within a factor unless its value is the same
 #' within the levels of the factor for at least the share of rows that the
 #' parameter agreement of structure.within_between gives, pooled over the
-#' levels with two rows or more, or unless an assignment of the declaration
-#' declares its level for the unit of the factor. Every categorical predictor
+#' levels with two rows or more, and either every level has a single value or
+#' at least two levels differ in their most frequent value. A level that an
+#' assignment of the declaration declares for the unit of the factor takes
+#' precedence. Every categorical predictor
 #' is frozen as numeric contrast columns, with the contrast and reference
 #' level of `coding`, and every rung reads the columns of the ceiling as its
-#' sample columns, so that all rungs share one design sample.
+#' sample columns, so that all rungs share one design sample. Contrasts cannot
+#' stand in for the cell means of a factor, so the fixed part needs the
+#' intercept and the lower-order terms of its interactions: write
+#' `group * cond` for `group/cond`, which has the same fitted values, and
+#' `cond` for `0 + cond`.
 #'
 #' Rung 0 is the ceiling restricted to identifiable terms: the random
 #' intercepts and then the slopes are added one at a time, in the order of
@@ -70,10 +76,12 @@ plan_key <- strrep("00", 32L)
 #' interaction all of whose variables vary within the factor and
 #' cross_level_interaction_slope for the lower-level part of an interaction
 #' in which some variable crosses levels. Nothing is protected for a grouping
-#' factor that is not a declared unit. Without a focal estimand, the ladder
-#' is exploratory. It has no protected set, rule or terminal state and drops
-#' slopes only. A declaration with focal estimands must be a minimal
-#' declaration
+#' factor that is not a declared unit. A focal estimand counts when its
+#' outcome, the one it names or the one declared outcome, is the response of
+#' the formula. Without one, the ladder is exploratory: it has no protected
+#' set, rule or terminal state and drops slopes only. A warning says so when
+#' every focal estimand of the declaration concerns another outcome. A
+#' declaration with focal estimands must be a minimal declaration
 #' ([declarations.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/declarations.md)).
 #'
 #' The design section of the plan, which the design-plan hash covers, holds
@@ -103,8 +111,8 @@ plan_key <- strrep("00", 32L)
 #' trials and `I(y == level)` for one with an event level. The lme4 formula
 #' does not write the weights of a plan with weights, which lme4 takes as
 #' the argument `weights` of the function that the binding names. lme4 fits
-#' neither the beta nor the cumulative family, so for these no rung is
-#' available to it.
+#' neither the beta nor the cumulative family, and takes a response with trials
+#' for the binomial family alone, so in these cases no rung is available to it.
 #'
 #' The binding for brms follows the one for lme4. It names the function
 #' `brm()` with the brms family that matches the family and link of the
@@ -117,7 +125,14 @@ plan_key <- strrep("00", 32L)
 #' brms accepts only names that `make.names()` leaves unchanged, the formula
 #' renames every other name, writing the column `cond[b]` as `cond.b.`, for
 #' example. The binding's member `names` records each new name, under which
-#' the column is given to `brm()`.
+#' the column is given to `brm()`. The brms formula leaves out the fixed-effects
+#' columns that depend on earlier ones, as a combination of levels without rows
+#' gives, which lme4 drops by itself. No rung is available to brms for a plan
+#' with weights of the family gaussian, gamma or inverse_gaussian, since the
+#' weights of brms multiply the log-likelihood of a row, as copies of the row
+#' do, and are not precision weights. None is available either for a response
+#' with trials or an event level outside the binomial family, which brms
+#' refuses.
 #'
 #' The plan records the time at which it was made. When the environment
 #' variable MIXEDCHECK_TIME is set, as for [audit()], the plan records that
@@ -153,8 +168,9 @@ plan_key <- strrep("00", 32L)
 #'   keeps rung 0. No rule goes past the protected rung. Without a focal
 #'   estimand, the plan has no rule, and the argument is ignored.
 #' @param terminal The terminal state for when the protected rung fails:
-#'   'no_confirmatory_model' or 'cluster_robust_cr2', which needs nested
-#'   grouping factors. Without a focal estimand, the plan has no terminal
+#'   'no_confirmatory_model' or 'cluster_robust_cr2', which needs a
+#'   linear mixed model with nested grouping factors and clusters on the
+#'   factor that holds all the others. Without a focal estimand, the plan has no terminal
 #'   state, and the argument is ignored.
 #' @param outcome_access The highest tier at which the outcome had been read
 #'   when the plan is made: 'T0' for a plan made outcome-blind, and 'T1' or
@@ -175,14 +191,24 @@ plan_key <- strrep("00", 32L)
 #'   * The issues of a declaration with focal estimands that is not a minimal
 #'     declaration.
 #'   * E7315 for a formula without a random term.
+#'   * E7320 for a fixed part that lacks the intercept or a term that the
+#'     contrasts of a categorical predictor need, as `freq/prime` lacks
+#'     `prime` and `0 + cond` the intercept. The plan codes every factor by
+#'     its contrasts, so it would leave columns of such a model out.
 #'   * E7314 for a focal estimand whose term is not a fixed term.
 #'   * E7316 for the unit of a randomised assignment that is not a grouping
-#'     factor of the formula, other than the declared observation unit.
+#'     factor of the formula, other than the declared observation unit when
+#'     each row of the data is one member of it.
+#'   * E7322 for a focal term whose columns are all 0 or depend on those of
+#'     the other fixed effects, whatever their order. A warning names the
+#'     columns that the engines leave out of a plan because they are 0 or
+#'     depend on earlier ones.
 #'   * E7311 for a protected term that cannot enter rung 0.
 #'   * E7312 when the declaration protects no random term.
 #'   * E7317 when no random intercept is identified.
 #'   * E7313 when identifiability.gram_rank is not available.
-#'   * E7309 for cluster_robust_cr2 without nested grouping factors.
+#'   * E7309 for cluster_robust_cr2 without nested grouping factors, and
+#'     E7321 for it with a family other than 'gaussian'.
 #' @references Barr, D. J., Levy, R., Scheepers, C., & Tily, H. J. (2013).
 #'   Random effects structure for confirmatory hypothesis testing: Keep it
 #'   maximal. *Journal of Memory and Language, 68*(3), 255-278.
@@ -225,38 +251,57 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
   }
   table <- run_data(data, declaration)$table
   declared_columns_present(declaration, table)
+  check_declared_labels(declaration, table)
+  check_observation_unit(declaration, table)
+  check_declared_levels(declaration, table, plan = TRUE)
   base <- build_formula_ir(arguments$formula, declaration, table, arguments$coding,
                            arguments$weights, arguments$sample_columns)
   outcome_blind_columns(base, declaration)
   if (!length(base$random)) {
     raise_issue("E7315")
   }
+  check_fixed_marginality(base)
+  # Estimands of another declared outcome do not count for this model.
+  counting <- Filter(function(estimand) {
+    estimand_counts(declaration, estimand$index, base$response$variable)
+  }, focal)
+  if (length(focal) && !length(counting)) {
+    warning(sprintf(paste0("No focal estimand of the declaration concerns the outcome '%s', so the ",
+                           "plan is exploratory: it protects no random effect and has no stopping ",
+                           "rule."), display_text(base$response$variable)), call. = FALSE)
+  }
+  focal <- counting
   family_class <- audit_family_class(arguments$family, base, declaration)
   family <- plan_family(arguments$family, base, declaration)
-  # The coding with every categorical predictor frozen, and the IR of the
-  # formula under it, whose fixed part every rung shares.
+  # The coding with every categorical predictor of the fixed part frozen, and
+  # the IR of the fixed part under it with the random intercept of each
+  # grouping factor, whose fixed part every rung shares. The random slopes
+  # that the caller wrote are ignored, with any variable that they alone read.
   coding <- frozen_coding(coding, base)
-  base <- build_formula_ir(arguments$formula, declaration, table, coding_input(coding),
-                           arguments$weights, arguments$sample_columns)
   setting <- list(declaration = declaration, table = table, family_class = family_class,
                   coding = coding_input(coding), raw_coding = coding,
-                  weights = arguments$weights,
-                  sample_columns = c(arguments$sample_columns, ceiling_read_columns(base)),
+                  weights = arguments$weights, sample_columns = arguments$sample_columns,
                   fixed_text = formula_fixed_text(arguments$formula),
                   response_text = formula_response_text(base))
+  base <- rung_ir(intercepts_state(base), setting)
+  setting$sample_columns <- c(arguments$sample_columns, ceiling_read_columns(base))
   base_run <- plan_run(base, setting)
   within <- varying_within(base_run, declaration)
   # The ceiling, its components and the protected set.
   ceiling_state <- ceiling_state(base, within)
   ceiling_ir <- rung_ir(ceiling_state, setting)
   protected <- if (length(focal)) {
-    protected_components(base, declaration, focal, within)
+    protected_components(base, declaration, focal, within, table)
   }
+  dropped <- dropped_columns(base, base_run, focal)
   # Rung 0 and the terms left out of it.
   restricted <- identifiable_state(ceiling_state, setting)
-  check_protected_entered(protected, restricted)
+  check_protected_entered(protected, restricted, base, base_run, setting)
   if (is.null(restricted$verdict)) {
     raise_issue("E7317")
+  }
+  if (!is.null(dropped)) {
+    warning(dropped, call. = FALSE)
   }
   ladder <- ladder_states(restricted$state, protected, setting)
   rung_irs <- lapply(ladder$states, rung_ir, setting = setting)
@@ -281,6 +326,11 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
     design$rule <- plan_rule_menu[[rule]]
     design$terminal <- list(state = terminal)
     if (terminal == "cluster_robust_cr2") {
+      # CR2 inference is defined here for the linear mixed models of lme4
+      # (02-decisions.md, Q3).
+      if (design$family$name != "gaussian") {
+        raise_issue("E7321", list(family = design$family$name))
+      }
       check_nested_factors(rung_irs[[1L]])
     }
   }
@@ -302,7 +352,7 @@ design_plan <- function(data, formula, declaration = NULL, family = NULL, coding
   plan$ceiling <- ceiling_section(data, ceiling_state, ceiling_ir, restricted, setting,
                                   arguments)
   plan$verdicts <- lapply(ladder$verdicts, function(verdict) list(value = verdict))
-  plan$bindings <- plan_bindings(design, design_hash)
+  plan$bindings <- plan_bindings(design, design_hash, colnames(base_run$x)[!base_run$x_kept])
   plan <- parse_json_bytes(canonical_bytes(plan, "hashable"), "hashable")
   validate_plan(plan)
 }
@@ -360,12 +410,18 @@ plan_family <- function(family, ir, declaration) {
 }
 
 # The coding argument, as the caller gives it, with frozen set to TRUE for
-# every categorical predictor of the IR, since a plan freezes the coding of
-# factors before it builds its ladder (02-decisions.md, Q3).
+# every categorical predictor of the fixed part of the IR, since a plan
+# freezes the coding of factors before it builds its ladder (02-decisions.md,
+# Q3), and without the entries of predictors that the fixed part does not
+# hold, which no rung reads.
 frozen_coding <- function(coding, ir) {
+  fixed <- unlist(lapply(ir$fixed$terms, function(t) {
+    vapply(t$variables, function(v) v$variable, "")
+  }))
   coding <- coding %||% list()
+  coding <- coding[comparison_form(as.character(names(coding))) %in% fixed]
   keys <- comparison_form(as.character(names(coding)))
-  for (name in names(ir$predictors)) {
+  for (name in intersect(names(ir$predictors), fixed)) {
     if (!identical(ir$predictors[[name]]$kind, "categorical")) {
       next
     }
@@ -381,6 +437,73 @@ frozen_coding <- function(coding, ir) {
     }
   }
   coding
+}
+
+# E7320 for the first term of the fixed part, in term order, that needs the
+# indicators of a categorical predictor (ir.md, Contrasts or indicators)
+# because the fixed part lacks the term of its other variables or, for a
+# predictor alone, the intercept. A plan freezes every factor, so it would
+# code the predictor by its contrast there and lose columns of the model. A
+# predictor that the caller froze has its contrast there already.
+check_fixed_marginality <- function(ir) {
+  terms <- lapply(ir$fixed$terms, function(t) vapply(t$variables, function(v) v$variable, ""))
+  slopes <- terms[lengths(terms) > 0L]
+  predictors <- lapply(ir$predictors, function(p) {
+    p$frozen <- isTRUE(p$frozen)
+    p
+  })
+  coding <- part_coding(length(slopes) < length(terms), slopes, predictors)
+  for (i in seq_along(slopes)) {
+    for (variable in names(coding[[i]])[coding[[i]] == "indicator"]) {
+      others <- setdiff(slopes[[i]], variable)
+      if (!any(vapply(terms, setequal, NA, others))) {
+        raise_issue("E7320", list(
+          missing = if (length(others)) paste0("the term '", term_name_of(others), "'") else
+            "the intercept",
+          variable = variable, term = term_name_of(slopes[[i]])
+        ))
+      }
+    }
+  }
+  invisible()
+}
+
+# The text of the warning for the fixed-effects columns that the sequential
+# rule drops from X, or NULL when it keeps them all. A focal term is judged by
+# its columns placed after those of every term that does not hold all its
+# variables, so that the order of the formula decides nothing: E7322 when none
+# of them is kept, and the warning names the term when some are not.
+dropped_columns <- function(ir, run, focal) {
+  dropped <- !run$x_kept
+  if (!any(dropped)) {
+    return(NULL)
+  }
+  owner <- vapply(ir$fixed$columns, function(column) column$term + 1, 0)
+  terms <- lapply(ir$fixed$terms, function(t) vapply(t$variables, function(v) v$variable, ""))
+  names <- vapply(ir$fixed$terms, function(t) t$name, "")
+  lost <- character(0)
+  for (estimand in focal) {
+    term <- which(vapply(terms, setequal, NA, estimand$variables))[1L]
+    holds <- which(vapply(terms, function(v) all(estimand$variables %in% v), NA))
+    others <- which(!owner %in% holds)
+    own <- which(owner == term)
+    kept <- sequential_rule(run$x[, c(others, own), drop = FALSE])[length(others) + seq_along(own)]
+    if (!any(kept)) {
+      raise_issue("E7322", list(term = names[term]))
+    }
+    if (!all(kept)) {
+      lost <- union(lost, names[term])
+    }
+  }
+  # The names come last, because R cuts a long warning.
+  paste0("The engines fit every rung without the columns of the fixed part that are 0 in every ",
+         "row of the design sample or depend on earlier columns, and the coefficients of any ",
+         "columns on which they depend include their effects.",
+         if (length(lost)) {
+           paste0(" Focal terms with columns that are 0 in every row or depend on the other ",
+                  "fixed effects: ", names_text(lost), ".")
+         },
+         " Columns left out: ", names_text(run$x_columns[dropped]), ".")
 }
 
 # The columns that the ceiling reads other than the response and its trials:
@@ -464,7 +587,7 @@ varying_within <- function(run, declaration) {
     keys <- factor_keys(run, factor)
     vapply(predictors, function(name) {
       for (level in declared) {
-        if (level$column == name && setequal(level$columns, keys)) {
+        if (level$column == name && unit_is_factor(declaration, level$unit, keys)) {
           return(level$level == "within_unit")
         }
       }
@@ -477,7 +600,7 @@ varying_within <- function(run, declaration) {
 }
 
 # The declared levels of the assignments that do not count as absent, each
-# with the comparison form of its column and the label columns of its unit.
+# with the comparison form of its column and the name of its unit.
 declared_levels <- function(declaration) {
   assignment <- declaration[["assignment"]]
   found <- list()
@@ -489,8 +612,7 @@ declared_levels <- function(declaration) {
       next
     }
     found[[length(found) + 1L]] <- list(
-      column = comparison_form(element$column), level = level,
-      columns = unit_label_columns(declaration, element$unit)
+      column = comparison_form(element$column), level = level, unit = element$unit
     )
   }
   found
@@ -502,7 +624,17 @@ declared_levels <- function(declaration) {
 # name, whether it has its random intercept, the names of its slope terms in
 # the order of the fixed part, whether they are correlated with each other
 # and the intercept, and the names of the categorical variables whose slopes
-# are complex random intercepts (1 | g:f).
+# are complex random intercepts (1 | g:f). intercepts_state() gives each
+# factor its random intercept alone, and ceiling_state() the slopes of the
+# ceiling as well.
+intercepts_state <- function(ir) {
+  first <- !duplicated(vapply(ir$random, function(term) term$factor, ""))
+  lapply(ir$random[first], function(term) {
+    list(factor = term$factor, intercept = TRUE, slopes = character(0),
+         slope_variables = list(), correlated = TRUE, complex = character(0))
+  })
+}
+
 ceiling_state <- function(ir, within) {
   first <- !duplicated(vapply(ir$random, function(term) term$factor, ""))
   lapply(ir$random[first], function(term) {
@@ -522,9 +654,9 @@ ceiling_state <- function(ir, within) {
 # design section), in the order of the grouping factors of the IR: the
 # random intercept of each factor that is a declared unit, then the slopes
 # that focal estimands protect, in the order of the estimands.
-protected_components <- function(ir, declaration, focal, within) {
+protected_components <- function(ir, declaration, focal, within, table) {
   units <- declared_units(declaration)
-  randomised <- randomisation_units(declaration)
+  randomised <- randomisation_units(declaration, table)
   factor_columns <- lapply(within, function(x) NULL)
   first <- !duplicated(vapply(ir$random, function(term) term$factor, ""))
   for (term in ir$random[first]) {
@@ -620,14 +752,12 @@ unit_is_factor <- function(declaration, name, columns) {
 
 # The units of the randomised assignments that do not count as absent, by
 # name, each with the position of its first assignment, counted from 1,
-# other than the declared observation unit, of which each row is one member,
+# other than the declared observation unit when each row is one member of it,
 # so that it has no random intercept.
-randomisation_units <- function(declaration) {
+randomisation_units <- function(declaration, table) {
   assignment <- declaration[["assignment"]]
-  observation <- declaration[["observation"]][["unit"]]
-  if (!is.null(observation) &&
-      any(vapply(c("/observation", "/observation/unit"), declaration_inferred, NA,
-                 declaration = declaration))) {
+  observation <- observation_unit(declaration)
+  if (!is.null(observation) && !unit_of_rows(declaration, table, observation)) {
     observation <- NULL
   }
   found <- list()
@@ -706,8 +836,29 @@ identifiable_state <- function(state, setting) {
   list(state = current, verdict = verdict, excluded = excluded)
 }
 
-# E7311 for the first protected component that rung 0 lacks.
-check_protected_entered <- function(protected, restricted) {
+# E7311 for the first protected component that rung 0 lacks. The reason names
+# the first category or combination of levels of its categorical variables
+# without rows in the design sample, since no coding of the term then keeps
+# all its columns, and says so when the table has such rows. Otherwise it names the first grouping factor without whose
+# random effects the design would identify the component, as subject:cond is
+# for a slope of cond by subject.
+check_protected_entered <- function(protected, restricted, base, base_run, setting) {
+  beside <- function(component) {
+    state <- restricted$state
+    f <- match(component$factor, vapply(state, function(x) x$factor, ""))
+    state[[f]]$intercept <- TRUE
+    if (length(component$variables)) {
+      state[[f]]$slopes <- c(state[[f]]$slopes, term_name_of(component$variables))
+      state[[f]]$slope_variables <- c(state[[f]]$slope_variables, list(component$variables))
+    }
+    for (g in setdiff(which(vapply(state, function(x) x$intercept, NA)), f)) {
+      verdict <- identifiability_verdict(rung_ir(state[-g], setting), setting)
+      if (verdict != "not_identified") {
+        return(state[[g]]$factor)
+      }
+    }
+    NULL
+  }
   for (component in protected) {
     s <- restricted$state[[match(component$factor, vapply(restricted$state, function(x) x$factor, ""))]]
     present <- if (!length(component$variables)) {
@@ -716,13 +867,87 @@ check_protected_entered <- function(protected, restricted) {
       any(vapply(s$slope_variables, function(v) setequal(v, component$variables), NA))
     }
     if (!present) {
+      reason <- absent_levels(component$variables, base, base_run)
+      if (is.null(reason)) {
+        other <- beside(component)
+        reason <- if (is.null(other)) {
+          "the design does not identify it"
+        } else {
+          paste0("the design identifies it only without the random effects of '",
+                 display_text(other), "'")
+        }
+      }
       raise_issue("E7311", list(term = if (length(component$variables))
                                   term_name_of(component$variables) else "1",
                                 factor = component$factor,
-                                reason = "the design does not identify it"))
+                                reason = reason))
     }
   }
   invisible()
+}
+
+# The reason of E7311 for the first category without rows in the design
+# sample among those of the categorical variables given, in their order, or
+# else for the first combination of their levels without rows, in which the
+# levels of the last variable change fastest. NULL when each has rows. When
+# the table has rows of it, each lacks a value that the model reads, and the
+# reason names the columns that all of them lack.
+absent_levels <- function(variables, ir, run) {
+  of_level <- function(variable, level) {
+    values <- run$table$values[[match(variable, run$table$keys)]]
+    which((if (is.character(level)) comparison_form(values) else values) == level)
+  }
+  incomplete <- function(rows, which) {
+    read <- unique(c(ceiling_read_columns(ir), as.character(unlist(ir$sample_columns))))
+    lacking <- read[vapply(read, function(key) {
+      all(run$table$missing[[match(key, run$table$keys)]][rows])
+    }, NA)]
+    paste("every row", which, "lacks a value of",
+          if (length(lacking)) names_text(lacking) else "a column that the model reads")
+  }
+  kinds <- vapply(variables, function(v) named_member(ir$predictors, v)$kind, "")
+  variables <- variables[kinds == "categorical"]
+  codes <- numeric(length(run$design))
+  levels <- list()
+  for (variable in variables) {
+    own <- unlist(named_member(ir$predictors, variable)$levels)
+    values <- run$table$values[[match(variable, run$table$keys)]][run$design]
+    position <- match(if (is.character(own)) comparison_form(values) else values, own)
+    empty <- setdiff(seq_along(own), position)
+    if (length(empty)) {
+      level <- own[empty[1L]]
+      text <- sprintf("the category '%s' of '%s'", display_text(level_label(level)),
+                      display_text(variable))
+      rows <- of_level(variable, level)
+      return(if (length(rows)) incomplete(rows, paste("of", text)) else
+        paste(text, "has no rows: drop it"))
+    }
+    codes <- codes * length(own) + position - 1
+    levels[[variable]] <- own
+  }
+  total <- prod(lengths(levels))
+  present <- unique(codes)
+  absent <- setdiff(seq_len(min(total, length(present) + 1)) - 1, present)
+  if (!length(variables) || !length(absent)) {
+    return(NULL)
+  }
+  code <- absent[1L]
+  parts <- character(0)
+  rows <- seq_len(run$table$rows)
+  for (variable in rev(variables)) {
+    k <- length(levels[[variable]])
+    level <- levels[[variable]][code %% k + 1]
+    parts <- c(sprintf("'%s' of '%s'", display_text(level_label(level)), display_text(variable)),
+               parts)
+    rows <- intersect(rows, of_level(variable, level))
+    code <- code %/% k
+  }
+  text <- paste(parts, collapse = " with ")
+  if (length(rows)) {
+    return(incomplete(rows, paste("that combines", text)))
+  }
+  paste0("no row combines ", text, ": recode the combinations of levels that have rows as one ",
+         "factor")
 }
 
 # --- The ladder -------------------------------------------------------------------
@@ -961,10 +1186,13 @@ check_nested_factors <- function(ir) {
 # grouping factor, the counts that a shareable audit of the ceiling writes.
 ceiling_section <- function(data, state, ir, restricted, setting, arguments) {
   verdict <- identifiability_verdict(ir, setting)
-  results <- audit(data, rung_formula(state, setting), setting$declaration,
-                   family = arguments$family, coding = setting$raw_coding,
-                   weights = arguments$weights, sample_columns = setting$sample_columns,
-                   key = plan_key)
+  # The audit reads the same data and declaration, so its warnings are those
+  # that the plan has given.
+  results <- suppressWarnings(
+    audit(data, rung_formula(state, setting), setting$declaration, family = arguments$family,
+          coding = setting$raw_coding, weights = arguments$weights,
+          sample_columns = setting$sample_columns, key = plan_key)
+  )
   findings <- results$document$findings
   find <- function(check, scope) {
     for (finding in findings) {
@@ -1026,14 +1254,21 @@ plan_count <- function(finding, name, min_count) {
 
 # The execution bindings of a plan in R (documents.md, The plan builder): the
 # binding for lme4 and then the one for brms, each when its engine is
-# installed.
-plan_bindings <- function(design, design_hash) {
+# installed. lme4 drops the fixed-effects columns that depend on others by
+# itself, whereas brms keeps them and gives them flat priors, so the brms
+# encodings leave out the `aliased` columns, those that the sequential rule
+# drops from X.
+plan_bindings <- function(design, design_hash, aliased = character(0)) {
   bindings <- list()
   if (engine_installed("lme4")) {
     bindings[[length(bindings) + 1L]] <- lme4_binding(design, design_hash,
                                                       engine_version("lme4"))
   }
   if (engine_installed("brms")) {
+    design$rungs <- lapply(design$rungs, function(rung) {
+      rung$ir$fixed$columns <- Filter(function(c) !c$name %in% aliased, rung$ir$fixed$columns)
+      rung
+    })
     bindings[[length(bindings) + 1L]] <- brms_binding(design, design_hash,
                                                       engine_version("brms"))
   }
@@ -1075,9 +1310,13 @@ lme4_families <- c(binomial = "binomial", poisson = "poisson", gamma = "Gamma",
 # as the IR names the columns of X, which hold the values of X, so that
 # frozen factors and centred predictors enter as the plan codes them. lme4
 # fits neither the beta nor the cumulative family, so for these the binding
-# has no function and every rung is not available.
+# has no function and every rung is not available. No rung is available
+# either when the response has trials and the family is not binomial, since
+# lme4 refuses a response of two columns for every other family.
 lme4_binding <- function(design, design_hash, version) {
   fit <- lme4_functions[design$family$name]
+  response <- design$rungs[[1L]]$ir$response
+  expressible <- !is.na(fit) && (is.null(response$trials) || design$family$name == "binomial")
   family_name <- lme4_families[design$family$name]
   binding <- list(
     design_plan_hash = design_hash,
@@ -1085,7 +1324,7 @@ lme4_binding <- function(design, design_hash, version) {
     engine = list(name = "lme4", version = version),
     optimisers = lme4_binding_optimisers(design$family$name),
     rungs = lapply(design$rungs, function(rung) {
-      if (is.na(fit)) {
+      if (!expressible) {
         list(availability = list(value = "not_available", reason = "not_expressible",
                                  detail = "lme4"))
       } else {
@@ -1186,16 +1425,18 @@ brms_families <- c(gaussian = "gaussian", binomial = "binomial", poisson = "pois
 # bindings), with the version of brms: the function brm with the brms family
 # of the plan's family, the default priors of brms, since the plan records
 # none, NUTS, the sampler of Stan, with brms's default settings, the names
-# that the encoding renames and the brms formula of each rung. brms can
-# express every rung.
+# that the encoding renames and the brms formula of each rung. No rung is
+# available where brms fits another model than the plan or refuses the
+# response (brms_expressible()).
 brms_binding <- function(design, design_hash, version) {
   family <- design$family$name
+  expressible <- brms_expressible(family, design$rungs[[1L]]$ir)
   if (family == "binomial" && is.null(design$rungs[[1L]]$ir$response$trials)) {
     family <- "bernoulli"
   } else {
     family <- brms_families[[family]]
   }
-  renamed <- brms_names(design$rungs)
+  renamed <- if (expressible) brms_names(design$rungs)
   binding <- list(
     design_plan_hash = design_hash,
     language = "R",
@@ -1204,7 +1445,13 @@ brms_binding <- function(design, design_hash, version) {
     priors = "engine_defaults",
     optimisers = list(list(name = "NUTS", settings = empty_object())),
     rungs = lapply(design$rungs, function(rung) {
-      list(availability = list(value = "available"), encoding = brms_encoding(rung$ir, renamed))
+      if (!expressible) {
+        list(availability = list(value = "not_available", reason = "not_expressible",
+                                 detail = "brms"))
+      } else {
+        list(availability = list(value = "available"),
+             encoding = brms_encoding(rung$ir, renamed))
+      }
     })
   )
   binding[["function"]] <- "brm"
@@ -1212,6 +1459,20 @@ brms_binding <- function(design, design_hash, version) {
     binding$names <- as.list(renamed)
   }
   hashed_binding(binding)
+}
+
+# Whether brms fits the model of a plan. Its weights multiply the
+# log-likelihood of a row, as w copies of the row do. For the families with a
+# dispersion that the data estimate, this differs from the precision weights
+# of the IR (ir.md, Response, offsets and weights), under which the variance
+# of a row is divided by w. For the binomial, Poisson and other families, the
+# weights of lme4 multiply the log-likelihood too. brms takes trials, and an
+# event level, whose indicator is not a number, for a binomial response alone.
+brms_expressible <- function(family, ir) {
+  dispersion <- family %in% c("gaussian", "gamma", "inverse_gaussian")
+  binomial <- family == "binomial"
+  !(dispersion && !is.null(ir$weights)) &&
+    (binomial || (is.null(ir$response$trials) && is.null(ir$response$event_level)))
 }
 
 # The brms formula of an IR, written as lme4_encoding() writes it under the

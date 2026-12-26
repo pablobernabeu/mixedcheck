@@ -431,3 +431,73 @@ test_that("a factor of 300 levels on 30,000 rows gives its matrices in seconds",
   expect_identical(m$x_dropped, character(0))
   expect_lt(elapsed, 120)
 })
+
+test_that("an event level that no row can match is refused", {
+  data <- data.frame(subject = rep(c("s1", "s2", "s3"), each = 4L), correct = rep(c(1, 1, 0, 1), 3L))
+  response <- function(values, event) {
+    data$acc <- values
+    declared <- declaration(variables = list(
+      acc = declare_variable("outcome", measurement = "binary", event_level = event)
+    ))
+    design_matrices(formula_ir("acc ~ 1 + (1 | subject)", declared, data), data)$response
+  }
+  expect_identical(response(data$correct, 1), data$correct)
+  # A type other than that of the column.
+  expect_error(response(data$correct == 1, 1), "holds logical values, and its declared event level 1",
+               fixed = TRUE)
+  expect_error(response(data$correct == 1, 1), "Leave the event level out", fixed = TRUE)
+  expect_error(response(factor(data$correct), 1), "holds strings, and its declared event level 1 is a",
+               fixed = TRUE)
+  expect_error(response(data$correct, "1"), "holds numbers, and its declared event level '1' is a",
+               fixed = TRUE)
+  # A spelling that no row holds, among two values and among one.
+  text <- ifelse(data$correct == 1, "correct", "error")
+  expect_identical(response(text, "correct"), data$correct)
+  expect_error(response(text, "Correct"), "holds the declared event level 'Correct'", fixed = TRUE)
+  expect_warning(none <- response(rep("error", 12L), "correct"), "every row counts as a non-event",
+                 fixed = TRUE)
+  expect_identical(none, numeric(12L))
+  # Data without outcomes are accepted, whatever the type of the column.
+  expect_identical(response(NA, 1), numeric(0))
+  expect_identical(response(NA_character_, 1), numeric(0))
+})
+
+test_that("a sample column with NaN is refused, and one with NA removes its rows", {
+  data <- data.frame(subject = rep(c("s1", "s2", "s3"), each = 4L), y = 1:12, age = 30)
+  data$age[1:4] <- NA
+  ir <- formula_ir("y ~ 1 + (1 | subject)", data = data, sample_columns = "age")
+  expect_identical(design_matrices(ir, data)$design_sample, 5:12)
+  data$age[1:4] <- NaN
+  error <- tryCatch(design_matrices(ir, data), mixedcheck_error = function(e) e)
+  expect_identical(error$issues[[1L]]$code, "E6073")
+  expect_identical(design_samples(ir, data)$design_sample, 1:12)
+})
+
+test_that("a number that cannot be an exact label is refused as one", {
+  stamp <- 20241224093015000 + 1:12 * 8
+  data <- data.frame(subject = rep(stamp[1:3], each = 4L), stamp = stamp, y = 1:12)
+  ir <- formula_ir("y ~ 1 + (1 | subject)", data = data)
+  expect_error(design_matrices(ir, data), "holds labels beyond 9007199254740991", fixed = TRUE)
+  data$subject <- rep(9007199254740991 - 0:2, each = 4L)
+  expect_identical(ncol(design_matrices(ir, data)$z), 3L)
+  # Such numbers label nothing as a predictor.
+  expect_identical(dim(design_matrices(formula_ir("y ~ stamp + (1 | subject)", data = data),
+                                       data)$x), c(12L, 2L))
+})
+
+test_that("a matrix of one column, as scale() returns, is a column of numbers", {
+  data <- data.frame(subject = rep(c("s1", "s2", "s3"), each = 4L), y = 1:12, x = (1:12)^2)
+  data$x_s <- scale(data$x)
+  ir <- formula_ir("y ~ x_s + (1 | subject)", data = data)
+  expect_identical(design_matrices(ir, data)$x[, "x_s"], as.numeric(scale(data$x)))
+  # The declared missing values apply to it as to a vector.
+  data$x_s <- as.matrix(replace(data$x, 3L, 999))
+  declared <- list(vocabulary = "0.1.0", table = list(fields = list(
+    list(name = "x_s", type = "number", missingValues = list("999"))
+  )))
+  table <- run_data(data, declared)$table
+  expect_identical(which(table$missing[[match("x_s", table$keys)]]), 3L)
+  data$two <- cbind(data$x, data$x)
+  expect_error(formula_ir("y ~ x + (1 | subject)", data = data), "'two' of 'data' is not a vector",
+               fixed = TRUE)
+})

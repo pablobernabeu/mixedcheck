@@ -42,7 +42,8 @@ accepts it: the path of a JSON or YAML file or a named list.}
 
 \item{family}{\code{NULL}, or the name of the family of the model that will be
 fitted: 'gaussian', 'binomial', 'poisson', 'negative_binomial', 'beta',
-'gamma', 'inverse_gaussian' or 'cumulative'.}
+'gamma', 'inverse_gaussian' or 'cumulative'. \code{NULL} takes the family of
+\code{plan}, when there is one.}
 
 \item{coding, weights, sample_columns}{The coding, weights and sample
 columns of the model, as \code{\link[=formula_ir]{formula_ir()}} takes them.}
@@ -72,7 +73,8 @@ hexadecimal digits. Without it, the run creates a key as
 \code{\link[=validate_plan]{validate_plan()}} accepts it. The run's declaration hash must equal the
 plan's. Its intermediate representation (IR), without the constant of
 each 'mean' centring, must be the IR of a rung, which the formula of that
-rung in \code{\link[=preregistration_text]{preregistration_text()}} gives. For a plan with weights, the run
+rung in \code{\link[=preregistration_text]{preregistration_text()}} gives, and its family must be the plan's.
+For a plan with weights, the run
 also needs the argument \code{weights} set to the column that the text names,
 since no formula writes the weights. The run takes the coding of the
 ceiling of the plan, with any members that \code{coding} gives in place of the
@@ -93,8 +95,10 @@ of the run and the pseudonyms. The document has the members
 defines them. Each finding has the members \code{check}, \code{check_version},
 \code{tier}, \code{scope} and \code{status} and, when it is available, \code{message},
 \code{statistics} and \code{support}. Printing the results object shows the banner
-of its privacy mode and one line for each finding. \code{\link[=write_results]{write_results()}}
-writes it and \code{\link[=validate_results]{validate_results()}} validates it.
+of its privacy mode, for an internal document of a run at T1 or T2 with a
+finding on the analysis sample the rows of the design sample and of the
+analysis sample, and one line for each finding. \code{\link[=write_results]{write_results()}} writes
+it and \code{\link[=validate_results]{validate_results()}} validates it.
 }
 \description{
 Runs the checks of the registry on the design of a model before it is
@@ -144,10 +148,11 @@ The family class decides which checks apply. 'gaussian' gives the class
 'gaussian', 'binomial' the class 'binomial' when the response has a trials
 column and 'bernoulli' otherwise, 'poisson' and 'negative_binomial' the
 class 'poisson', and 'beta', 'gamma', 'inverse_gaussian' and 'cumulative'
-the class 'other'. Without a family, the class follows the measurement
-level that the declaration gives the response: 'binary' gives 'bernoulli',
-'binomial' gives 'binomial', 'count' gives 'poisson', 'ordinal' gives
-'other', and any other level, or none, gives 'gaussian'.
+the class 'other'. Without a family, a run with a plan takes the family of
+the plan, and the class otherwise follows the measurement level that the
+declaration gives the response: 'binary' gives 'bernoulli', 'binomial'
+gives 'binomial', 'count' gives 'poisson', 'ordinal' gives 'other', and any
+other level, or none, gives 'gaussian'.
 
 The times of the run are UTC times truncated to whole seconds. When the
 environment variable MIXEDCHECK_TIME is set to a whole number of seconds
@@ -169,7 +174,10 @@ depends on the outcome. The minimum count of registry 0.1.0 is 10, as
 \code{read_registry()$privacy$min_count} gives. A
 finding of an outcome check whose decision rests on a suppressed count is
 suppressed as a whole, messages are rendered from the written values and
-labels are replaced by pseudonyms, which the sidecar maps back to them.
+labels of grouping factors are replaced by pseudonyms, which the sidecar maps
+back to them. The names of columns and the levels of categorical predictors
+are written as they are, so a column whose values name people should be
+coded before the run.
 Internal mode writes every value, and its documents must stay on the
 analyst's machine.
 }
@@ -213,7 +221,8 @@ and none can be created, as on Windows without the package openssl.
 \item The error of \code{\link[=validate_declaration]{validate_declaration()}} or \code{\link[=read_table]{read_table()}}.
 \item E5012 for a value of a data frame that is not one of the declared
 categories of its field, whether or not the formula reads its column.
-\item E5011 for a column that the declaration names and the data lack.
+\item E5011 for a column that the declaration names and the data lack, a
+field of its table block included.
 \item The error of \code{\link[=formula_ir]{formula_ir()}}.
 \item E6069 for a predictor, grouping variable, offset, weights column,
 sample column, column of the observation key, column of a declared

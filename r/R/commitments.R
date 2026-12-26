@@ -28,7 +28,35 @@ run_data <- function(data, declaration) {
   }
   table <- model_table(data, fields)
   declared_categories_held(table, fields)
+  declared_forms_held(table, fields)
   list(table = table, file = NULL)
+}
+
+# An error for the first value of a declared integer, date or datetime column
+# of a data frame that the table reader refuses in a file (tables.md, Field
+# types). NaN and the infinities give E6073 where the model uses them.
+declared_forms_held <- function(table, fields) {
+  field_keys <- comparison_form(vapply(fields, function(field) field[["name"]], ""))
+  for (j in seq_along(table$keys)) {
+    f <- match(table$keys[j], field_keys)
+    type <- if (!is.na(f)) fields[[f]][["type"]]
+    if (is.null(type) || !type %in% c("integer", "date", "datetime")) {
+      next
+    }
+    x <- table$values[[j]][!table$missing[[j]]]
+    first <- if (type == "integer") {
+      which(is.finite(x) & (x != floor(x) | abs(x) > 9007199254740991))[1L]
+    } else {
+      read_column(x, list(type = type, missingValues = list()), NULL)$error %||% NA
+    }
+    if (!is.na(first)) {
+      shown <- if (is.character(x)) x[first] else format_numbers(x[first], FALSE)$text
+      stop(sprintf(paste0("The column '%s' of 'data' holds the value '%s', but the table block ",
+                          "declares the type '%s'."), display_text(table$names[j]),
+                   display_text(shown), type), call. = FALSE)
+    }
+  }
+  invisible()
 }
 
 # E5012 for the first value of a data frame, in row order and then in the
@@ -93,6 +121,7 @@ apply_missing_values <- function(data, table_block) {
     if (is.factor(x)) {
       x <- levels(x)[x]
     }
+    x <- column_vector(x)
     plain <- !is.object(x) && is.null(dim(x))
     if (plain && typeof(x) == "character") {
       x <- input_strings(x, function(i) json_pointer(c("data", name, i - 1L)))

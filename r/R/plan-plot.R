@@ -8,8 +8,8 @@
 #' device. The plot 'random_effects', the default, shows each grouping
 #' factor of the ceiling with each term, the intercept first. It shows
 #' whether rung 0 has a random effect of the term, or whether the ceiling
-#' has one that rung 0 leaves out because the design does not hold enough
-#' information to estimate it. Otherwise, it shows why the ceiling has no
+#' has one that rung 0 leaves out because the design cannot tell it apart
+#' from the other parts of the model. Otherwise, it shows why the ceiling has no
 #' random slope of the term. A term of one variable is then constant within
 #' the groups, and an interaction has a variable that does not vary within
 #' them. The plot 'ladder' shows the random effects that each rung holds,
@@ -251,10 +251,13 @@ ladder_components <- function(plan, fixed) {
     grouping <- first$grouping
     paste(formula_variable_text(grouping[-length(grouping)]), collapse = ":")
   }, "", USE.NAMES = FALSE)
+  # A complex factor that the formula writes itself is a factor of the
+  # ceiling and stands there, not again after its parent.
+  ceiling <- vapply(plan$ceiling$factors, function(f) f$factor, "")
   ordered <- character(0)
-  for (factor in vapply(plan$ceiling$factors, function(f) f$factor, "")) {
+  for (factor in ceiling) {
     ordered <- c(ordered, factors[factors == factor],
-                 factors[!is.na(parent_of) & parent_of == factor])
+                 factors[!is.na(parent_of) & parent_of == factor & !factors %in% ceiling])
   }
   ordered <- c(ordered, factors[!factors %in% ordered])
   unlist(lapply(ordered, function(factor) {

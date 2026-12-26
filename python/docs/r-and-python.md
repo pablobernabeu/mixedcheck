@@ -181,7 +181,7 @@ give take these forms.
 | An error with a code of the catalogue | [`MixedcheckError`][mixedcheck.MixedcheckError], a subclass of `ValueError`, whose attribute `issues` lists the codes, messages and locations | a condition of class `mixedcheck_error`, whose element `issues` lists them |
 | A warning with a code of the catalogue | [`MixedcheckWarning`][mixedcheck.MixedcheckWarning], a subclass of `UserWarning`, with the attribute `issues` | a condition of class `mixedcheck_warning`, with the element `issues` |
 | An argument of the wrong type, or outside its choices | `TypeError` for the type and `ValueError` for the value | an ordinary error |
-| The results of `audit()` | a [`Results`][mixedcheck.Results] object with the attributes `document` and `sidecar`, which prints as the banner of its privacy mode and one line for each finding, the lines that its method [`Results.lines()`][mixedcheck.Results.lines] returns | a list of class `mixedcheck_results` with the elements `document` and `sidecar`, which prints as the banner of its privacy mode and one line for each finding |
+| The results of `audit()` | a [`Results`][mixedcheck.Results] object with the attributes `document` and `sidecar`, which prints as the banner of its privacy mode, for an internal run that reads the outcome the rows of the design sample and of the analysis sample, and one line for each finding, the lines that its method [`Results.lines()`][mixedcheck.Results.lines] returns | a list of class `mixedcheck_results` with the elements `document` and `sidecar`, which prints as the banner of its privacy mode, for an internal run that reads the outcome the rows of the design sample and of the analysis sample, and one line for each finding |
 | Bytes, as [`canonical_bytes()`][mixedcheck.canonical_bytes] returns them and [`hash_bytes()`][mixedcheck.hash_bytes], [`keyed_commitment()`][mixedcheck.keyed_commitment] and [`read_json_strict()`][mixedcheck.read_json_strict] take them | a `bytes` object | a raw vector |
 
 In R, [`declaration()`][mixedcheck.declaration], `draft_design()`,
@@ -312,7 +312,7 @@ packages normalise only text whose code points were all assigned by Unicode
 
 ### Codes that only one package gives
 
-Eight codes of the error catalogue, listed below, arise from a feature of one
+Nine codes of the error catalogue, listed below, arise from a feature of one
 language, and only the package in that language gives them. The catalogue,
 [spec/errors.json](https://github.com/pablobernabeu/mixedcheck/blob/main/spec/errors.json),
 marks each of them with its language, and every other code applies to both
@@ -323,6 +323,7 @@ packages.
 | E1206 | Python | A str holds a surrogate code point, as decoding with 'surrogateescape' produces | A Python str can hold a lone surrogate, which UTF-8 text cannot |
 | E1316 | Python | `secrets.token_bytes()` fails, because the operating system offers no secure source of random bytes | R's counterpart is E1312 |
 | E7307 | Python | `design_plan()` is asked for the terminal state cluster_robust_cr2 with a declaration that has focal estimands, or `validate_plan()` is given a plan with that state | The specification ties this state to cluster-robust inference with the CR2 small-sample correction, through the R package clubSandwich, so only the R package records it in a plan |
+| E7321 | R | `design_plan()` is asked for the terminal state cluster_robust_cr2 with a declaration that has focal estimands and a family other than 'gaussian' | The Python package gives E7307 for this state with any family |
 | E1204 | R | A string that is not ASCII has no declared encoding, at an input in a session whose native encoding is not UTF-8, or at a writer or hasher in any session | Only R marks a string with its encoding |
 | E1205 | R | A string is marked as bytes | Only R marks a string with its encoding |
 | E1302 | R | A writer is given an atomic vector of length other than 1 | An R vector of length 1 cannot be told apart from an array of one element, so an array must be a list |

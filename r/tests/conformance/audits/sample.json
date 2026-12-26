@@ -20,7 +20,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads (8 in all)."},
+            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads, apart from the outcome and any trials column, which this check does not read (8 in all)."},
             "statistics": {
               "rows_raw": {"kind": "count", "value": 8, "count_class": "person"},
               "rows_kept": {"kind": "count", "value": 8, "count_class": "person"},
@@ -55,7 +55,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads (8 in all)."},
+            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads, apart from the outcome and any trials column, which this check does not read (8 in all)."},
             "statistics": {
               "rows_raw": {"kind": "count", "value": 8, "count_class": "person"},
               "rows_kept": {"kind": "count", "value": 8, "count_class": "person"},

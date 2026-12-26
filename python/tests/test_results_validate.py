@@ -566,3 +566,33 @@ def test_the_commitments_of_a_run_verify_against_its_document() -> None:
     )
     frame = run_data(read_table(corpus_file("sidecar/data.csv")), declaration)
     assert list(data_commitments(frame, declaration, "post", AUDIT_KEY)) == ["analysis_table"]
+
+
+def test_validate_results_reports_a_declaration_that_is_not_that_of_the_run() -> None:
+    data = frame_of({"k": [1.0, 2, 0, 1, 3, 2], "x": [1.0, 2, 3, 4, 5, 6], "s": list("aabbcc")})
+
+    def declared(title: str) -> dict[str, Any]:
+        variables = {"k": {"role": "outcome", "measurement": "count"}}
+        return {"vocabulary": "0.1.0", "title": title, "variables": variables}
+
+    results = audit(data, "k ~ x + (1 | s)", declared("One"), key=AUDIT_KEY)
+    silent(lambda: validate_results(results, data=data, declaration=declared("One")))
+    assert issue_codes(
+        lambda: validate_results(results, data=data, declaration=declared("Two"))
+    ) == ["E1321 /inputs/declaration/hash"]
+    # A run without a declaration records no hash.
+    results = audit(data, "k ~ x + (1 | s)", key=AUDIT_KEY)
+    silent(lambda: validate_results(results, data=data))
+    assert issue_codes(
+        lambda: validate_results(results, data=data, declaration=declared("One"))
+    ) == ["E1321 /inputs/declaration/hash"]
+
+
+def test_a_formula_with_line_breaks_and_tabs_gives_a_valid_results_document() -> None:
+    data = frame_of({"k": [1.0, 2, 0, 1, 3, 2], "x": [1.0, 2, 3, 4, 5, 6], "s": list("aabbcc")})
+    results = audit(data, "k ~ x +\n\t(1 | s)", key=AUDIT_KEY)
+    model = results.document["inputs"]["model"]
+    assert model["formula"] == "k ~ x +  (1 | s)"
+    plain = audit(data, "k ~ x + (1 | s)", key=AUDIT_KEY)
+    assert model["ir_hash"] == plain.document["inputs"]["model"]["ir_hash"]
+    silent(lambda: validate_results(results, data=data))

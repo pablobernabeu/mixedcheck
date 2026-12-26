@@ -137,10 +137,11 @@ reach yield no finding, so an audit at T0, the default, reports nothing about
 the outcome.
 
 Some checks concern one kind of outcome. The family class of an audit follows
-its argument `family` or, without one, the measurement level that the
-declaration gives the outcome, as the help page of `audit()` sets out. A check
-that does not apply to that class yields no finding at all. The entries below
-name the family classes of the checks that apply to some classes only.
+its argument `family`. Without one, it follows the plan given with the argument
+`plan` or, without a plan, the measurement level that the declaration gives the
+outcome, as the help page of `audit()` sets out. A check that does not apply to
+that class yields no finding at all. The entries below name the family classes
+of the checks that apply to some classes only.
 
 ## What the status of a finding means
 

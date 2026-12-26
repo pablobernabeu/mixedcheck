@@ -208,7 +208,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads (40 in all)."},
+            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads, apart from the outcome and any trials column, which this check does not read (40 in all)."},
             "statistics": {
               "emptied_factors": {"kind": "names", "value": []},
               "factors_losing_levels": {"kind": "names", "value": []},
@@ -247,7 +247,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads."},
+            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads, apart from the outcome and any trials column, which this check does not read."},
             "statistics": {
               "emptied_factors": {"kind": "names", "value": []},
               "factors_losing_levels": {"kind": "names", "value": []},
@@ -286,7 +286,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "conflicting", "text": "Values of the observation key 'subject' and 'trial' shared by rows that differ in other columns: 12. Values shared only by identical rows: 0. Rows with a shared value: 24. Each row must have its own key value."},
+            "message": {"id": "conflicting", "text": "Values of the observation key 'subject' and 'trial' shared by rows that differ in other columns: 12. Values shared only by rows that are equal in every column compared: 0. Rows with a shared value: 24. Each row must have its own key value."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": 12, "count_class": "person"},
               "duplicate_rows": {"kind": "count", "value": 24, "count_class": "person"},
@@ -701,7 +701,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads (40 in all)."},
+            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads, apart from the outcome and any trials column, which this check does not read (40 in all)."},
             "statistics": {
               "emptied_factors": {"kind": "names", "value": []},
               "factors_losing_levels": {"kind": "names", "value": []},
@@ -743,7 +743,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads."},
+            "message": {"id": "complete", "text": "Every row of the table is complete in the columns that the model reads, apart from the outcome and any trials column, which this check does not read."},
             "statistics": {
               "emptied_factors": {"kind": "names", "value": []},
               "factors_losing_levels": {"kind": "names", "value": []},
@@ -1215,7 +1215,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)' and 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)' and 'x', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "events": {"kind": "count", "value": 10, "count_class": "person"},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
@@ -1263,7 +1263,7 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)', 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)', 'x' and 'z', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "events": {"kind": "count", "value": 10, "count_class": "person"},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
@@ -1628,7 +1628,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'class', which the fixed part does not include. 'pupil', to which 'arm' was assigned at a level between units that is declared, leaves 5 degrees of freedom between its 8 levels after the fixed effects."},
+            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'class', whose levels the fixed part does not separate, for example because it leaves them out or reads their labels as numbers. 'pupil', to which 'arm' was assigned at a level between units that is declared, leaves 5 degrees of freedom between its 8 levels after the fixed effects."},
             "statistics": {
               "units": {"kind": "count", "value": 8, "count_class": "person"},
               "design_df": {"kind": "count", "value": 5, "count_class": "person"},
@@ -1643,7 +1643,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_present", "text": "A random intercept of the model is on a grouping factor that matches 'pupil', the unit by which 'arm' was randomised, at a level between units that is declared."},
+            "message": {"id": "unit_present", "text": "A random term on a grouping factor that matches 'pupil', the unit by which 'arm' was randomised, at a level between units that is declared, has an intercept or equivalent columns."},
             "statistics": {
               "units": {"kind": "count", "value": 8, "count_class": "person"},
               "coverage": {"kind": "category", "value": "present"},
@@ -1674,7 +1674,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'class', which the fixed part does not include. 'arm' was assigned to 'pupil' at a level between units that is declared."},
+            "message": {"id": "blocks_missing", "text": "The assignment of 'arm' was blocked by 'class', whose levels the fixed part does not separate, for example because it leaves them out or reads their labels as numbers. 'arm' was assigned to 'pupil' at a level between units that is declared."},
             "statistics": {
               "units": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}},
               "design_df": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}},
@@ -1689,7 +1689,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_present", "text": "A random intercept of the model is on a grouping factor that matches 'pupil', the unit by which 'arm' was randomised, at a level between units that is declared."},
+            "message": {"id": "unit_present", "text": "A random term on a grouping factor that matches 'pupil', the unit by which 'arm' was randomised, at a level between units that is declared, has an intercept or equivalent columns."},
             "statistics": {
               "units": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}},
               "coverage": {"kind": "category", "value": "present"},
@@ -2194,7 +2194,7 @@
             "tier": "T0",
             "scope": {"factor": "g", "term": "1 + x | g"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + x | g' vary, no more than its 2 random effects for each level, so a singular fit is likely."},
+            "message": {"id": "likely", "text": "In only 2 levels of 'g' do all columns of '1 + x | g' vary, no more than its 2 random effects for each level. Few levels give little information on the covariance matrix of these effects, and any level in which they do not all vary informs it only in part, so a singular fit is possible."},
             "statistics": {
               "bound": {"kind": "count", "value": 3, "count_class": "person"},
               "counterparts": {"kind": "boolean", "value": true},
@@ -2212,7 +2212,7 @@
             "tier": "T0",
             "scope": {"factor": "g", "term": "1 + x | g"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "likely", "text": "In few levels of 'g' do all columns of '1 + x | g' vary, no more than its random effects for each level, so a singular fit is likely."},
+            "message": {"id": "likely", "text": "In few levels of 'g' do all columns of '1 + x | g' vary, no more than its random effects for each level. Few levels give little information on the covariance matrix of these effects, and any level in which they do not all vary informs it only in part, so a singular fit is possible."},
             "statistics": {
               "bound": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}},
               "counterparts": {"kind": "boolean", "value": true},
@@ -2284,6 +2284,7 @@
               "correlated": {"kind": "boolean", "value": false},
               "intercept_alone": {"kind": "boolean", "value": true},
               "pattern_terms": {"kind": "names", "value": ["1 | subject:item"]},
+              "patterns": {"kind": "category", "value": "independent"},
               "replicated_cells": {"kind": "count", "value": 0, "count_class": "person"}
             },
             "support": {"rows": {"value": 6}, "contributors": {"basis": "grouping_factors", "distinct": {"value": 2}, "dominated": true}}
@@ -2337,6 +2338,7 @@
               "correlated": {"kind": "boolean", "value": false},
               "intercept_alone": {"kind": "boolean", "value": true},
               "pattern_terms": {"kind": "names", "value": ["1 | subject:item"]},
+              "patterns": {"kind": "category", "value": "independent"},
               "replicated_cells": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}}
             },
             "support": {"rows": {"value": null, "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count"}}, "contributors": {"basis": "grouping_factors", "distinct": {"value": null, "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count"}}, "dominated": true}}
@@ -2368,7 +2370,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "double_import", "text": "Values of the observation key 'subject' and 'trial' shared by identical rows: 1, with 2 rows in all, which suggests rows imported twice. Remove the copies at the source."},
+            "message": {"id": "double_import", "text": "Values of the observation key 'subject' and 'trial' shared by rows that are equal in every column compared: 1, with 2 rows in all. Outcomes, any trials column, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": 0, "count_class": "person"},
               "duplicate_rows": {"kind": "count", "value": 2, "count_class": "person"},
@@ -2388,7 +2390,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "double_import", "text": "Some values of the observation key 'subject' and 'trial' are shared by identical rows, which suggests rows imported twice. Remove the copies at the source."},
+            "message": {"id": "double_import", "text": "Some values of the observation key 'subject' and 'trial' are shared by rows that are equal in every column compared. Outcomes, any trials column, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}},
               "duplicate_rows": {"kind": "count", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count_rule"}},
@@ -2922,7 +2924,7 @@
             "tier": "T0",
             "scope": {"first": "pupil", "second": "school"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "reuse_likely", "text": "'pupil' has 3 labels occurring with several levels of 'school', and the attribute 'sex' changes between those levels for 67% of them, so these labels probably denote different units. The model treats each label as one unit. Declare the scope of the labels, and nest 'pupil' in 'school' if the labels are reused."},
+            "message": {"id": "reuse_likely", "text": "'pupil' has 3 labels occurring with several levels of 'school', and the attribute 'sex' changes between those levels for 67% of them. Either the labels are reused for different units, or the attribute varies within a unit, as a condition does. The model treats each label as one unit. Declare the scope of the labels, and nest 'pupil' in 'school' only if the labels are reused."},
             "statistics": {
               "attributes": {"kind": "names", "value": ["sex"]},
               "changing_attribute": {"kind": "names", "value": ["sex"]},
@@ -2944,7 +2946,7 @@
             "tier": "T0",
             "scope": {"first": "pupil", "second": "school"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "detectable_inconsequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "reuse_likely", "text": "For at least half of the labels of 'pupil' that occur with several levels of 'school', the attribute 'sex' changes between those levels, so these labels probably denote different units. The model treats each label as one unit. Declare the scope of the labels, and nest 'pupil' in 'school' if the labels are reused."},
+            "message": {"id": "reuse_likely", "text": "For at least half of the labels of 'pupil' that occur with several levels of 'school', the attribute 'sex' changes between those levels. Either the labels are reused for different units, or the attribute varies within a unit, as a condition does. The model treats each label as one unit. Declare the scope of the labels, and nest 'pupil' in 'school' only if the labels are reused."},
             "statistics": {
               "attributes": {"kind": "names", "value": ["sex"]},
               "changing_attribute": {"kind": "names", "value": ["sex"]},
@@ -3039,7 +3041,7 @@
             "tier": "T0",
             "scope": {"first": "item", "second": "subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "no_change", "text": "'subject' has 2 labels occurring with several levels of 'item', and none of the attributes changes for any of them, which is consistent with labels that each denote one unit. Attributes: 'age'. Declare the scope of the labels to confirm it."},
+            "message": {"id": "no_change", "text": "'subject' has 2 labels occurring with several levels of 'item', and the attribute 'age' changes for none of them, which is consistent with labels that each denote one unit. Declare the scope of the labels to confirm it."},
             "statistics": {
               "attributes": {"kind": "names", "value": ["age"]},
               "changing_attribute": {"kind": "names", "value": ["age"]},
@@ -3061,7 +3063,7 @@
             "tier": "T0",
             "scope": {"first": "item", "second": "subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "no_change", "text": "No label of 'subject' that occurs with several levels of 'item' changes any of the attributes 'age', which is consistent with labels that each denote one unit. Declare the scope of the labels to confirm it."},
+            "message": {"id": "no_change", "text": "The attribute 'age' changes for no label of 'subject' that occurs with several levels of 'item', which is consistent with labels that each denote one unit. Declare the scope of the labels to confirm it."},
             "statistics": {
               "attributes": {"kind": "names", "value": ["age"]},
               "changing_attribute": {"kind": "names", "value": ["age"]},
@@ -3656,12 +3658,12 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, in a direction that involves at least 'x', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "events": {"kind": "count", "value": 10, "count_class": "person"},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
               "both_classes": {"kind": "boolean", "value": true},
-              "bounds": {"kind": "reals", "value": [0, 0, 0.9999999166666667, 1, 0, 0]},
+              "bounds": {"kind": "reals", "value": [0, 0, 0.9999999166666668, 1, 0, 0]},
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["x"]},
               "margin": {"kind": "real", "value": 0},
@@ -3736,7 +3738,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_missing", "text": "'arm' was randomised by 'pupil', at a level between units that is declared, but no random intercept of the model is on a grouping factor that matches the 8 levels of 'pupil'. Grouping factors at higher levels, which do not account for the dependence between rows of one 'pupil': 'school'. Add a random intercept for 'pupil', analyse 'pupil' means or use cluster-robust inference at that level."},
+            "message": {"id": "unit_missing", "text": "'arm' was randomised by 'pupil', at a level between units that is declared, but no random term on a grouping factor that matches the 8 levels of 'pupil' has an intercept or equivalent columns. Grouping factors at higher levels, which do not account for the dependence between rows of one 'pupil': 'school'. Add a random intercept for 'pupil', analyse 'pupil' means or use cluster-robust inference at that level."},
             "statistics": {
               "coarser_factors": {"kind": "names", "value": ["school"]},
               "coverage": {"kind": "category", "value": "absent"},
@@ -3782,7 +3784,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_missing", "text": "'arm' was randomised by 'pupil', at a level between units that is declared, but no random intercept of the model is on a grouping factor that matches the levels of 'pupil'. Grouping factors at higher levels, which do not account for the dependence between rows of one 'pupil': 'school'. Add a random intercept for 'pupil', analyse 'pupil' means or use cluster-robust inference at that level."},
+            "message": {"id": "unit_missing", "text": "'arm' was randomised by 'pupil', at a level between units that is declared, but no random term on a grouping factor that matches the levels of 'pupil' has an intercept or equivalent columns. Grouping factors at higher levels, which do not account for the dependence between rows of one 'pupil': 'school'. Add a random intercept for 'pupil', analyse 'pupil' means or use cluster-robust inference at that level."},
             "statistics": {
               "coarser_factors": {"kind": "names", "value": ["school"]},
               "coverage": {"kind": "category", "value": "absent"},
@@ -3849,7 +3851,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_missing_alone", "text": "'arm' was randomised by 'pupil', at a level between units that is declared, but no random intercept of the model is on a grouping factor that matches the 8 levels of 'pupil', so the model ignores the dependence between rows of one 'pupil'. Add a random intercept for 'pupil', analyse 'pupil' means or use cluster-robust inference at that level."},
+            "message": {"id": "unit_missing_alone", "text": "'arm' was randomised by 'pupil', at a level between units that is declared, but no random term on a grouping factor that matches the 8 levels of 'pupil' has an intercept or equivalent columns, so the model ignores the dependence that an intercept gives the rows of one 'pupil'. Add a random intercept for 'pupil', analyse 'pupil' means or use cluster-robust inference at that level."},
             "statistics": {
               "coarser_factors": {"kind": "names", "value": []},
               "coverage": {"kind": "category", "value": "absent"},
@@ -3895,7 +3897,7 @@
             "tier": "T0",
             "scope": {"column": "arm", "unit": "pupil"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "unit_missing_alone", "text": "'arm' was randomised by 'pupil', at a level between units that is declared, but no random intercept of the model is on a grouping factor that matches the levels of 'pupil', so the model ignores the dependence between rows of one 'pupil'. Add a random intercept for 'pupil', analyse 'pupil' means or use cluster-robust inference at that level."},
+            "message": {"id": "unit_missing_alone", "text": "'arm' was randomised by 'pupil', at a level between units that is declared, but no random term on a grouping factor that matches the levels of 'pupil' has an intercept or equivalent columns, so the model ignores the dependence that an intercept gives the rows of one 'pupil'. Add a random intercept for 'pupil', analyse 'pupil' means or use cluster-robust inference at that level."},
             "statistics": {
               "coarser_factors": {"kind": "names", "value": []},
               "coverage": {"kind": "category", "value": "absent"},
@@ -4046,7 +4048,7 @@
             "tier": "T0",
             "scope": {"first": "item", "second": "subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "not_assessable", "reason": "prerequisite_unmet", "detail": "unit_attribute"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "no_attribute", "text": "No column is constant within the units that the repeated labels of 'item' denote, so the data give no evidence on whether a label denotes one unit across the levels of 'subject'. Declare the scope of the labels."},
+            "message": {"id": "no_attribute", "text": "No column can be taken as constant within the units that the repeated labels of 'item' denote, so the data give no evidence on whether a label denotes one unit across the levels of 'subject'. Declare the scope of the labels."},
             "statistics": {
               "attributes": {"kind": "names", "value": []},
               "context_column": {"kind": "names", "value": ["subject"]},
@@ -4065,7 +4067,7 @@
             "tier": "T0",
             "scope": {"first": "item", "second": "subject"},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "not_assessable", "reason": "prerequisite_unmet", "detail": "unit_attribute"}, "finding": {"value": "consistent"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "no_attribute", "text": "No column is constant within the units that the repeated labels of 'item' denote, so the data give no evidence on whether a label denotes one unit across the levels of 'subject'. Declare the scope of the labels."},
+            "message": {"id": "no_attribute", "text": "No column can be taken as constant within the units that the repeated labels of 'item' denote, so the data give no evidence on whether a label denotes one unit across the levels of 'subject'. Declare the scope of the labels."},
             "statistics": {
               "attributes": {"kind": "names", "value": []},
               "changing_share": {"kind": "ratio", "value": null, "count_class": "person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "ratio"}},
@@ -4336,14 +4338,14 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)' and 'x', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)' and 'x', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
               "bounds": {"kind": "reals", "value": [-0.55, -0.4999999, 0.9999998, 1]},
               "columns": {"kind": "count", "value": 2, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["(Intercept)", "x"]},
               "events": {"kind": "count", "value": 10, "count_class": "person"},
-              "margin": {"kind": "real", "value": 0.025},
+              "margin": {"kind": "real", "value": 0.024999999999999967},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
               "optimum": {"kind": "real", "value": 5},
               "verdict": {"kind": "category", "value": "complete"}
@@ -4401,10 +4403,10 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least 'x' and 'z', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
-              "bounds": {"kind": "reals", "value": [0, 7.142857142857142e-08, -1, 1, -1, -0.9999999615384615]},
+              "bounds": {"kind": "reals", "value": [0, 7.142857127995228e-08, -1, 1, -1, -0.9999999615384615]},
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["x", "z"]},
               "events": {"kind": "count", "value": 12, "count_class": "person"},
@@ -4449,16 +4451,16 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)', 'x' and 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)', 'x' and 'z', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
-              "bounds": {"kind": "reals", "value": [-0.575, -0.474999905, 0.9999998, 1, -0.041666666666666664, 0.125]},
+              "bounds": {"kind": "reals", "value": [-0.575, -0.4749999049999999, 0.9999997999999998, 1, -0.041666666666666706, 0.12499999999999997]},
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["(Intercept)", "x", "z"]},
               "events": {"kind": "count", "value": 10, "count_class": "person"},
-              "margin": {"kind": "real", "value": 0.04},
+              "margin": {"kind": "real", "value": 0.039999999999999925},
               "non_events": {"kind": "count", "value": 10, "count_class": "person"},
-              "optimum": {"kind": "real", "value": 5},
+              "optimum": {"kind": "real", "value": 4.999999999999999},
               "verdict": {"kind": "category", "value": "complete"}
             },
             "support": {"rows": {"value": 20}, "contributors": {"basis": "rows", "distinct": {"value": 20}, "dominated": false}}
@@ -4510,10 +4512,10 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, through 'z', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "quasi", "text": "The fixed effects separate the events from the non-events quasi-completely, in a direction that involves at least 'z', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
-              "bounds": {"kind": "reals", "value": [0, 0, 0, 0, 0.9999999090909091, 1]},
+              "bounds": {"kind": "reals", "value": [0, 0, 0, 0, 0.9999999090909092, 1]},
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["z"]},
               "events": {"kind": "count", "value": 10, "count_class": "person"},
@@ -4767,14 +4769,14 @@
             "tier": "T2",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, through '(Intercept)', 'a[a2]' and 'b[b2]', so the estimates of these coefficients diverge and their Wald statistics are unreliable."},
+            "message": {"id": "complete", "text": "The fixed effects separate the events from the non-events completely, in a direction that involves at least '(Intercept)', 'a[a2]' and 'b[b2]', so maximum-likelihood estimates diverge and Wald statistics are unreliable."},
             "statistics": {
               "both_classes": {"kind": "boolean", "value": true},
-              "bounds": {"kind": "reals", "value": [-1, -0.99999996, 0.99999975, 1, 0.9999998, 1]},
+              "bounds": {"kind": "reals", "value": [-1, -0.9999999599999999, 0.9999997499999997, 1, 0.9999997999999994, 1]},
               "columns": {"kind": "count", "value": 3, "count_class": "non_person"},
               "columns_involved": {"kind": "names", "value": ["(Intercept)", "a[a2]", "b[b2]"]},
               "events": {"kind": "count", "value": 12, "count_class": "person"},
-              "margin": {"kind": "real", "value": 0.3333333333333333},
+              "margin": {"kind": "real", "value": 0.33333333333333326},
               "non_events": {"kind": "count", "value": 28, "count_class": "person"},
               "optimum": {"kind": "real", "value": 25},
               "verdict": {"kind": "category", "value": "complete"}
@@ -5371,7 +5373,8 @@
               "dropped_terms": {"kind": "names", "value": ["z"]},
               "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
               "focal_dropped": {"kind": "boolean", "value": true},
-              "kept": {"kind": "count", "value": 4, "count_class": "non_person"}
+              "kept": {"kind": "count", "value": 4, "count_class": "non_person"},
+              "focal_affected": {"kind": "names", "value": ["x"]}
             },
             "support": {"rows": {"value": 12}, "contributors": {"basis": "grouping_factors", "distinct": {"value": 3}, "dominated": false}}
           }
@@ -5390,7 +5393,8 @@
               "dropped_terms": {"kind": "names", "value": ["z"]},
               "empty_cells": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
               "focal_dropped": {"kind": "boolean", "value": true},
-              "kept": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}}
+              "kept": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
+              "focal_affected": {"kind": "names", "value": ["x"]}
             },
             "support": {"rows": {"value": 12}, "contributors": {"basis": "grouping_factors", "distinct": {"value": null, "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count"}}, "dominated": false}}
           }
@@ -5399,7 +5403,7 @@
     },
     {
       "id": "audits-privacy-075",
-      "description": "The inputs of audits-privacy-074 with an estimand that names 'x', so that the dropped column z belongs to a term that is not focal. Rule 6 of Across findings suppresses columns, kept and empty_cells of design.rank_deficiency as in audits-privacy-074, and the message nonfocal falls back to its text without empty_cells.",
+      "description": "The inputs of audits-privacy-074 with an estimand that names 'g', so that the dropped column z belongs to a term that is not focal and depends on no column of the focal term. Rule 6 of Across findings suppresses columns, kept and empty_cells of design.rank_deficiency as in audits-privacy-074, and the message nonfocal falls back to its text without empty_cells.",
       "checks": ["design.rank_deficiency"],
       "data": {
         "y": [3.1, 2.4, 5, 4.2, 3.3, 2.8, 4.9, 5.5, 3.6, 2.2, 4.1, 3.9],
@@ -5408,7 +5412,7 @@
         "g": ["a", "a", "a", "a", "b", "b", "b", "b", "c", "c", "c", "c"]
       },
       "formula": "y ~ x + z + g + (1 | g)",
-      "declaration": {"vocabulary": "0.1.0", "estimands": [{"id": "slope", "term": "x", "kind": "association"}]},
+      "declaration": {"vocabulary": "0.1.0", "estimands": [{"id": "slope", "term": "g", "kind": "association"}]},
       "expected": {
         "findings": [
           {
@@ -5424,7 +5428,8 @@
               "dropped_terms": {"kind": "names", "value": ["z"]},
               "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
               "focal_dropped": {"kind": "boolean", "value": false},
-              "kept": {"kind": "count", "value": 4, "count_class": "non_person"}
+              "kept": {"kind": "count", "value": 4, "count_class": "non_person"},
+              "focal_affected": {"kind": "names", "value": []}
             },
             "support": {"rows": {"value": 12}, "contributors": {"basis": "grouping_factors", "distinct": {"value": 3}, "dominated": false}}
           }
@@ -5443,7 +5448,8 @@
               "dropped_terms": {"kind": "names", "value": ["z"]},
               "empty_cells": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
               "focal_dropped": {"kind": "boolean", "value": false},
-              "kept": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}}
+              "kept": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
+              "focal_affected": {"kind": "names", "value": []}
             },
             "support": {"rows": {"value": 12}, "contributors": {"basis": "grouping_factors", "distinct": {"value": null, "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count"}}, "dominated": false}}
           }
@@ -6116,7 +6122,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "double_import", "text": "Values of the observation key 'condition' and 'item' shared by identical rows: 10, with 20 rows in all, which suggests rows imported twice. Remove the copies at the source."},
+            "message": {"id": "double_import", "text": "Values of the observation key 'condition' and 'item' shared by rows that are equal in every column compared: 10, with 20 rows in all. Outcomes, any trials column, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": 0, "count_class": "person"},
               "duplicate_rows": {"kind": "count", "value": 20, "count_class": "person"},
@@ -6152,7 +6158,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "double_import", "text": "Some values of the observation key 'condition' and 'item' are shared by identical rows, which suggests rows imported twice. Remove the copies at the source."},
+            "message": {"id": "double_import", "text": "Some values of the observation key 'condition' and 'item' are shared by rows that are equal in every column compared. Outcomes, any trials column, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": null, "count_class": "person", "availability": {"detail": "secondary", "reason": "privacy_suppressed", "value": "not_available"}},
               "duplicate_rows": {"kind": "count", "value": 20, "count_class": "person"},
@@ -6179,6 +6185,61 @@
               "zeros": {"kind": "count", "value": null, "count_class": "person", "availability": {"detail": "secondary", "reason": "privacy_suppressed", "value": "not_available"}}
             },
             "support": {"rows": {"value": null, "availability": {"detail": "secondary", "reason": "privacy_suppressed", "value": "not_available"}}, "contributors": {"basis": "grouping_factors", "distinct": {"value": 10}, "dominated": false}}
+          }
+        ]
+      }
+    },
+    {
+      "id": "audits-privacy-086",
+      "description": "The inputs of audits-privacy-074 with an estimand that names 'x', twice which is the dropped column z, so that the coefficient of the focal term x holds the effects of both. Rule 6 of Across findings suppresses columns, kept and empty_cells of design.rank_deficiency as in audits-privacy-074, and the message affected falls back to its text without empty_cells.",
+      "checks": ["design.rank_deficiency"],
+      "data": {
+        "y": [3.1, 2.4, 5, 4.2, 3.3, 2.8, 4.9, 5.5, 3.6, 2.2, 4.1, 3.9],
+        "x": [1, 2, 3, 4, 2, 3, 4, 5, 3, 4, 5, 6],
+        "z": [2, 4, 6, 8, 4, 6, 8, 10, 6, 8, 10, 12],
+        "g": ["a", "a", "a", "a", "b", "b", "b", "b", "c", "c", "c", "c"]
+      },
+      "formula": "y ~ x + z + g + (1 | g)",
+      "declaration": {"vocabulary": "0.1.0", "estimands": [{"id": "slope", "term": "x", "kind": "association"}]},
+      "expected": {
+        "findings": [
+          {
+            "check": "design.rank_deficiency",
+            "check_version": 1,
+            "tier": "T0",
+            "scope": {},
+            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "affected", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'z'. Terms they belong to: 'z'. The dropped columns depend on columns of these focal terms: 'x'. The coefficients of these terms then include the effects of the dropped columns, which the design cannot separate from them. Combinations of factor levels without rows: 0."},
+            "statistics": {
+              "columns": {"kind": "count", "value": 5, "count_class": "non_person"},
+              "dropped_columns": {"kind": "names", "value": ["z"]},
+              "dropped_terms": {"kind": "names", "value": ["z"]},
+              "empty_cells": {"kind": "count", "value": 0, "count_class": "non_person"},
+              "focal_dropped": {"kind": "boolean", "value": false},
+              "kept": {"kind": "count", "value": 4, "count_class": "non_person"},
+              "focal_affected": {"kind": "names", "value": ["x"]}
+            },
+            "support": {"rows": {"value": 12}, "contributors": {"basis": "grouping_factors", "distinct": {"value": 3}, "dominated": false}}
+          }
+        ],
+        "shareable": [
+          {
+            "check": "design.rank_deficiency",
+            "check_version": 1,
+            "tier": "T0",
+            "scope": {},
+            "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
+            "message": {"id": "affected", "text": "Fixed-effects columns that are 0 or depend on earlier columns and are dropped: 'z'. Terms they belong to: 'z'. The dropped columns depend on columns of these focal terms: 'x'. The coefficients of these terms then include the effects of the dropped columns, which the design cannot separate from them."},
+            "statistics": {
+              "columns": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
+              "dropped_columns": {"kind": "names", "value": ["z"]},
+              "dropped_terms": {"kind": "names", "value": ["z"]},
+              "empty_cells": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
+              "focal_dropped": {"kind": "boolean", "value": false},
+              "kept": {"kind": "count", "value": null, "count_class": "non_person", "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "secondary"}},
+              "focal_affected": {"kind": "names", "value": ["x"]}
+            },
+            "support": {"rows": {"value": 12}, "contributors": {"basis": "grouping_factors", "distinct": {"value": null, "availability": {"value": "not_available", "reason": "privacy_suppressed", "detail": "min_count"}}, "dominated": false}}
           }
         ]
       }

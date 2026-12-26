@@ -7,14 +7,21 @@ summary: >-
   combination of a level of its grouping factor and a cell of its columns
   holds more than one row. With one row per combination, as with a
   subject-by-item intercept in a Latin-square design or one observation per
-  subject and condition, a Gaussian model cannot separate a random intercept
-  or a correlated block from the residual. Uncorrelated terms of one factor,
-  such as those that '||' writes, are judged together, and with one row per
-  combination they are identified only through the restriction their coding
-  imposes, if at all, which identifiability.gram_rank decides. For Bernoulli
-  outcomes the term acts as an observation-level effect, whose variance
-  ungrouped binary data do not identify, whereas for binomial outcomes with
-  trials and counts it is an overdispersion term (Harrison, 2014, 2015).
+  subject and condition, a Gaussian model cannot separate a random intercept,
+  or a correlated block that gives each cell a random effect of its own, from
+  the residual. Uncorrelated terms of one factor, such as those that '||'
+  writes, are judged together, and with one row per combination they are
+  identified only through the restriction their coding imposes, if at all,
+  which identifiability.gram_rank decides. For Bernoulli outcomes the term acts
+  as an observation-level effect, whose variance ungrouped binary data do not
+  identify, whereas for binomial outcomes with trials and counts it is an
+  overdispersion term (Harrison, 2014, 2015). None of this follows when the
+  cells that one level holds share random effects, as the four cells of two
+  crossed factors do without the slope of their interaction, and then
+  identifiability.gram_rank alone decides. It can still follow when each level
+  holds only some of the cells, as in a design that shows each subject one of
+  two halves of them, namely when a single covariance matrix of the random
+  effects gives the cells of every level independent errors.
 reads: [formula, grouping_factors, predictors]
 fitted_model: false
 sample: design
@@ -67,17 +74,63 @@ statistics:
     definition: >-
       Whether the term's one column is the intercept and pattern_terms holds
       the term alone.
+  patterns:
+    kind: category
+    values: [independent, zero_apart, dependent, undecided]
+    definition: >-
+      Whether the random effects of a level can take the place of independent
+      errors in its cells, absent when replicated_cells is above 0. independent
+      when some symmetric matrix G gives v'Gw = 1 for each distinct pattern
+      v = w of the columns of the pattern terms in the design sample and
+      v'Gw = 0 for every two distinct patterns v and w that occur together in
+      some level of the factor, as it does whenever the patterns are linearly
+      independent. zero_apart when one pattern is 0 in every column, so that
+      its rows take no random effect of these terms, and some G does so for the
+      others. dependent when no G does, as when the cells of a level share
+      random effects or the levels hold too many different sets of cells. The
+      equations are linear in the entries of G on and above its diagonal. They
+      have a solution when the sequential rule (registry.md, Terms) drops the
+      column of their right-hand sides, placed after the columns of the
+      entries, and they have none as soon as some of them have none. undecided
+      when G has more than max_parameters of these entries, the patterns are
+      linearly dependent and those of the level that holds the most, the first
+      of them on a tie, are linearly independent, so that only the equations,
+      which are then not formed, could settle it.
 thresholds: {}
-parameters: {}
+parameters:
+  max_parameters:
+    value: 500
+    definition: >-
+      The largest number of entries of G on and above its diagonal, which is
+      c(c + 1) / 2 for c columns of the pattern terms, for which the equations
+      are solved. 31 columns have 496. It bounds the size of the system of
+      equations that the check solves.
+    sources:
+      - kind: convention
+        citation: >-
+          Set by this project for registry 0.1.0 at the limit of the same name
+          of identifiability.gram_rank.
 decision:
   rules:
+    - finding: consistent
+      condition: patterns is undecided.
+      statistics: [patterns]
+      thresholds: []
+      message: undecided
     - finding: consequential
       condition: >-
-        replicated_cells is 0, the family class is gaussian or other, and
-        correlated or intercept_alone is true.
-      statistics: [replicated_cells, correlated, intercept_alone]
+        replicated_cells is 0, the family class is gaussian or other, patterns
+        is independent, and correlated or intercept_alone is true.
+      statistics: [replicated_cells, correlated, intercept_alone, patterns]
       thresholds: []
       message: confounded
+    - finding: consistent
+      condition: >-
+        replicated_cells is 0, and patterns is dependent, or the family class is
+        gaussian or other and correlated is true.
+      statistics: [replicated_cells, correlated, patterns]
+      thresholds: []
+      message: shared_effects
     - finding: consequential
       condition: replicated_cells is 0 and the family class is bernoulli.
       statistics: [replicated_cells]
@@ -96,8 +149,22 @@ decision:
   otherwise:
     finding: consistent
     message: replicated
-assessability: []
+assessability:
+  - value: not_assessable
+    reason: prerequisite_unmet
+    prerequisite: columns_within_limit
+    condition: patterns is undecided.
 messages:
+  undecided:
+    template: >-
+      Each combination of a level of '{factor}' and a cell of {terms} has one
+      row. These terms have too many columns for the check to test whether their
+      random effects can take the place of the residual, so whether the single
+      rows leave '{term}' unidentified cannot be assessed.
+    args:
+      factor: {source: scope, name: factor}
+      terms: {source: statistic, name: pattern_terms}
+      term: {source: scope, name: term}
   confounded:
     template: >-
       Each combination of a level of '{factor}' and a cell of '{term}' has one
@@ -105,6 +172,17 @@ messages:
       and not identified.
     args:
       factor: {source: scope, name: factor}
+      term: {source: scope, name: term}
+  shared_effects:
+    template: >-
+      Each combination of a level of '{factor}' and a cell of {terms} has one
+      row, but the random effects do not give each cell an effect of its own,
+      as when the slope of an interaction is left out. The single rows alone
+      therefore do not leave '{term}' unidentified, and
+      identifiability.gram_rank tests whether the design identifies it.
+    args:
+      factor: {source: scope, name: factor}
+      terms: {source: statistic, name: pattern_terms}
       term: {source: scope, name: term}
   bernoulli:
     template: >-

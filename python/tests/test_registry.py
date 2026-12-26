@@ -287,9 +287,9 @@ def test_the_members_that_m2_added_name_what_exists_of_the_kind_required():
     document = copy.deepcopy(registry)
     entry = document["entries"][i]
     entry["statistics"]["shared_labels"]["count_class"] = "person"
-    entry["messages"]["no_change"]["args"]["attributes"]["noun"] = ["attribute", "attributes"]
+    entry["messages"]["no_change"]["args"]["attribute"]["noun"] = ["attribute", "attributes"]
     assert codes_and_pointers(registry_issues(document)) == [
-        f"E4024 {prefix}/messages/no_change/args/attributes/noun",
+        f"E4024 {prefix}/messages/no_change/args/attribute/noun",
         f"E4024 {prefix}/statistics/changing_labels/part_of",
         f"E4021 {prefix}/statistics/changing_share",
         f"E4024 {prefix}/statistics/shared_labels/part_of",

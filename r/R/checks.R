@@ -478,7 +478,9 @@ row_patterns <- function(values) {
 # Whether groups are constant in a pattern with the parameter agreement,
 # pooled over the groups with at least two rows (registry.md, Terms): the
 # rows whose pattern is the most frequent of their group number c, out of n
-# rows in these groups, and c x 10^d >= m x n. exact is whether every group
+# rows in these groups, and c x 10^d >= m x n, and, unless every group has
+# one pattern, at least two groups differ in their most frequent pattern,
+# where a group whose patterns tie takes no part. exact is whether every group
 # has one pattern. groups and patterns are positive integer codes, one for
 # each row.
 pooled_constancy <- function(groups, patterns, agreement) {
@@ -491,10 +493,17 @@ pooled_constancy <- function(groups, patterns, agreement) {
   counts <- tabulate(cell)
   owner <- groups[match(seq_along(counts), cell)]
   ordered <- order(owner, -counts, method = "radix")
-  largest <- counts[ordered][!duplicated(owner[ordered])]
-  n <- length(groups)
-  list(constant = sum(largest) * 10^agreement$d >= agreement$m * n,
-       exact = length(counts) == length(largest))
+  first <- which(!duplicated(owner[ordered]))
+  largest <- counts[ordered][first]
+  exact <- length(counts) == length(first)
+  # The next cell in this order is the second most frequent of the same group.
+  second <- ordered[first + 1L]
+  tied <- !is.na(second) & owner[second] == owner[ordered[first]] & counts[second] == largest
+  modal <- patterns[match(ordered[first[!tied]], cell)]
+  differ <- length(unique(modal)) >= 2L
+  list(constant = sum(largest) * 10^agreement$d >= agreement$m * length(groups) &&
+         (exact || differ),
+       exact = exact)
 }
 
 # For each level of a grouping factor among those given, whether the rank by

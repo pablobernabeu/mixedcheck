@@ -62,7 +62,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "conflicting", "text": "Values of the observation key 'subject' and 'trial' shared by rows that differ in other columns: 1. Values shared only by identical rows: 1. Rows with a shared value: 4. Each row must have its own key value."},
+            "message": {"id": "conflicting", "text": "Values of the observation key 'subject' and 'trial' shared by rows that differ in other columns: 1. Values shared only by rows that are equal in every column compared: 1. Rows with a shared value: 4. Each row must have its own key value."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": 1, "count_class": "person"},
               "duplicate_rows": {"kind": "count", "value": 4, "count_class": "person"},
@@ -79,7 +79,7 @@
     },
     {
       "id": "audits-keys-003",
-      "description": "Two rows share a key value and differ only in the response and in 'note', which the IR does not read and the declaration gives no role: identical rows, double_import, which comes before the rule for the row with a missing trial.",
+      "description": "Two rows share a key value and differ only in the response and in 'note', which the IR does not read and the declaration gives no role. They are equal in every compared column, as rows imported twice and repeated measurements whose key lacks a column are, so the message double_import gives both explanations. It comes before the rule for the row with a missing trial.",
       "checks": ["keys.duplicates"],
       "data": {
         "y": [1, 2, 3, 4, 5],
@@ -101,7 +101,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "double_import", "text": "Values of the observation key 'subject' and 'trial' shared by identical rows: 1, with 2 rows in all, which suggests rows imported twice. Remove the copies at the source."},
+            "message": {"id": "double_import", "text": "Values of the observation key 'subject' and 'trial' shared by rows that are equal in every column compared: 1, with 2 rows in all. Outcomes, any trials column, and columns that are neither in the model nor among the declared variables, were not compared. Either rows were imported twice, or the key lacks a column, such as a session, a block or a trial number. Compare the whole rows before removing any."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": 0, "count_class": "person"},
               "duplicate_rows": {"kind": "count", "value": 2, "count_class": "person"},
@@ -299,7 +299,7 @@
     },
     {
       "id": "audits-keys-011",
-      "description": "Compared columns: rows that differ in 'site', which the declaration gives the role block, conflict, whereas rows that differ only in the sample column 'flag' or in the outcome-derived column 'lag' count as identical.",
+      "description": "Compared columns: rows that differ in 'site', which the declaration gives the role block, conflict, whereas rows that differ only in the sample column 'flag' or in the outcome-derived column 'lag' count as equal in every compared column.",
       "checks": ["keys.duplicates"],
       "data": {
         "y": [1, 2, 3, 4, 5, 6],
@@ -325,7 +325,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "conflicting", "text": "Values of the observation key 'subject' and 'trial' shared by rows that differ in other columns: 1. Values shared only by identical rows: 2. Rows with a shared value: 6. Each row must have its own key value."},
+            "message": {"id": "conflicting", "text": "Values of the observation key 'subject' and 'trial' shared by rows that differ in other columns: 1. Values shared only by rows that are equal in every column compared: 2. Rows with a shared value: 6. Each row must have its own key value."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": 1, "count_class": "person"},
               "duplicate_rows": {"kind": "count", "value": 6, "count_class": "person"},
@@ -342,7 +342,7 @@
     },
     {
       "id": "audits-keys-012",
-      "description": "Key values are compared by value, so the two spellings of one subject share a key value with identical rows. Missing values in a compared column equal each other, so the rows of 's1' are identical, and those of 's2' conflict.",
+      "description": "Key values are compared by value, so the two spellings of one subject share a key value with rows that are equal in every compared column. Missing values in a compared column equal each other, so the rows of 's1' are equal there, and those of 's2' conflict.",
       "checks": ["keys.duplicates"],
       "data": {
         "y": [1, 2, 3, 4, 5, 6],
@@ -363,7 +363,7 @@
             "tier": "T0",
             "scope": {},
             "status": {"availability": {"value": "available"}, "assessability": {"value": "adequate"}, "finding": {"value": "consequential"}, "threshold_proximity": {"value": "clear"}, "validation": {"value": "descriptive"}},
-            "message": {"id": "conflicting", "text": "Values of the observation key 'subject' and 'trial' shared by rows that differ in other columns: 1. Values shared only by identical rows: 2. Rows with a shared value: 6. Each row must have its own key value."},
+            "message": {"id": "conflicting", "text": "Values of the observation key 'subject' and 'trial' shared by rows that differ in other columns: 1. Values shared only by rows that are equal in every column compared: 2. Rows with a shared value: 6. Each row must have its own key value."},
             "statistics": {
               "conflicting_keys": {"kind": "count", "value": 1, "count_class": "person"},
               "duplicate_rows": {"kind": "count", "value": 6, "count_class": "person"},

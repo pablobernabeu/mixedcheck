@@ -86,6 +86,34 @@ test_that("a binomial response is binomial with trials and bernoulli without", {
   expect_identical(given$binding$rungs[[1L]]$encoding, paste0("`k` | weights(`w`)", random))
 })
 
+test_that("no rung is available to brms where it would fit another model", {
+  data <- binding_data()
+  values <- function(...) {
+    binding <- brms_entry(bound_at_zero(data, ...))$binding
+    expect_null(binding$rungs[[1L]]$encoding)
+    expect_null(binding$names)
+    unique(lapply(binding$rungs, function(rung) rung$availability))
+  }
+  refused <- list(list(detail = "brms", reason = "not_expressible", value = "not_available"))
+  # Precision weights of a family with a dispersion.
+  for (family in c("gaussian", "gamma", "inverse_gaussian")) {
+    expect_identical(values("k ~ cond + (1 | subject)", weights = "w", family = family), refused,
+                     label = family)
+  }
+  # Trials and event levels outside the binomial family.
+  expect_identical(values("y ~ cond + (1 | subject)", trials_declaration(), family = "gaussian"),
+                   refused)
+  event <- declaration(variables = list(
+    acc = declare_variable("outcome", measurement = "binary", event_level = "yes")
+  ))
+  expect_identical(values("acc ~ cond + (1 | subject)", event, family = "gaussian"), refused)
+  # The weights of a count multiply its log-likelihood in lme4 and in brms.
+  count <- brms_entry(bound_at_zero(data, "k ~ cond + (1 | subject)", weights = "w",
+                                    family = "poisson"))
+  expect_identical(count$binding$rungs[[1L]]$encoding,
+                   "`k` | weights(`w`) ~ 1 + `cond.b.` + (1 + `cond.b.` | `subject`)")
+})
+
 test_that("the brms family follows the plan's family with its link", {
   plan <- bound_at_zero(binding_data(), "k ~ cond + (1 | subject)", family = "cumulative")
   entry <- brms_entry(plan)
@@ -178,4 +206,37 @@ test_that("the texts of a plan state the binding for brms and its priors", {
     "brms fits models by Bayesian estimation, which needs prior distributions for the",
     "parameters. The plan records none, so brms would use its default priors."
   ), flat, fixed = TRUE))
+})
+
+test_that("lme4 can express no rung of a response with trials outside the binomial family", {
+  skip_if_not_installed("lme4")
+  data <- binding_data()
+  for (family in c("gaussian", "poisson", "gamma")) {
+    plan <- bound_at_zero(data, "y ~ x + (1 | subject)", trials_declaration(), family = family)
+    binding <- plan$bindings[[1L]]$binding
+    expect_identical(binding$engine$name, "lme4")
+    expect_identical(binding[["function"]], if (family == "gaussian") "lmer" else "glmer")
+    for (rung in binding$rungs) {
+      expect_identical(rung, list(availability = list(detail = "lme4", reason = "not_expressible",
+                                                      value = "not_available")))
+    }
+  }
+  plan <- bound_at_zero(data, "y ~ x + (1 | subject)", trials_declaration())
+  expect_match(plan$bindings[[1L]]$binding$rungs[[1L]]$encoding, "cbind(`y`, `n` - `y`)",
+               fixed = TRUE)
+})
+
+test_that("the brms encodings leave out the fixed columns that depend on others", {
+  data <- binding_data()
+  data$x2 <- 2 * data$x
+  expect_warning(plan <- bound_at_zero(data, "y ~ x + x2 + (1 | subject)"),
+                 "Columns left out: 'x2'.", fixed = TRUE)
+  expect_length(plan$design$rungs[[1L]]$ir$fixed$columns, 3L)
+  bindings <- with_mocked_bindings(
+    mixedcheck:::plan_bindings(plan$design, plan$design_plan_hash, "x2"),
+    engine_installed = function(package) package == "brms",
+    engine_version = function(package) "2.23.0", .package = "mixedcheck"
+  )
+  expect_length(bindings, 1L)
+  expect_match(bindings[[1L]]$binding$rungs[[1L]]$encoding, "^`y` ~ 1 \\+ `x` \\+ \\(")
 })

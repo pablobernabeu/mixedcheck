@@ -13,14 +13,8 @@ from typing import TYPE_CHECKING, Any
 
 from mixedcheck._errors import format_integer
 from mixedcheck._formula_ir import level_label, term_name_of
-from mixedcheck._plan_describe import (
-    INTERCEPT,
-    PlanReading,
-    complex_factor,
-    components,
-    factors_of,
-)
-from mixedcheck._plan_text import read_plan
+from mixedcheck._plan_describe import INTERCEPT, PlanReading, components
+from mixedcheck._plan_text import complex_factor, factors_of, read_plan
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
@@ -124,8 +118,8 @@ def plot_plan(plan: Any, which: str = "random_effects") -> Figure:
     default, has a column for each grouping factor of the ceiling and a row
     for the intercept and for each fixed term. A cell reads 'in rung 0' when
     rung 0 holds that random effect. It reads 'excluded' when the ceiling
-    holds it and rung 0 leaves it out, because the design does not hold
-    enough information to estimate it. Where the ceiling has no random slope
+    holds it and rung 0 leaves it out, because the design cannot tell it
+    apart from the other parts of the model. Where the ceiling has no random slope
     of the term, the cell reads 'constant' for a term of one variable, which
     the plan treats as constant within the groups. It reads 'not all vary'
     for an interaction some of whose variables do not vary within them.

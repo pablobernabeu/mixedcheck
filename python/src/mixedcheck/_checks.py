@@ -634,6 +634,17 @@ def assignment_elements(declaration: Any) -> list[dict[str, str]]:
     return found
 
 
+def assignment_member(declaration: Any, column: str, member: str) -> Any:
+    """A member of the entry of the assignment block for a column, which the
+    block lists once (declarations.md, E2004), or None when the entry lacks it
+    or /provenance/inferred lists it."""
+    assignment = declaration["assignment"]
+    i = next(i for i, entry in enumerate(assignment) if entry["column"] == column)
+    if declaration_inferred(declaration, path_pointer("assignment", i, member)):
+        return None
+    return assignment[i].get(member)
+
+
 def compared_key_columns(run: Run) -> list[str]:
     """The columns that keys.duplicates compares, and among which
     structure.id_scope_evidence looks for attributes: those that the IR reads and
@@ -855,9 +866,11 @@ def pooled_constancy(groups: Array, patterns: Array, agreement: tuple[int, int])
     """Whether groups are constant in a pattern with the parameter agreement,
     pooled over the groups with at least two rows (registry.md, Terms): the
     rows whose pattern is the most frequent of their group number c, out of n
-    rows in these groups, and c x 10^d >= m x n in integer arithmetic. exact is
-    whether every group has one pattern. groups and patterns are codes from 0,
-    one for each row."""
+    rows in these groups, and c x 10^d >= m x n in integer arithmetic, and,
+    unless every group has one pattern, at least two groups differ in their
+    most frequent pattern, where a group whose patterns tie takes no part.
+    exact is whether every group has one pattern. groups and patterns are codes
+    from 0, one for each row."""
     import numpy as np
 
     m, d = agreement
@@ -873,10 +886,12 @@ def pooled_constancy(groups: Array, patterns: Array, agreement: tuple[int, int])
     owner = groups[first]
     largest = np.zeros(int(groups.max(initial=-1)) + 1, dtype=np.int64)
     np.maximum.at(largest, owner, counts)
-    group_count = len(np.unique(groups))
-    n = len(groups)
+    exact = len(counts) == len(np.unique(groups))
+    modal = np.flatnonzero(counts == largest[owner])
+    alone = np.bincount(owner[modal], minlength=len(largest))[owner[modal]] == 1
+    differ = len(np.unique(patterns[first[modal[alone]]])) >= 2
     c = int(largest.sum())
-    return Constancy(c * 10**d >= m * n, len(counts) == group_count)
+    return Constancy(c * 10**d >= m * len(groups) and (exact or differ), exact)
 
 
 def levels_of_full_rank(

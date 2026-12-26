@@ -228,9 +228,9 @@ test_that("the members that M2 added name what exists, of the kind required", {
   # does not show a count (E4024).
   document <- registry
   document$entries[[i]]$statistics$shared_labels$count_class <- "person"
-  document$entries[[i]]$messages$no_change$args$attributes$noun <- list("attribute", "attributes")
+  document$entries[[i]]$messages$no_change$args$attribute$noun <- list("attribute", "attributes")
   check(document, paste0(c("4024 ", "4024 ", "4021 ", "4024 "), prefix, c(
-    "/messages/no_change/args/attributes/noun",
+    "/messages/no_change/args/attribute/noun",
     "/statistics/changing_labels/part_of",
     "/statistics/changing_share",
     "/statistics/shared_labels/part_of"

@@ -1,0 +1,32 @@
+# Holds this repository's own DOIs to the family's display standard: each is
+# shown as a full https://doi.org/ link, the README badge rows end with one DOI
+# badge, and no site page shows a DOI badge. The rules are in the docstring of
+# .github/check_doi_display.py, which is identical in all seven repositories.
+# It reads only tracked text files and needs nothing installed, so it runs on
+# every push to main and every pull request, without a path filter.
+name: doi-display
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  doi-display:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      # The script reads the repository's own DOIs from CITATION.cff, which has
+      # none before the first release. The check starts with the commit that adds
+      # the doi field.
+      - name: Check how the DOIs are displayed
+        run: |
+          if ! grep -q '^doi:' CITATION.cff; then
+            echo "::notice::CITATION.cff gives no DOI yet, so there is no DOI display to check."
+            exit 0
+          fi
+          python3 .github/check_doi_display.py

@@ -56,17 +56,17 @@ jobs:
         with:
           persist-credentials: false
       # The incoming checks need pandoc to check README.md and NEWS.md.
-      - uses: r-lib/actions/setup-pandoc@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           r-version: 'release'
           use-public-rspm: true
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           extra-packages: any::rcmdcheck
           needs: check
           working-directory: r
-      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           working-directory: r
           args: 'c("--no-manual", "--as-cran")'
@@ -127,13 +127,13 @@ jobs:
           persist-credentials: false
       # The build renders the vignettes with pandoc, which none of the runner
       # images provides, and the check re-builds them.
-      - uses: r-lib/actions/setup-pandoc@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/setup-pandoc@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         if: ${{ !matrix.config.Matrix }}
         with:
           extra-packages: ${{ matrix.config.lme4 && format('any::rcmdcheck, lme4@{0}, RcppEigen@{1}', matrix.config.lme4, matrix.config.RcppEigen) || 'any::rcmdcheck' }}
@@ -143,7 +143,7 @@ jobs:
       # installs only the hard dependencies with testthat and yaml, and knitr
       # and rmarkdown, which build the vignettes. The lme4 oracle skips there,
       # as does any chunk of the vignettes that needs lme4.
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         if: matrix.config.Matrix
         with:
           dependencies: '"hard"'
@@ -172,7 +172,7 @@ jobs:
       # rmarkdown, which renders the vignettes, is one of them. knitr writes an
       # empty vignette when rmarkdown is missing on CRAN, but not where CI is
       # true, as on GitHub Actions, so the re-building would fail there.
-      - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         env:
           _R_CHECK_DEPENDS_ONLY_: ${{ matrix.config.depends-only || 'false' }}
           _R_CHECK_DEPENDS_ONLY_VIGNETTES_: 'false'

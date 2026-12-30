@@ -72,7 +72,7 @@ what the status of its findings means. It then lists every check that the
 package runs, with its summary, its remedies and its references, from the
 registry that [`read_registry()`][mixedcheck.read_registry] returns.
 
-## What a check is
+## Contents of a check
 
 A check examines one property of the design of a model or of its data, such as
 whether two grouping factors divide the data into the same groups. Each check
@@ -115,7 +115,7 @@ its message or by the reason why the finding is not available.
 The tier of a check states how it reads the outcome, and it decides when the
 check runs.
 
-| Tier | What the check reads | When it runs |
+| Tier | Data read | Timing |
 |--|----------|--------|
 | T0 | the declaration, the formula and the columns that they name, apart from the outcome, its number of trials and the columns derived from the outcome | in every audit |
 | T1 | the outcome as well, alone or by grouping factor | when `outcome_access` is 'T1' or 'T2', with a reason |
@@ -146,7 +146,7 @@ outcome, as the entry of `audit()` in the API reference sets out. A check that
 does not apply to that class yields no finding at all. The entries below name
 the family classes of the checks that apply to some classes only.
 
-## What the status of a finding means
+## Status of a finding
 
 The status of a finding has up to six fields, which the
 [conventions](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/conventions.md)

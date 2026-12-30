@@ -4,7 +4,7 @@ Thank you for considering a contribution. Issues and pull requests are both
 welcome. Decisions about the project are taken as described in
 [GOVERNANCE.md](GOVERNANCE.md).
 
-## How the repository is organised
+## Organisation of the repository
 
 mixedcheck is a pair of packages, one for R and one for Python, developed in one
 repository with the design that governs them.

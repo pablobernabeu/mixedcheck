@@ -6,7 +6,7 @@ labels: enhancement
 assignees: ''
 ---
 
-### What you would like to do
+### Suggestion
 
 Describe the workflow or capability you have in mind, such as a check that the registry does not yet hold.
 

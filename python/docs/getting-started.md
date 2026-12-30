@@ -497,7 +497,7 @@ except mc.MixedcheckError as error:
     print(error.issues[0]["message"])
 ```
 
-## What each function reads
+## Data read by each function
 
 The functions that this guide calls on the data differ in what they read from
 it. Each of them first converts every column of the data, the outcome included.

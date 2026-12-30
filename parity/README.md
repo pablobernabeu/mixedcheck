@@ -28,7 +28,7 @@ The exit status is 0 when every case gives its expected outcome in every run and
 
 The workflow [parity.yaml](../.github/workflows/parity.yaml) runs the harness, and in a second job the differential test below, on every push to main and every pull request that touches either package, spec/, fixtures/, this directory or the files of sim/disclosure/R/ from which the differential test builds its inputs, with R release and Python 3.11.
 
-## What is compared
+## Outcomes compared
 
 Each case gives one outcome for each of its parts: each mode of a reader or writer case (plain, data and hashable), the hash in memory and of a file for the cases of hash/sha256.json, the parts of table, formula, audit and results cases listed below, and one outcome for every other case. An outcome is the canonical bytes with their hash, and for some reader cases the bits of the double read, or the list of issues reported, or another value such as a decimal string, an NFC form, an order, a digest, a key identifier or a commitment. Any issue raised as a warning is part of the outcome, and an error that is not one of the package's own errors is recorded with its message, so that a crash appears as a mismatch rather than stopping the run.
 
@@ -118,7 +118,7 @@ The test writes the inputs to a temporary directory with inputs.R, which runs wi
 
 The exit status is 0 when the two packages agree on every comparison, 1 when a comparison differs or a run fails and 2 when the test cannot run.
 
-### What is compared
+### Outcomes of the differential test
 
 Each run calls `audit()` with the data frame and arguments of the input, the privacy mode, the commitment key 00 01 02 … 1F and MIXEDCHECK_TIME set to 0, after setting min_count to the input's k in the registry that the package has read, as the harness does in R. Its outcome is the canonical bytes in the data profile of the document without `created`, `software` and the package version in `versions`, which conventions.md does not compare across languages, and of the sidecar, or the issues of the error that refuses the run, or the text of any other error, with the issues of any warning. The two outcomes of an input in one mode give one comparison, which is
 

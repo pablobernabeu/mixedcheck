@@ -3,7 +3,7 @@
 mixedcheck has one maintainer, Pablo Bernabeu, who takes the decisions about the
 project: its scope, its design, what is merged and when it is released.
 
-## How decisions are recorded
+## Records of decisions
 
 Design decisions are recorded in `docs/design/`. The decision record
 (`02-decisions.md`) gives each decision, the evidence behind it and its status:

@@ -18,12 +18,12 @@ from one language to the other or reproducing a result in it. The [same page on
 the R site](https://pablobernabeu.github.io/mixedcheck/r/articles/r-and-python.html)
 shows its examples in R.
 
-## What the packages share
+## Shared artefacts
 
 The packages share the artefacts in the table below, each maintained in one
 place in the repository.
 
-| Artefact | What it holds |
+| Artefact | Contents |
 |---|---|
 | The specification | the rules in prose, such as how JSON is read, written and hashed ([conventions.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/conventions.md)), how a formula becomes the IR of a model ([ir.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/ir.md)) and what a plan or a results document holds ([documents.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/documents.md)) |
 | The registry of checks | each check that [`audit()`][mixedcheck.audit] runs, with its statistics, thresholds and messages ([registry.md](https://github.com/pablobernabeu/mixedcheck/blob/main/docs/spec/registry.md)) |
@@ -83,7 +83,7 @@ cells for each plot. `audit()` also accepts a plan written in the other
 language. It compares a run with the plan by the declaration hash and by the IR
 hashes of the rungs, which both languages compute alike.
 
-## How their agreement is tested
+## Tests of agreement
 
 In CI, each package's tests run every case of the conformance corpora from its
 own copy. The parity harness in
@@ -113,7 +113,7 @@ with Python 3.11, the oldest version that the Python package supports. It runs
 on every pull request and every push to main that changes either package, the
 shared artefacts or the harness.
 
-## Where results may differ
+## Possible differences in results
 
 Most outputs must match exactly, from error codes and the messages and locations
 of issues to canonical bytes, hashes, IRs and the design sections of plans.
@@ -318,7 +318,7 @@ language, and only the package in that language gives them. The catalogue,
 marks each of them with its language, and every other code applies to both
 packages.
 
-| Code | Package | When it is given | Why only this package gives it |
+| Code | Package | Condition | Reason |
 |---|---|---|---|
 | E1206 | Python | A str holds a surrogate code point, as decoding with 'surrogateescape' produces | A Python str can hold a lone surrogate, which UTF-8 text cannot |
 | E1316 | Python | `secrets.token_bytes()` fails, because the operating system offers no secure source of random bytes | R's counterpart is E1312 |

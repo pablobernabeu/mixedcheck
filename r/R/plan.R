@@ -1322,8 +1322,7 @@ lme4_binding <- function(design, design_hash, version) {
     design_plan_hash = design_hash,
     language = "R",
     engine = list(name = "lme4", version = version),
-    optimisers = list(list(name = "nloptwrap", settings = empty_object()),
-                      list(name = "Nelder_Mead", settings = empty_object())),
+    optimisers = lme4_binding_optimisers(design$family$name),
     rungs = lapply(design$rungs, function(rung) {
       if (!expressible) {
         list(availability = list(value = "not_available", reason = "not_expressible",
@@ -1342,49 +1341,73 @@ lme4_binding <- function(design, design_hash, version) {
   hashed_binding(binding)
 }
 
+# The optimisers of the lme4 binding of a plan of a family. Their settings
+# are written for the Gaussian family, whose plans plan_walk() runs, and stay
+# empty for the others, which glmer() fits in two stages with defaults of
+# its own.
+lme4_binding_optimisers <- function(family) {
+  if (family == "gaussian") {
+    return(lme4_optimisers)
+  }
+  lapply(lme4_optimisers, function(optimiser) {
+    list(name = optimiser$name, settings = empty_object())
+  })
+}
+
 # The lme4 formula of an IR over columns named as its columns: the response,
 # the columns of X, the offsets and each random term with its columns. The
 # left-hand side is the response, its logarithm for the transform 'log', the
 # events and the failures for a response with trials and the indicator of
 # the event for a response with an event level. The weights are not written,
 # since lme4 takes them as the argument weights of the function that the
-# binding names.
-lme4_encoding <- function(ir) {
+# binding names. name(column, kind) writes the name of a column of the kind
+# 'column', 'offset', 'grouping' or 'response', and random_name(t, column),
+# when given, that of a column of random term t. plan_walk() gives both, to
+# fit a frame whose columns it has renamed.
+lme4_encoding <- function(ir, name = lme4_name, random_name = NULL) {
   response <- ir$response
   lhs <- if (is.null(response)) "" else {
-    column <- lme4_name(response$variable)
+    column <- name(response$variable, "response")
     if (response$transform == "log") {
       paste0("log(", column, ") ")
     } else if (!is.null(response$trials)) {
-      paste0("cbind(", column, ", ", lme4_name(response$trials), " - ", column, ") ")
+      paste0("cbind(", column, ", ", name(response$trials, "response"), " - ", column, ") ")
     } else if (!is.null(response$event_level)) {
       paste0("I(", column, " == ", r_literal(response$event_level), ") ")
     } else {
       paste0(column, " ")
     }
   }
-  paste0(lhs, "~ ", encoding_terms(ir, lme4_name))
+  paste0(lhs, "~ ", encoding_terms(ir, name, random_name))
 }
 
 # The right-hand side of the formula of an IR for an engine, each name
-# written by `write`: the columns of X, the offsets and each random term
-# with its columns and its grouping variables.
-encoding_terms <- function(ir, write) {
-  columns_text <- function(columns) {
+# written by write(name, kind) for the kinds of lme4_encoding(): the columns
+# of X, the offsets and each random term with its columns, written by
+# random_name(t, column) when it is given, and its grouping variables.
+encoding_terms <- function(ir, write, random_name = NULL) {
+  columns_text <- function(columns, write_column = function(column) write(column, "column")) {
     if (length(columns) && columns[1L] == "(Intercept)") {
-      c("1", vapply(columns[-1L], write, "", USE.NAMES = FALSE))
+      c("1", vapply(columns[-1L], write_column, "", USE.NAMES = FALSE))
     } else {
-      c("0", vapply(columns, write, "", USE.NAMES = FALSE))
+      c("0", vapply(columns, write_column, "", USE.NAMES = FALSE))
     }
   }
   fixed <- columns_text(vapply(ir$fixed$columns, function(c) c$name, ""))
   offsets <- vapply(ir$offsets, function(o) {
-    column <- write(o$variable)
+    column <- write(o$variable, "offset")
     paste0("offset(", if (o$transform == "log") paste0("log(", column, ")") else column, ")")
   }, "")
-  random <- vapply(ir$random, function(term) {
-    lhs <- columns_text(vapply(term$columns, function(c) c$name, ""))
-    grouping <- paste(vapply(unlist(term$grouping), write, "", USE.NAMES = FALSE),
+  random <- vapply(seq_along(ir$random), function(t) {
+    term <- ir$random[[t]]
+    columns <- vapply(term$columns, function(c) c$name, "")
+    lhs <- if (is.null(random_name)) {
+      columns_text(columns)
+    } else {
+      columns_text(columns, function(column) random_name(t, column))
+    }
+    grouping <- paste(vapply(unlist(term$grouping), write, "", kind = "grouping",
+                             USE.NAMES = FALSE),
                       collapse = ":")
     paste0("(", paste(lhs, collapse = " + "), " | ", grouping, ")")
   }, "")
@@ -1458,7 +1481,8 @@ brms_expressible <- function(family, ir) {
 # present. A formula without a response has no left-hand side, so its
 # weights are not written.
 brms_encoding <- function(ir, renamed) {
-  write <- function(name) {
+  # A name is renamed alike whatever the kind of its column.
+  write <- function(name, kind = NULL) {
     k <- match(name, names(renamed))
     lme4_name(if (is.na(k)) name else renamed[[k]])
   }
@@ -1568,8 +1592,8 @@ r_reserved_word <- function(name) {
 }
 
 # A name between backquotes as R parses it, with each backslash and backquote
-# escaped by a backslash.
-lme4_name <- function(name) {
+# escaped by a backslash. The kind of its column does not matter.
+lme4_name <- function(name, kind = NULL) {
   paste0("`", gsub("`", "\\`", gsub("\\", "\\\\", name, fixed = TRUE), fixed = TRUE), "`")
 }
 
